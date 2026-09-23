@@ -1,0 +1,47 @@
+AGENTS.md
+  s_4118e57f1a1211::t_adea874eb9df2f 1-6,8-14,19-35,37,39-50,52-54,57-80
+  s_0a689a5ab208b4::t_a7b9f47018bf96 7,15,36,38,51,55-56
+  s_884f118f2dc6b5::t_ced2364c49f2cc 16-18
+plans
+  s_48ddf11fb8fccb::t_6a64e5e1900926 1
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.4",
+  "base_commit_sha": "fc14ba7973d598eb6b578ec50a74c4ddc165456e",
+  "prompts": {},
+  "sessions": {
+    "s_0a689a5ab208b4": {
+      "agent_id": {
+        "tool": "pi",
+        "id": "01a09a79-fad0-723e-8959-f720af8bf435",
+        "model": "gpt-6-astra"
+      },
+      "human_author": "xcad <christian.lempa@clcreative.de>"
+    },
+    "s_4118e57f1a1211": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a048c6-ea93-7512-8eea-6f7445371f8e",
+        "model": "gpt-5.6-sol"
+      },
+      "human_author": "xcad <christian.lempa@clcreative.de>"
+    },
+    "s_48ddf11fb8fccb": {
+      "agent_id": {
+        "tool": "pi",
+        "id": "01a0434c-0d6b-755b-b9df-1e7c2cb8a58c",
+        "model": "gpt-5.6-sol"
+      },
+      "human_author": "xcad <christian.lempa@clcreative.de>"
+    },
+    "s_884f118f2dc6b5": {
+      "agent_id": {
+        "tool": "pi",
+        "id": "01a08016-2e53-76f1-ae56-9a9b69bd4bc0",
+        "model": "gpt-5.6-sol"
+      },
+      "human_author": "xcad <christian.lempa@clcreative.de>"
+    }
+  }
+}
