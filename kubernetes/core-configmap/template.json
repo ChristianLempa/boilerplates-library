@@ -1,7 +1,6 @@
 {
   "schema": "boilerplates/template/v1",
   "slug": "core-configmap-kubernetes",
-  "kinds": ["kubernetes"],
   "metadata": {
     "name": "Kubernetes ConfigMap",
     "description": "Kubernetes ConfigMap for storing non-sensitive configuration data as key-value pairs. Decouples configuration from container images.",

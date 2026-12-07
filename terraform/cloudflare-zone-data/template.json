@@ -1,7 +1,6 @@
 {
   "schema": "boilerplates/template/v1",
   "slug": "cloudflare-zone-data-terraform",
-  "kinds": ["terraform"],
   "metadata": {
     "name": "Cloudflare Zone (datasource)",
     "description": "",

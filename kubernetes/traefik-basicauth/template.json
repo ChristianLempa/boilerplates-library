@@ -1,7 +1,6 @@
 {
   "schema": "boilerplates/template/v1",
   "slug": "traefik-basicauth-kubernetes",
-  "kinds": ["kubernetes"],
   "metadata": {
     "name": "Traefik BasicAuth Middleware",
     "description": "Traefik Middleware CRD for HTTP basic authentication using an htpasswd-formatted Kubernetes Secret.",

@@ -26,17 +26,36 @@ Each template in this repository includes metadata, variables, and one or more o
 
 Before deploying anything, it is worth checking the generated files for ports, volumes, credentials, domains, image tags, provider settings, and other environment-specific values. Once everything looks correct, deploy the rendered files with the appropriate tool for that template.
 
-Directory names group templates by technology, not by the application's kind identifiers. Bash, Python, and static-file bundles use `generic`; the Helm values-only bundles use `configuration`. Validate compatibility with the current application importer: the older CLI uses retired kind identifiers.
+Directory names group templates by technology for organization only. Validate compatibility with the current application importer.
 
 Helm values-only bundles keep chart names, repository URLs, and pinned chart versions in the header comments of `files/values.yaml`. These comments survive Boilerplates rendering/export and are tracked by Renovate; they are reference information, not Helm values or an automatic installation command. Use the listed chart/repository/version with your chosen release name and namespace. Top-level manifest `config` and `file_metadata` are not supported; variable-level `config` remains supported.
 
 Check these headers and manifest fields with `python3 tests/check_helm_metadata.py`.
 
-Templates declare a nonempty `kinds` array of unique canonical classifications, for example `"kinds": ["compose", "ansible"]`. Use multiple kinds only when the authored bundle actually covers those technologies; tags remain free-form. The first kind provides the default icon. Kind changes are versioned, and the `testing` branch uses this array contract rather than the old scalar `kind`.
+Do not author `kind` or `kinds` in `template.json`. Both retired fields are silently ignored on portable manifest input regardless of value, and new exports omit them. Templates have no classifications; icons/colors are independently customizable, and tags remain free-form. Run `python3 tests/check_manifests.py` to check portable metadata.
 
-The application ignores unknown kinds during Git sync and falls back to `generic` if a nonempty list contains no recognized kinds. Missing, null, or empty lists invalidate the template. Changes to recognized kinds are synchronized as new revisions without resetting files. Keep authored library manifests canonical: run `python3 tests/check_kinds.py` to check every manifest's classifications.
+Each `template.json` must declare `"schema": "boilerplates/template/v1"`. Template revisions are assigned by Boilerplates; `metadata.version` is no longer supported. Dependency versions stay in authored files or variable defaults. Core maintainers with private docs access can see the [canonical manifest reference](docs/app/features/templates/format.md) after `git submodule update --init docs`.
 
-Each `template.json` must declare `"schema": "boilerplates/template/v1"`. Template revisions are assigned by Boilerplates; `metadata.version` is no longer supported. Dependency versions stay in authored files or variable defaults. Core maintainers with private docs access can see the [canonical manifest reference](docs/app/features/templates/templates-json.md) after `git submodule update --init docs`.
+### Additional authored-file conventions
+
+These are example filenames, not required entrypoints:
+
+| Workflow | Example under `files/` |
+| --- | --- |
+| Terragrunt | `terragrunt.hcl` |
+| Nomad | `main.nomad.hcl` |
+| AWS CloudFormation | `main.yaml` with AWS resource types |
+| Bicep | `main.bicep` |
+| Nix | `default.nix` |
+| Just | `justfile` |
+| Make | `Makefile` |
+| Task | `Taskfile.yaml` |
+| Agent Skill | `SKILL.md` with nonempty string `name` and `description` frontmatter |
+| Agent Instructions | nonempty `AGENTS.md` or `CLAUDE.md` |
+| MCP Configuration | JSON with a nonempty, structurally valid `mcpServers` object |
+| Markdown | an authored document such as `document.md` |
+
+Authored files are inert source: importing a Template never executes its files or contacts configured URLs. Templates must not contain credentials or credential defaults.
 
 ### Template Variable Types
 
@@ -50,7 +69,7 @@ Boilerplates supports seven variable types:
 - `email` — validated email address
 - `url` — validated URL with scheme and host
 
-Defaults must be valid for the declared variable type. Use JSON integers for `int`; `float` accepts numeric values or strings parseable as decimals. Credentials are supplied only by the deployment environment, never as template inputs. Core maintainers with private docs access can see the [canonical template variable reference](docs/app/features/templates/templates-variables.md) for the complete schema and rendering behavior.
+Defaults must be valid for the declared variable type. Use JSON integers for `int`; `float` accepts numeric values or strings parseable as decimals. Credentials are supplied only by the deployment environment, never as template inputs. Core maintainers with private docs access can see the [canonical template variable reference](docs/app/features/templates/variables.md) for the complete schema and rendering behavior.
 
 ## Deployment credentials and compatibility
 
