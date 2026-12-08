@@ -1,0 +1,67 @@
+---
+# Helm chart: authentik
+# Helm repository: https://charts.goauthentik.io
+# Helm chart version: 2026.2.2
+
+global:
+  envFrom:
+    - secretRef:
+        name: << authentik_existing_secret >>
+  image:
+    repository: "ghcr.io/goauthentik/server"
+    tag: "2026.2.2"
+    pullPolicy: IfNotPresent
+authentik:
+  postgresql:
+    name: << database_name >>
+    user: << database_user >>
+<%- if database_external %>
+    host: << helm_database_host >>
+    port: << database_port >>
+<%- endif %>
+<%- if helm_email_enabled %>
+  email:
+    host: << helm_email_host >>
+    port: << helm_email_port >>
+    username: << helm_email_username >>
+    use_tls: << email_use_tls | lower >>
+    from: << helm_email_from >>
+<%- endif %>
+  error_reporting:
+    enabled: << helm_authentik_error_reporting | lower >>
+  log_level: << authentik_log_level >>
+server:
+  service:
+    type: << network_mode >>
+<%- if helm_traefik_enabled %>
+  ingress:
+    enabled: true
+    ingressClassName: traefik
+<%- if helm_traefik_tls_enabled and traefik_tls_certmanager %>
+    annotations:
+      cert-manager.io/cluster-issuer: << certmanager_issuer >>
+<%- endif %>
+    hosts:
+      - << helm_traefik_host >>
+<%- if helm_traefik_tls_enabled %>
+    tls:
+      - secretName: << traefik_tls_secret >>
+        hosts:
+          - << helm_traefik_host >>
+<%- endif %>
+<%- endif %>
+postgresql:
+<%- if database_external %>
+  enabled: false
+<%- else %>
+  enabled: true
+  auth:
+    database: << database_name >>
+    username: << database_user >>
+    existingSecret: << database_secret_name >>
+    secretKeys:
+      userPasswordKey: AUTHENTIK_POSTGRESQL__PASSWORD
+      adminPasswordKey: postgres-password
+<%- endif %>
+redis:
+  enabled: true

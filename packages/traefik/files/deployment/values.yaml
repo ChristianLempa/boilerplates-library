@@ -1,0 +1,46 @@
+---
+# Helm chart: traefik
+# Helm repository: https://helm.traefik.io/traefik
+# Helm chart version: 40.2.0
+
+image:
+  repository: traefik
+  tag: v3.7.1
+  pullPolicy: IfNotPresent
+<%- if http_redirect_enabled %>
+
+ports:
+  web:
+    http:
+      redirections:
+        entryPoint:
+          to: websecure
+          scheme: https
+          permanent: << http_redirect_permanent | lower >>
+<%- endif %>
+<%- if helm_dashboard_enabled or helm_accesslog_enabled or helm_prometheus_enabled %>
+
+additionalArguments:
+<%- if helm_dashboard_enabled %>
+  - "--api.dashboard=true"
+<%- endif %>
+<%- if helm_accesslog_enabled %>
+  - "--accesslog=true"
+<%- endif %>
+<%- if helm_prometheus_enabled %>
+  - "--metrics.prometheus=true"
+<%- endif %>
+<%- endif %>
+<%- if dashboard_ingressroute_enabled %>
+
+ingressRoute:
+  dashboard:
+    enabled: true
+    entryPoints:
+      - websecure
+    matchRule: Host(`<< dashboard_host >>`)
+    middlewares:
+      - name: << dashboard_middleware >>
+    tls:
+      secretName: << dashboard_tls_secret >>
+<%- endif %>

@@ -1,0 +1,518 @@
+{
+  "schema": "boilerplates/template/v1",
+  "slug": "postgres-compose",
+  "metadata": {
+    "name": "PostgreSQL",
+    "description": "Standalone PostgreSQL deployments and a Docker database backup script.",
+    "tags": [
+      "docker",
+      "backup",
+      "postgres",
+      "postgresql",
+      "database",
+      "bash"
+    ],
+    "icon": {
+      "provider": "selfhst",
+      "id": "postgresql",
+      "color": "blue"
+    },
+    "draft": false
+  },
+  "variables": [
+    {
+      "title": "Compose & Swarm · General",
+      "name": "shared_containers_general",
+      "items": [
+        {
+          "name": "container_hostname",
+          "type": "str",
+          "title": "Container Hostname",
+          "required": true
+        },
+        {
+          "name": "postgres_initdb_args",
+          "type": "str",
+          "title": "Postgres Initdb Args",
+          "required": true,
+          "default": ""
+        },
+        {
+          "name": "postgres_host_auth_method",
+          "type": "str",
+          "title": "Host Auth",
+          "required": false,
+          "default": ""
+        }
+      ]
+    },
+    {
+      "title": "Compose & Swarm · Network",
+      "name": "shared_containers_network",
+      "items": [
+        {
+          "name": "network_name",
+          "type": "str",
+          "title": "Network Name",
+          "required": false,
+          "default": "postgres_network",
+          "config": {
+            "placeholder": "postgres_network"
+          }
+        },
+        {
+          "name": "network_external",
+          "type": "bool",
+          "title": "External Network",
+          "required": false,
+          "default": false
+        }
+      ]
+    },
+    {
+      "title": "Compose & Swarm · Volume",
+      "name": "shared_containers_volume",
+      "items": [
+        {
+          "name": "volume_mode",
+          "type": "enum",
+          "title": "Volume Mode",
+          "required": false,
+          "default": "local",
+          "config": {
+            "options": [
+              "local",
+              "mount",
+              "nfs"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "title": "Compose · General",
+      "name": "compose_general",
+      "items": [
+        {
+          "name": "service_name",
+          "type": "str",
+          "title": "Service Name",
+          "required": true,
+          "default": "postgres",
+          "config": {
+            "placeholder": "postgres"
+          }
+        },
+        {
+          "name": "container_name",
+          "type": "str",
+          "title": "Container Name",
+          "required": false,
+          "default": "postgres",
+          "config": {
+            "placeholder": "postgres"
+          }
+        },
+        {
+          "name": "container_timezone",
+          "type": "str",
+          "title": "Container Timezone",
+          "required": false,
+          "config": {
+            "placeholder": "Europe/Berlin"
+          }
+        },
+        {
+          "name": "restart_policy",
+          "type": "enum",
+          "title": "Restart Policy",
+          "required": true,
+          "default": "unless-stopped",
+          "config": {
+            "options": [
+              "unless-stopped",
+              "always",
+              "on-failure",
+              "no"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "title": "Compose · Ports",
+      "name": "compose_ports",
+      "items": [
+        {
+          "name": "ports_postgres",
+          "type": "int",
+          "title": "PostgreSQL port",
+          "required": false,
+          "default": 5432,
+          "config": {
+            "placeholder": "5432"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Compose · Network",
+      "name": "compose_network",
+      "items": [
+        {
+          "name": "network_mode",
+          "type": "str",
+          "title": "Network Mode",
+          "required": false
+        }
+      ]
+    },
+    {
+      "title": "Compose · Volume Names",
+      "name": "compose_volume_names",
+      "items": [
+        {
+          "name": "volume_data_name",
+          "type": "str",
+          "title": "Data Volume Name",
+          "required": false,
+          "default": "",
+          "config": {
+            "placeholder": "postgres-data"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Compose · Volume",
+      "name": "compose_volume",
+      "items": [
+        {
+          "name": "volume_mount_path",
+          "type": "str",
+          "title": "Bind Path",
+          "required": false,
+          "default": "/var/lib/postgresql/data",
+          "config": {
+            "placeholder": "/var/lib/postgresql/data"
+          }
+        },
+        {
+          "name": "volume_nfs_server",
+          "type": "str",
+          "title": "NFS Server",
+          "required": false,
+          "default": "",
+          "config": {
+            "placeholder": "nas.home.arpa"
+          }
+        },
+        {
+          "name": "volume_nfs_path",
+          "type": "str",
+          "title": "NFS Path",
+          "required": false,
+          "default": "",
+          "config": {
+            "placeholder": "/export/app"
+          }
+        },
+        {
+          "name": "volume_nfs_options",
+          "type": "str",
+          "title": "NFS Options",
+          "required": false,
+          "default": "rw",
+          "config": {
+            "placeholder": "rw"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Compose · Database",
+      "name": "compose_database",
+      "items": [
+        {
+          "name": "database_name",
+          "type": "str",
+          "title": "Database Name",
+          "required": true,
+          "default": "app",
+          "config": {
+            "placeholder": "app"
+          }
+        },
+        {
+          "name": "database_user",
+          "type": "str",
+          "title": "Database User",
+          "required": true,
+          "default": "app",
+          "config": {
+            "placeholder": "app"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Swarm · General",
+      "name": "swarm_general",
+      "items": [
+        {
+          "name": "swarm_service_name",
+          "type": "str",
+          "title": "Service Name",
+          "required": false,
+          "default": "postgres",
+          "config": {
+            "placeholder": "postgres"
+          }
+        },
+        {
+          "name": "swarm_container_timezone",
+          "type": "str",
+          "title": "Container Timezone",
+          "required": true,
+          "config": {
+            "placeholder": "Europe/Berlin"
+          }
+        },
+        {
+          "name": "swarm_placement_host",
+          "type": "str",
+          "title": "The placement host",
+          "required": false,
+          "default": "",
+          "config": {
+            "placeholder": "swarm-node-1"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Swarm · Ports",
+      "name": "swarm_ports",
+      "items": [
+        {
+          "name": "swarm_ports_postgres",
+          "type": "int",
+          "title": "PostgreSQL port",
+          "required": false,
+          "default": 5432,
+          "config": {
+            "placeholder": "5432"
+          },
+          "needs": [
+            "swarm_network_mode=bridge"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Swarm · Network",
+      "name": "swarm_network",
+      "items": [
+        {
+          "name": "swarm_network_mode",
+          "type": "enum",
+          "title": "Network Mode",
+          "required": false,
+          "default": "bridge",
+          "config": {
+            "options": [
+              "bridge",
+              "host"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "title": "Swarm · Volume",
+      "name": "swarm_volume",
+      "items": [
+        {
+          "name": "swarm_volume_mount_path",
+          "type": "str",
+          "title": "Bind Path",
+          "required": false,
+          "default": "/var/lib/postgresql/data",
+          "config": {
+            "placeholder": "/var/lib/postgresql/data"
+          },
+          "needs": [
+            "volume_mode=mount"
+          ]
+        },
+        {
+          "name": "swarm_volume_nfs_server",
+          "type": "str",
+          "title": "NFS Server",
+          "required": false,
+          "default": "",
+          "needs": [
+            "volume_mode=nfs"
+          ],
+          "config": {
+            "placeholder": "192.0.2.1"
+          }
+        },
+        {
+          "name": "swarm_volume_nfs_path",
+          "type": "str",
+          "title": "NFS Path",
+          "required": false,
+          "default": "",
+          "needs": [
+            "volume_mode=nfs"
+          ],
+          "config": {
+            "placeholder": "/path/to/export"
+          }
+        },
+        {
+          "name": "swarm_volume_nfs_options",
+          "type": "str",
+          "title": "NFS Options",
+          "required": false,
+          "default": "rw",
+          "config": {
+            "placeholder": "rw"
+          },
+          "needs": [
+            "volume_mode=nfs"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Swarm · Database",
+      "name": "swarm_database",
+      "items": [
+        {
+          "name": "swarm_database_name",
+          "type": "str",
+          "title": "Database Name",
+          "required": true
+        },
+        {
+          "name": "swarm_database_user",
+          "type": "str",
+          "title": "Database User",
+          "required": true
+        }
+      ]
+    },
+    {
+      "title": "Backup · Backup",
+      "name": "backup_backup",
+      "items": [
+        {
+          "name": "backup_container_name",
+          "type": "str",
+          "title": "Container Name",
+          "required": true,
+          "default": "postgres",
+          "config": {
+            "placeholder": "postgres"
+          }
+        },
+        {
+          "name": "backup_dir",
+          "type": "str",
+          "title": "Backup Directory",
+          "required": true,
+          "default": "/backups/postgres",
+          "description": "Host directory where timestamped backup files are written.",
+          "config": {
+            "placeholder": "/backups/postgres"
+          }
+        },
+        {
+          "name": "backup_prefix",
+          "type": "str",
+          "title": "Backup Filename Prefix",
+          "required": true,
+          "default": "backup_postgres",
+          "config": {
+            "placeholder": "backup_postgres"
+          }
+        },
+        {
+          "name": "postgres_user",
+          "type": "str",
+          "title": "Postgres User",
+          "required": false,
+          "default": "postgres",
+          "config": {
+            "placeholder": "postgres"
+          }
+        },
+        {
+          "name": "postgres_database",
+          "type": "str",
+          "title": "Database Name",
+          "required": false,
+          "default": "all",
+          "description": "Database to dump with pg_dump, or 'all' for pg_dumpall.",
+          "config": {
+            "placeholder": "all"
+          }
+        },
+        {
+          "name": "postgres_password_env",
+          "type": "str",
+          "title": "Password Env Variable",
+          "required": false,
+          "default": "PGPASSWORD",
+          "description": "Host environment variable that stores the PostgreSQL password.",
+          "config": {
+            "placeholder": "PGPASSWORD"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Backup · Automation",
+      "name": "backup_automation",
+      "items": [
+        {
+          "name": "compress_backup",
+          "type": "bool",
+          "title": "Compress Backup",
+          "required": false,
+          "default": true,
+          "description": "Write gzip-compressed .sql.gz backups instead of plain .sql files."
+        },
+        {
+          "name": "retention_days",
+          "type": "int",
+          "title": "Retention Days",
+          "required": false,
+          "default": 14,
+          "description": "Delete matching backup files older than this many days. Use 0 to disable cleanup.",
+          "config": {
+            "placeholder": "14"
+          }
+        },
+        {
+          "name": "create_latest_symlink",
+          "type": "bool",
+          "title": "Create Latest Symlink",
+          "required": false,
+          "default": true,
+          "description": "Update a latest symlink next to the timestamped backup file."
+        },
+        {
+          "name": "dry_run",
+          "type": "bool",
+          "title": "Dry Run",
+          "required": false,
+          "default": false,
+          "description": "Print planned actions without writing backup files or deleting old backups."
+        }
+      ]
+    }
+  ]
+}

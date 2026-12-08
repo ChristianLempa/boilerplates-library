@@ -1,0 +1,14 @@
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: << persistentvolumeclaim_resource_name >>
+spec:
+<%- if persistentvolumeclaim_storage_class %>
+  storageClassName: << persistentvolumeclaim_storage_class >>
+<%- endif %>
+  accessModes:
+    - << persistentvolumeclaim_access_mode >>
+  resources:
+    requests:
+      storage: << persistentvolumeclaim_storage_size >>

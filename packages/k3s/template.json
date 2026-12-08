@@ -1,0 +1,767 @@
+{
+  "schema": "boilerplates/template/v1",
+  "slug": "k3sup-k3s-cluster-ansible",
+  "metadata": {
+    "name": "K3s",
+    "description": "Bootstrap a K3s cluster with k3sup and configure it with Ansible after installation.",
+    "tags": [
+      "kubernetes",
+      "k3s",
+      "k3sup",
+      "bootstrap",
+      "postinstall",
+      "helm",
+      "homelab"
+    ],
+    "icon": {
+      "provider": "simple-icons",
+      "id": "kubernetes",
+      "color": "blue"
+    },
+    "draft": true
+  },
+  "variables": [
+    {
+      "title": "Shared Ansible K3s · Execution",
+      "name": "shared_k3s_execution",
+      "items": [
+        {
+          "name": "secrets_file",
+          "type": "str",
+          "title": "Secrets File",
+          "required": false,
+          "default": "",
+          "description": "Optional vars file to load before running the playbook."
+        }
+      ]
+    },
+    {
+      "title": "Ansible Bootstrap · Execution",
+      "name": "bootstrap_execution",
+      "items": [
+        {
+          "name": "install_k3sup_binary",
+          "type": "bool",
+          "title": "Install k3sup",
+          "required": false,
+          "default": false,
+          "description": "Download and install the k3sup binary on the Ansible control machine before bootstrapping"
+        },
+        {
+          "name": "k3sup_version",
+          "type": "str",
+          "title": "k3sup Version",
+          "required": false,
+          "default": "0.13.15",
+          "description": "Version of k3sup to install when binary installation is enabled",
+          "needs": [
+            "install_k3sup_binary=true"
+          ],
+          "config": {
+            "placeholder": "0.13.15"
+          }
+        },
+        {
+          "name": "k3sup_install_path",
+          "type": "str",
+          "title": "k3sup Path",
+          "required": false,
+          "default": "/usr/local/bin/k3sup",
+          "description": "Local filesystem path for the k3sup binary",
+          "config": {
+            "placeholder": "/usr/local/bin/k3sup"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Ansible Bootstrap · Control Plane",
+      "name": "bootstrap_control-plane",
+      "items": [
+        {
+          "name": "bootstrap_control_plane",
+          "type": "bool",
+          "title": "Bootstrap Server",
+          "required": false,
+          "default": true,
+          "description": "Run k3sup install against the first K3s server"
+        },
+        {
+          "name": "k3s_server_host",
+          "type": "str",
+          "title": "Server Host",
+          "required": true,
+          "default": "k3s-server-01",
+          "description": "Inventory host name for the first K3s server",
+          "config": {
+            "placeholder": "k3s-server-01"
+          }
+        },
+        {
+          "name": "k3s_server_user",
+          "type": "str",
+          "title": "Server SSH User",
+          "required": false,
+          "default": "ubuntu",
+          "description": "SSH user used by k3sup for the first server",
+          "config": {
+            "placeholder": "ubuntu"
+          }
+        },
+        {
+          "name": "k3s_server_ssh_port",
+          "type": "int",
+          "title": "Server SSH Port",
+          "required": false,
+          "default": 22,
+          "description": "SSH port used for the first server",
+          "config": {
+            "slider": true,
+            "min": 1,
+            "max": 65535,
+            "step": 1,
+            "placeholder": "22"
+          }
+        },
+        {
+          "name": "k3s_server_ssh_key_path",
+          "type": "str",
+          "title": "SSH Key Path",
+          "required": false,
+          "default": "",
+          "description": "Optional private SSH key path for k3sup",
+          "config": {
+            "placeholder": "~/.ssh/id_ed25519"
+          }
+        },
+        {
+          "name": "k3s_context_name",
+          "type": "str",
+          "title": "Cluster Context",
+          "required": false,
+          "default": "homelab-k3s",
+          "description": "kubectl context name written into the generated kubeconfig",
+          "config": {
+            "placeholder": "homelab-k3s"
+          }
+        },
+        {
+          "name": "k3sup_use_sudo",
+          "type": "bool",
+          "title": "Use sudo",
+          "required": false,
+          "default": true,
+          "description": "Run k3sup remote operations with sudo on the target hosts"
+        },
+        {
+          "name": "extra_server_args",
+          "type": "str",
+          "title": "Server Args",
+          "required": false,
+          "default": "--write-kubeconfig-mode 644 --disable servicelb",
+          "description": "Optional extra K3s server arguments passed through k3sup",
+          "config": {
+            "placeholder": "--write-kubeconfig-mode 644 --disable servicelb"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Ansible Bootstrap · Agents",
+      "name": "bootstrap_agents",
+      "items": [
+        {
+          "name": "join_agent_nodes",
+          "type": "bool",
+          "title": "Join Agents",
+          "required": false,
+          "default": true,
+          "description": "Join matching inventory hosts to the cluster as K3s agents"
+        },
+        {
+          "name": "k3s_agent_hosts_pattern",
+          "type": "str",
+          "title": "Agent Hosts",
+          "required": false,
+          "default": "k3s_agents",
+          "description": "Inventory host pattern used to discover K3s agent nodes",
+          "needs": [
+            "join_agent_nodes=true"
+          ],
+          "config": {
+            "placeholder": "k3s_agents"
+          }
+        },
+        {
+          "name": "k3s_agent_user",
+          "type": "str",
+          "title": "Agent SSH User",
+          "required": false,
+          "default": "ubuntu",
+          "description": "SSH user used by k3sup for agent nodes",
+          "needs": [
+            "join_agent_nodes=true"
+          ],
+          "config": {
+            "placeholder": "ubuntu"
+          }
+        },
+        {
+          "name": "k3s_agent_ssh_port",
+          "type": "int",
+          "title": "Agent SSH Port",
+          "required": false,
+          "default": 22,
+          "description": "SSH port used for agent nodes",
+          "needs": [
+            "join_agent_nodes=true"
+          ],
+          "config": {
+            "slider": true,
+            "min": 1,
+            "max": 65535,
+            "step": 1,
+            "placeholder": "22"
+          }
+        },
+        {
+          "name": "extra_agent_args",
+          "type": "str",
+          "title": "Agent Args",
+          "required": false,
+          "default": "",
+          "description": "Optional extra K3s agent arguments passed through k3sup",
+          "needs": [
+            "join_agent_nodes=true"
+          ],
+          "config": {
+            "placeholder": "--node-label role=worker"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Ansible Bootstrap · Kubeconfig",
+      "name": "bootstrap_kubeconfig",
+      "items": [
+        {
+          "name": "kubeconfig_destination_mode",
+          "type": "enum",
+          "title": "Destination Mode",
+          "required": false,
+          "default": "local",
+          "description": "Store the generated kubeconfig locally on the control machine or copy it to another managed host",
+          "config": {
+            "options": [
+              "local",
+              "remote"
+            ]
+          }
+        },
+        {
+          "name": "local_kubeconfig_path",
+          "type": "str",
+          "title": "Local Kubeconfig",
+          "required": false,
+          "default": "{{ lookup('env', 'HOME') }}/.kube/config",
+          "description": "Local kubeconfig path used when destination mode is local",
+          "needs": [
+            "kubeconfig_destination_mode=local"
+          ],
+          "config": {
+            "placeholder": "{{ lookup('env', 'HOME') }}/.kube/config"
+          }
+        },
+        {
+          "name": "kubeconfig_remote_host",
+          "type": "str",
+          "title": "Remote Host",
+          "required": false,
+          "default": "localhost",
+          "description": "Managed inventory host that should receive the kubeconfig copy",
+          "needs": [
+            "kubeconfig_destination_mode=remote"
+          ],
+          "config": {
+            "placeholder": "bastion-01"
+          }
+        },
+        {
+          "name": "kubeconfig_remote_path",
+          "type": "str",
+          "title": "Remote Kubeconfig",
+          "required": false,
+          "default": "/home/ubuntu/.kube/config",
+          "description": "Destination path on the remote host for the kubeconfig file",
+          "needs": [
+            "kubeconfig_destination_mode=remote"
+          ],
+          "config": {
+            "placeholder": "/home/ubuntu/.kube/config"
+          }
+        },
+        {
+          "name": "kubeconfig_remote_owner",
+          "type": "str",
+          "title": "Remote Owner",
+          "required": false,
+          "default": "ubuntu",
+          "description": "Owner for the remote kubeconfig file",
+          "needs": [
+            "kubeconfig_destination_mode=remote"
+          ],
+          "config": {
+            "placeholder": "ubuntu"
+          }
+        },
+        {
+          "name": "kubeconfig_remote_group",
+          "type": "str",
+          "title": "Remote Group",
+          "required": false,
+          "default": "ubuntu",
+          "description": "Group for the remote kubeconfig file",
+          "needs": [
+            "kubeconfig_destination_mode=remote"
+          ],
+          "config": {
+            "placeholder": "ubuntu"
+          }
+        },
+        {
+          "name": "kubeconfig_remote_mode",
+          "type": "str",
+          "title": "Remote Mode",
+          "required": false,
+          "default": "0600",
+          "description": "Filesystem mode for the remote kubeconfig file",
+          "needs": [
+            "kubeconfig_destination_mode=remote"
+          ],
+          "config": {
+            "placeholder": "0600"
+          }
+        },
+        {
+          "name": "kubeconfig_remote_become",
+          "type": "bool",
+          "title": "Remote Become",
+          "required": false,
+          "default": false,
+          "description": "Use become when creating directories or copying the remote kubeconfig",
+          "needs": [
+            "kubeconfig_destination_mode=remote"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Ansible Postinstall · Kubeconfig",
+      "name": "postinstall_kubeconfig",
+      "items": [
+        {
+          "name": "fetch_kubeconfig",
+          "type": "bool",
+          "title": "Fetch Kubeconfig",
+          "required": false,
+          "default": true,
+          "description": "Fetch the admin kubeconfig from the first K3s server before applying cluster resources"
+        },
+        {
+          "name": "kubeconfig_source_host",
+          "type": "str",
+          "title": "Source Host",
+          "required": false,
+          "default": "k3s-server-01",
+          "description": "Inventory host that stores the K3s admin kubeconfig",
+          "needs": [
+            "fetch_kubeconfig=true"
+          ],
+          "config": {
+            "placeholder": "k3s-server-01"
+          }
+        },
+        {
+          "name": "kubeconfig_source_path",
+          "type": "str",
+          "title": "Source Path",
+          "required": false,
+          "default": "/etc/rancher/k3s/k3s.yaml",
+          "description": "Path to the kubeconfig file on the K3s server",
+          "needs": [
+            "fetch_kubeconfig=true"
+          ],
+          "config": {
+            "placeholder": "/etc/rancher/k3s/k3s.yaml"
+          }
+        },
+        {
+          "name": "kubeconfig_server_endpoint",
+          "type": "str",
+          "title": "API Endpoint",
+          "required": false,
+          "default": "{{ hostvars['k3s-server-01'].ansible_host | default('k3s-server-01') }}",
+          "description": "Host or IP that should replace 127.0.0.1 in the fetched kubeconfig",
+          "needs": [
+            "fetch_kubeconfig=true"
+          ],
+          "config": {
+            "placeholder": "192.168.1.10"
+          }
+        },
+        {
+          "name": "kubeconfig_local_path",
+          "type": "str",
+          "title": "Local Kubeconfig",
+          "required": false,
+          "default": "{{ lookup('env', 'HOME') }}/.kube/k3s.yaml",
+          "description": "Local kubeconfig path used by the control machine for all cluster operations",
+          "config": {
+            "placeholder": "{{ lookup('env', 'HOME') }}/.kube/k3s.yaml"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Ansible Postinstall · Traefik",
+      "name": "postinstall_traefik",
+      "items": [
+        {
+          "name": "traefik_dashboard_exposure_enabled",
+          "type": "bool",
+          "title": "Expose Dashboard",
+          "required": false,
+          "default": false,
+          "description": "Create a Traefik IngressRoute that exposes the internal Traefik dashboard"
+        },
+        {
+          "name": "traefik_dashboard_namespace",
+          "type": "str",
+          "title": "Namespace",
+          "required": false,
+          "default": "traefik",
+          "description": "Namespace where the Traefik release is installed",
+          "needs": [
+            "traefik_dashboard_exposure_enabled=true"
+          ],
+          "config": {
+            "placeholder": "traefik"
+          }
+        },
+        {
+          "name": "traefik_dashboard_host",
+          "type": "str",
+          "title": "Dashboard Host",
+          "required": false,
+          "default": "traefik.example.internal",
+          "description": "FQDN used to expose the Traefik dashboard",
+          "needs": [
+            "traefik_dashboard_exposure_enabled=true"
+          ],
+          "config": {
+            "placeholder": "traefik.example.internal"
+          }
+        },
+        {
+          "name": "traefik_dashboard_entrypoint",
+          "type": "str",
+          "title": "Entrypoint",
+          "required": false,
+          "default": "websecure",
+          "description": "Traefik entrypoint for the dashboard route",
+          "needs": [
+            "traefik_dashboard_exposure_enabled=true"
+          ],
+          "config": {
+            "placeholder": "websecure"
+          }
+        },
+        {
+          "name": "traefik_dashboard_tls_enabled",
+          "type": "bool",
+          "title": "TLS",
+          "required": false,
+          "default": true,
+          "needs": [
+            "traefik_dashboard_exposure_enabled=true"
+          ]
+        },
+        {
+          "name": "traefik_dashboard_tls_secret_name",
+          "type": "str",
+          "title": "TLS Secret",
+          "required": false,
+          "default": "traefik-dashboard-tls",
+          "description": "TLS secret used by the dashboard route when TLS is enabled",
+          "needs": [
+            "traefik_dashboard_exposure_enabled=true",
+            "traefik_dashboard_tls_enabled=true"
+          ],
+          "config": {
+            "placeholder": "traefik-dashboard-tls"
+          }
+        },
+        {
+          "name": "traefik_dashboard_middleware_name",
+          "type": "str",
+          "title": "Middleware",
+          "required": false,
+          "default": "",
+          "description": "Optional Traefik middleware name attached to the dashboard route",
+          "needs": [
+            "traefik_dashboard_exposure_enabled=true"
+          ],
+          "config": {
+            "placeholder": "traefik-dashboard-auth"
+          }
+        },
+        {
+          "name": "traefik_dashboard_middleware_namespace",
+          "type": "str",
+          "title": "Middleware NS",
+          "required": false,
+          "default": "traefik",
+          "needs": [
+            "traefik_dashboard_exposure_enabled=true"
+          ],
+          "config": {
+            "placeholder": "traefik"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Ansible Postinstall · Cert-Manager",
+      "name": "postinstall_cert-manager",
+      "items": [
+        {
+          "name": "cert_manager_install_enabled",
+          "type": "bool",
+          "title": "Install cert-manager",
+          "required": false,
+          "default": false
+        },
+        {
+          "name": "cert_manager_chart_version",
+          "type": "str",
+          "title": "Chart Version",
+          "required": false,
+          "default": "1.18.2",
+          "needs": [
+            "cert_manager_install_enabled=true"
+          ],
+          "config": {
+            "placeholder": "1.18.2"
+          }
+        },
+        {
+          "name": "cert_manager_namespace",
+          "type": "str",
+          "title": "Namespace",
+          "required": false,
+          "default": "cert-manager",
+          "config": {
+            "placeholder": "cert-manager"
+          }
+        },
+        {
+          "name": "cert_manager_cloudflare_secret_name",
+          "type": "str",
+          "title": "Secret Name",
+          "required": false,
+          "default": "cloudflare-api-token-secret",
+          "description": "Secret name for the Cloudflare DNS API token",
+          "config": {
+            "placeholder": "cloudflare-api-token-secret"
+          }
+        },
+        {
+          "name": "cert_manager_cloudflare_secret_key",
+          "type": "str",
+          "title": "Secret Key",
+          "required": false,
+          "default": "api-token",
+          "description": "Secret key that stores the Cloudflare API token",
+          "config": {
+            "placeholder": "api-token"
+          }
+        },
+        {
+          "name": "cert_manager_clusterissuer_enabled",
+          "type": "bool",
+          "title": "ClusterIssuer",
+          "required": false,
+          "default": false,
+          "description": "Create a production Let's Encrypt ClusterIssuer that uses Cloudflare DNS-01"
+        },
+        {
+          "name": "cert_manager_clusterissuer_name",
+          "type": "str",
+          "title": "ClusterIssuer Name",
+          "required": false,
+          "default": "letsencrypt-production",
+          "needs": [
+            "cert_manager_clusterissuer_enabled=true"
+          ],
+          "config": {
+            "placeholder": "letsencrypt-production"
+          }
+        },
+        {
+          "name": "cert_manager_acme_email",
+          "type": "str",
+          "title": "ACME Email",
+          "required": false,
+          "default": "",
+          "description": "Email address used for ACME registration",
+          "needs": [
+            "cert_manager_clusterissuer_enabled=true"
+          ],
+          "config": {
+            "placeholder": "me@example.com"
+          }
+        },
+        {
+          "name": "cert_manager_acme_server",
+          "type": "str",
+          "title": "ACME Server",
+          "required": false,
+          "default": "https://acme-v02.api.letsencrypt.org/directory",
+          "description": "ACME directory URL used by the ClusterIssuer",
+          "needs": [
+            "cert_manager_clusterissuer_enabled=true"
+          ],
+          "config": {
+            "placeholder": "https://acme-v02.api.letsencrypt.org/directory"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Ansible Postinstall · Metrics Server",
+      "name": "postinstall_metrics-server",
+      "items": [
+        {
+          "name": "metrics_server_install_enabled",
+          "type": "bool",
+          "title": "Install Metrics Server",
+          "required": false,
+          "default": false
+        },
+        {
+          "name": "metrics_server_chart_version",
+          "type": "str",
+          "title": "Chart Version",
+          "required": false,
+          "default": "3.13.0",
+          "needs": [
+            "metrics_server_install_enabled=true"
+          ],
+          "config": {
+            "placeholder": "3.13.0"
+          }
+        },
+        {
+          "name": "metrics_server_namespace",
+          "type": "str",
+          "title": "Namespace",
+          "required": false,
+          "default": "kube-system",
+          "needs": [
+            "metrics_server_install_enabled=true"
+          ],
+          "config": {
+            "placeholder": "kube-system"
+          }
+        },
+        {
+          "name": "metrics_server_kubelet_insecure_tls",
+          "type": "bool",
+          "title": "Insecure TLS",
+          "required": false,
+          "default": true,
+          "description": "Add --kubelet-insecure-tls for clusters that use self-signed kubelet certificates",
+          "needs": [
+            "metrics_server_install_enabled=true"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Ansible Postinstall · Longhorn",
+      "name": "postinstall_longhorn",
+      "items": [
+        {
+          "name": "longhorn_prerequisites_enabled",
+          "type": "bool",
+          "title": "Prepare Nodes",
+          "required": false,
+          "default": false,
+          "description": "Install host packages and kernel module configuration needed by Longhorn"
+        },
+        {
+          "name": "longhorn_node_hosts",
+          "type": "str",
+          "title": "Node Hosts",
+          "required": false,
+          "default": "k3s_cluster",
+          "description": "Inventory host pattern for the nodes that should be prepared for Longhorn",
+          "needs": [
+            "longhorn_prerequisites_enabled=true"
+          ],
+          "config": {
+            "placeholder": "k3s_cluster"
+          }
+        },
+        {
+          "name": "longhorn_install_enabled",
+          "type": "bool",
+          "title": "Install Longhorn",
+          "required": false,
+          "default": false,
+          "description": "Install Longhorn with Helm after prerequisites are in place"
+        },
+        {
+          "name": "longhorn_chart_version",
+          "type": "str",
+          "title": "Chart Version",
+          "required": false,
+          "default": "1.9.1",
+          "needs": [
+            "longhorn_install_enabled=true"
+          ],
+          "config": {
+            "placeholder": "1.9.1"
+          }
+        },
+        {
+          "name": "longhorn_namespace",
+          "type": "str",
+          "title": "Namespace",
+          "required": false,
+          "default": "longhorn-system",
+          "needs": [
+            "longhorn_install_enabled=true"
+          ],
+          "config": {
+            "placeholder": "longhorn-system"
+          }
+        },
+        {
+          "name": "longhorn_default_data_path",
+          "type": "str",
+          "title": "Data Path",
+          "required": false,
+          "default": "/var/lib/longhorn",
+          "description": "Default host path used by Longhorn for replica data",
+          "needs": [
+            "longhorn_install_enabled=true"
+          ],
+          "config": {
+            "placeholder": "/var/lib/longhorn"
+          }
+        }
+      ]
+    }
+  ]
+}

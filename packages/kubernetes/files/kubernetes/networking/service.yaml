@@ -1,0 +1,14 @@
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: << networking_resource_name >>
+spec:
+  type: << service_type >>
+  selector:
+    app.kubernetes.io/name: << app_selector >>
+  ports:
+    - name: << protocol | lower >>
+      protocol: << protocol >>
+      port: << service_port >>
+      targetPort: << target_port >>

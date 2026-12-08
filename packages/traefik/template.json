@@ -1,0 +1,1483 @@
+{
+  "schema": "boilerplates/template/v1",
+  "slug": "traefik-compose",
+  "metadata": {
+    "name": "Traefik",
+    "description": "Traefik deployment variants and Kubernetes route and middleware examples.",
+    "tags": [
+      "reverse-proxy",
+      "traefik"
+    ],
+    "icon": {
+      "provider": "devicon",
+      "id": "traefikproxy",
+      "color": "sky"
+    },
+    "draft": true
+  },
+  "variables": [
+    {
+      "name": "shared_containers_general",
+      "title": "Compose & Swarm · General",
+      "items": [
+        {
+          "name": "container_timezone",
+          "type": "str",
+          "title": "Container Timezone",
+          "required": true,
+          "default": "UTC",
+          "config": {
+            "placeholder": "UTC"
+          }
+        }
+      ]
+    },
+    {
+      "name": "shared_containers_ports",
+      "title": "Compose & Swarm · Ports",
+      "items": [
+        {
+          "name": "ports_dashboard",
+          "type": "int",
+          "title": "Dashboard Port",
+          "required": true,
+          "default": 8080,
+          "description": "Dashboard port (external)",
+          "config": {
+            "placeholder": "8080"
+          },
+          "needs": [
+            "dashboard_enabled=true"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "shared_containers_traefik",
+      "title": "Compose & Swarm · Traefik",
+      "items": [
+        {
+          "name": "traefik_network_external",
+          "type": "bool",
+          "title": "External Network",
+          "required": false,
+          "default": false
+        },
+        {
+          "name": "traefik_tls_enabled",
+          "type": "bool",
+          "title": "TLS",
+          "required": false,
+          "default": false
+        },
+        {
+          "name": "traefik_tls_acme_email",
+          "type": "str",
+          "title": "ACME Email",
+          "required": true,
+          "needs": [
+            "traefik_tls_enabled=true"
+          ]
+        },
+        {
+          "name": "traefik_tls_acme_dns_resolvers",
+          "type": "str",
+          "title": "ACME DNS Resolvers",
+          "required": false,
+          "default": "1.1.1.1:53,8.8.8.8:53",
+          "description": "Comma-separated recursive DNS servers Traefik uses for ACME DNS-01 propagation checks.",
+          "config": {
+            "placeholder": "1.1.1.1:53,8.8.8.8:53"
+          },
+          "needs": [
+            "traefik_tls_enabled=true"
+          ]
+        },
+        {
+          "name": "traefik_tls_redirect",
+          "type": "bool",
+          "title": "HTTP Redirect",
+          "required": false,
+          "default": true,
+          "description": "Redirect all HTTP traffic to HTTPS",
+          "needs": [
+            "traefik_tls_enabled=true"
+          ]
+        },
+        {
+          "name": "traefik_tls_secure_ciphers",
+          "type": "bool",
+          "title": "Strict Ciphers",
+          "required": false,
+          "default": false,
+          "description": "Enable strict cipher suites (recommended)",
+          "needs": [
+            "traefik_tls_enabled=true"
+          ]
+        },
+        {
+          "name": "traefik_tls_skipverify",
+          "type": "bool",
+          "title": "TLS Verify",
+          "required": false,
+          "default": false,
+          "description": "Skip TLS verification for backend servers",
+          "needs": [
+            "traefik_tls_enabled=true"
+          ]
+        },
+        {
+          "name": "accesslog_enabled",
+          "type": "bool",
+          "title": "Access Log",
+          "required": false,
+          "default": false
+        },
+        {
+          "name": "dashboard_enabled",
+          "type": "bool",
+          "title": "Dashboard",
+          "required": false,
+          "default": false
+        },
+        {
+          "name": "prometheus_enabled",
+          "type": "bool",
+          "title": "Prometheus",
+          "required": false,
+          "default": false
+        }
+      ]
+    },
+    {
+      "name": "shared_containers_volume",
+      "title": "Compose & Swarm · Volume",
+      "items": [
+        {
+          "name": "volume_mode",
+          "type": "enum",
+          "title": "Volume Mode",
+          "required": true,
+          "default": "local",
+          "config": {
+            "options": [
+              "local",
+              "mount",
+              "nfs"
+            ]
+          }
+        },
+        {
+          "name": "volume_nfs_server",
+          "type": "str",
+          "title": "Volume Nfs Server",
+          "required": true,
+          "default": "NFS_SERVER",
+          "config": {
+            "placeholder": "NFS_SERVER"
+          },
+          "needs": [
+            "volume_mode=nfs"
+          ]
+        },
+        {
+          "name": "volume_nfs_options",
+          "type": "str",
+          "title": "Volume Nfs Options",
+          "required": true,
+          "default": "rw,nolock,soft",
+          "config": {
+            "placeholder": "rw,nolock,soft"
+          },
+          "needs": [
+            "volume_mode=nfs"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "compose_general",
+      "title": "Compose · General",
+      "items": [
+        {
+          "name": "container_loglevel",
+          "type": "enum",
+          "title": "Log Level",
+          "required": false,
+          "config": {
+            "options": [
+              "debug",
+              "info",
+              "warn",
+              "error"
+            ]
+          }
+        },
+        {
+          "name": "restart_policy",
+          "type": "enum",
+          "title": "Restart Policy",
+          "required": true,
+          "default": "unless-stopped",
+          "config": {
+            "options": [
+              "unless-stopped",
+              "always",
+              "on-failure",
+              "no"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "compose_ports",
+      "title": "Compose · Ports",
+      "items": [
+        {
+          "name": "ports_http",
+          "type": "int",
+          "title": "HTTP Port",
+          "required": false,
+          "default": 80,
+          "config": {
+            "placeholder": "80"
+          }
+        },
+        {
+          "name": "ports_https",
+          "type": "int",
+          "title": "HTTPS Port",
+          "required": false,
+          "default": 443,
+          "config": {
+            "placeholder": "443"
+          }
+        }
+      ]
+    },
+    {
+      "name": "compose_traefik",
+      "title": "Compose · Traefik",
+      "items": [
+        {
+          "name": "traefik_network",
+          "type": "str",
+          "title": "Network",
+          "required": true,
+          "default": "proxy",
+          "config": {
+            "placeholder": "proxy"
+          }
+        },
+        {
+          "name": "traefik_tls_certresolver",
+          "type": "enum",
+          "title": "DNS Provider",
+          "required": true,
+          "default": "cloudflare",
+          "config": {
+            "options": [
+              "cloudflare",
+              "porkbun",
+              "godaddy",
+              "digitalocean",
+              "route53",
+              "azure",
+              "namecheap",
+              "netcup",
+              "ovh"
+            ]
+          },
+          "needs": [
+            "traefik_tls_enabled=true"
+          ]
+        },
+        {
+          "name": "traefik_tls_acme_endpoint",
+          "type": "str",
+          "title": "OVH Endpoint",
+          "required": false,
+          "default": "ovh-eu",
+          "config": {
+            "placeholder": "ovh-eu"
+          },
+          "needs": [
+            "traefik_tls_enabled=true",
+            "traefik_tls_certresolver=ovh"
+          ]
+        },
+        {
+          "name": "traefik_tls_acme_region",
+          "type": "str",
+          "title": "AWS Region",
+          "required": true,
+          "default": "us-east-1",
+          "config": {
+            "placeholder": "us-east-1"
+          },
+          "needs": [
+            "traefik_tls_enabled=true",
+            "traefik_tls_certresolver=route53"
+          ]
+        },
+        {
+          "name": "traefik_tls_acme_resource_group",
+          "type": "str",
+          "title": "Azure Group",
+          "required": true,
+          "needs": [
+            "traefik_tls_enabled=true",
+            "traefik_tls_certresolver=azure"
+          ]
+        },
+        {
+          "name": "traefik_tls_acme_subscription_id",
+          "type": "str",
+          "title": "Subscription ID",
+          "required": true,
+          "needs": [
+            "traefik_tls_enabled=true",
+            "traefik_tls_certresolver=azure"
+          ]
+        },
+        {
+          "name": "traefik_tls_acme_tenant_id",
+          "type": "str",
+          "title": "Tenant ID",
+          "required": true,
+          "needs": [
+            "traefik_tls_enabled=true",
+            "traefik_tls_certresolver=azure"
+          ]
+        },
+        {
+          "name": "traefik_tls_acme_username",
+          "type": "str",
+          "title": "Username",
+          "required": true,
+          "needs": [
+            "traefik_tls_enabled=true",
+            "traefik_tls_certresolver=namecheap"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Compose · Volume Names",
+      "name": "compose_volume_names",
+      "items": [
+        {
+          "name": "volume_certs_name",
+          "type": "str",
+          "title": "Certificates Volume Name",
+          "required": false,
+          "default": "",
+          "config": {
+            "placeholder": "traefik_certs"
+          }
+        }
+      ]
+    },
+    {
+      "name": "compose_volume",
+      "title": "Compose · Volume",
+      "items": [
+        {
+          "name": "volume_mount_path",
+          "type": "str",
+          "title": "Volume Mount Path",
+          "required": true,
+          "default": "/data",
+          "config": {
+            "placeholder": "/data"
+          },
+          "needs": [
+            "volume_mode=mount"
+          ]
+        },
+        {
+          "name": "volume_nfs_path",
+          "type": "str",
+          "title": "Volume Nfs Path",
+          "required": true,
+          "default": "/export",
+          "config": {
+            "placeholder": "/export"
+          },
+          "needs": [
+            "volume_mode=nfs"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "swarm_general",
+      "title": "Swarm · General",
+      "items": [
+        {
+          "name": "service_name",
+          "type": "str",
+          "title": "Service Name",
+          "required": false,
+          "default": "traefik",
+          "config": {
+            "placeholder": "traefik"
+          }
+        },
+        {
+          "name": "swarm_container_loglevel",
+          "type": "enum",
+          "title": "Log Level",
+          "required": false,
+          "default": "info",
+          "description": "Traefik log level.",
+          "config": {
+            "options": [
+              "debug",
+              "info",
+              "warn",
+              "error"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "swarm_ports",
+      "title": "Swarm · Ports",
+      "items": [
+        {
+          "name": "swarm_ports_http",
+          "type": "int",
+          "title": "HTTP Port",
+          "required": true,
+          "default": 80,
+          "description": "Published port for the web entrypoint.",
+          "config": {
+            "placeholder": "80"
+          }
+        },
+        {
+          "name": "swarm_ports_https",
+          "type": "int",
+          "title": "HTTPS Port",
+          "required": true,
+          "default": 443,
+          "description": "Published port for the websecure entrypoint.",
+          "config": {
+            "placeholder": "443"
+          }
+        },
+        {
+          "name": "ports_metrics",
+          "type": "int",
+          "title": "Metrics Port",
+          "required": true,
+          "default": 9090,
+          "description": "Published port for Prometheus metrics.",
+          "config": {
+            "placeholder": "9090"
+          },
+          "needs": [
+            "prometheus_enabled=true"
+          ]
+        },
+        {
+          "name": "ports_publish_mode",
+          "type": "enum",
+          "title": "Publish Mode",
+          "required": true,
+          "default": "host",
+          "description": "Swarm port publishing mode. Host mode is recommended for edge proxies.",
+          "config": {
+            "options": [
+              "host",
+              "ingress"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "swarm_traefik",
+      "title": "Swarm · Traefik",
+      "items": [
+        {
+          "name": "swarm_traefik_network",
+          "type": "str",
+          "title": "Network",
+          "required": true,
+          "default": "traefik",
+          "description": "Overlay network Traefik uses to reach routed Swarm services.",
+          "config": {
+            "placeholder": "traefik"
+          }
+        }
+      ]
+    },
+    {
+      "name": "swarm_traefik-tls",
+      "title": "Swarm · Traefik TLS",
+      "toggle": "traefik_tls_enabled",
+      "items": [
+        {
+          "name": "swarm_traefik_tls_certresolver",
+          "type": "enum",
+          "title": "DNS Provider",
+          "required": true,
+          "default": "cloudflare",
+          "description": "ACME DNS challenge provider.",
+          "config": {
+            "options": [
+              "cloudflare",
+              "porkbun",
+              "godaddy",
+              "digitalocean",
+              "route53",
+              "azure",
+              "namecheap",
+              "ovh"
+            ]
+          },
+          "needs": [
+            "traefik_tls_enabled=true"
+          ]
+        },
+        {
+          "name": "swarm_traefik_tls_acme_username",
+          "type": "str",
+          "title": "Username",
+          "required": true,
+          "description": "Namecheap API username.",
+          "config": {
+            "placeholder": "namecheap-user"
+          },
+          "needs": [
+            "traefik_tls_enabled=true",
+            "swarm_traefik_tls_certresolver=namecheap"
+          ]
+        },
+        {
+          "name": "swarm_traefik_tls_acme_region",
+          "type": "str",
+          "title": "AWS Region",
+          "required": true,
+          "default": "us-east-1",
+          "description": "AWS region for Route53.",
+          "config": {
+            "placeholder": "us-east-1"
+          },
+          "needs": [
+            "traefik_tls_enabled=true",
+            "swarm_traefik_tls_certresolver=route53"
+          ]
+        },
+        {
+          "name": "swarm_traefik_tls_acme_endpoint",
+          "type": "str",
+          "title": "OVH Endpoint",
+          "required": false,
+          "default": "ovh-eu",
+          "description": "OVH API endpoint.",
+          "config": {
+            "placeholder": "ovh-eu"
+          },
+          "needs": [
+            "traefik_tls_enabled=true",
+            "swarm_traefik_tls_certresolver=ovh"
+          ]
+        },
+        {
+          "name": "swarm_traefik_tls_acme_tenant_id",
+          "type": "str",
+          "title": "Azure Tenant ID",
+          "required": true,
+          "needs": [
+            "traefik_tls_enabled=true",
+            "swarm_traefik_tls_certresolver=azure"
+          ]
+        },
+        {
+          "name": "swarm_traefik_tls_acme_subscription_id",
+          "type": "str",
+          "title": "Azure Subscription ID",
+          "required": true,
+          "needs": [
+            "traefik_tls_enabled=true",
+            "swarm_traefik_tls_certresolver=azure"
+          ]
+        },
+        {
+          "name": "swarm_traefik_tls_acme_resource_group",
+          "type": "str",
+          "title": "Azure Resource Group",
+          "required": true,
+          "description": "Azure DNS resource group.",
+          "needs": [
+            "traefik_tls_enabled=true",
+            "swarm_traefik_tls_certresolver=azure"
+          ]
+        },
+        {
+          "name": "traefik_tls_min_version",
+          "type": "enum",
+          "title": "Minimum TLS Version",
+          "required": false,
+          "default": "VersionTLS12",
+          "config": {
+            "options": [
+              "VersionTLS12",
+              "VersionTLS13"
+            ]
+          },
+          "needs": [
+            "traefik_tls_enabled=true"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "swarm_swarm",
+      "title": "Swarm · Docker Swarm",
+      "items": [
+        {
+          "name": "swarm_placement_mode",
+          "type": "enum",
+          "title": "Placement Mode",
+          "required": true,
+          "default": "replicated",
+          "description": "Swarm deployment mode. Traefik is constrained to manager nodes because the Swarm provider reads service state through the local Docker socket. Use replicated with one replica when Traefik manages ACME certificates. Global mode runs one task per eligible manager node, but Traefik OSS cannot safely coordinate active-active ACME writes to a shared acme.json. See https://doc.traefik.io/traefik/providers/swarm/ and https://doc.traefik.io/traefik/https/acme/.",
+          "config": {
+            "options": [
+              "global",
+              "replicated"
+            ]
+          }
+        },
+        {
+          "name": "swarm_replicas",
+          "type": "int",
+          "title": "Replicas",
+          "required": false,
+          "default": 1,
+          "description": "Number of replicas when placement mode is replicated. Keep this at 1 when Traefik manages ACME certificates; use multiple replicas only with external/static certificate management.",
+          "config": {
+            "placeholder": "1",
+            "unit": "replicas",
+            "slider": true,
+            "min": 1,
+            "max": 10,
+            "step": 1
+          },
+          "needs": [
+            "swarm_placement_mode=replicated"
+          ]
+        },
+        {
+          "name": "swarm_placement_host",
+          "type": "str",
+          "title": "Placement Host",
+          "required": false,
+          "default": "",
+          "description": "Optional manager-node hostname constraint. The selected node must be a Swarm manager.",
+          "config": {
+            "placeholder": "swarm-node-1"
+          }
+        }
+      ]
+    },
+    {
+      "name": "swarm_volume",
+      "title": "Swarm · Volume",
+      "items": [
+        {
+          "name": "swarm_volume_mount_path",
+          "type": "str",
+          "title": "Bind Mount Path",
+          "required": true,
+          "default": "/data/traefik/certs",
+          "description": "Host path used for certificate storage.",
+          "config": {
+            "placeholder": "/data/traefik/certs"
+          },
+          "needs": [
+            "volume_mode=mount"
+          ]
+        },
+        {
+          "name": "swarm_volume_nfs_path",
+          "type": "str",
+          "title": "NFS Path",
+          "required": true,
+          "default": "/export/traefik/certs",
+          "config": {
+            "placeholder": "/export/traefik/certs"
+          },
+          "needs": [
+            "volume_mode=nfs"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Helm · Dashboard IngressRoute",
+      "name": "helm_dashboard",
+      "items": [
+        {
+          "name": "dashboard_host",
+          "type": "str",
+          "title": "Dashboard Host",
+          "required": false,
+          "description": "FQDN for the Traefik dashboard",
+          "needs": [
+            "dashboard_ingressroute_enabled=true"
+          ]
+        },
+        {
+          "name": "dashboard_ingressroute_enabled",
+          "type": "bool",
+          "title": "IngressRoute",
+          "required": false,
+          "default": false,
+          "description": "Create IngressRoute for Traefik dashboard"
+        },
+        {
+          "name": "dashboard_middleware",
+          "type": "str",
+          "title": "Middleware",
+          "required": false,
+          "default": "traefik-dashboard-auth",
+          "description": "Authentication middleware name for dashboard protection",
+          "needs": [
+            "dashboard_ingressroute_enabled=true"
+          ],
+          "config": {
+            "placeholder": "traefik-dashboard-auth"
+          }
+        },
+        {
+          "name": "dashboard_tls_secret",
+          "type": "str",
+          "title": "TLS Secret",
+          "required": false,
+          "default": "traefik-dashboard-tls",
+          "needs": [
+            "dashboard_ingressroute_enabled=true"
+          ],
+          "config": {
+            "placeholder": "traefik-dashboard-tls"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Helm · Redirect",
+      "name": "helm_http-redirect",
+      "items": [
+        {
+          "name": "http_redirect_enabled",
+          "type": "bool",
+          "title": "HTTP Redirect",
+          "required": false,
+          "default": true,
+          "description": "Automatically redirect HTTP traffic to HTTPS"
+        },
+        {
+          "name": "http_redirect_permanent",
+          "type": "bool",
+          "title": "Permanent Redirect",
+          "required": false,
+          "default": true,
+          "needs": [
+            "http_redirect_enabled=true"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Helm · Traefik Settings",
+      "name": "helm_traefik-config",
+      "items": [
+        {
+          "name": "helm_accesslog_enabled",
+          "type": "bool",
+          "title": "Access Log",
+          "required": false,
+          "default": false
+        },
+        {
+          "name": "helm_dashboard_enabled",
+          "type": "bool",
+          "title": "Dashboard",
+          "required": false,
+          "default": false
+        },
+        {
+          "name": "helm_prometheus_enabled",
+          "type": "bool",
+          "title": "Prometheus",
+          "required": false,
+          "default": false
+        }
+      ]
+    },
+    {
+      "title": "Basicauth · General",
+      "name": "kubernetes_basicauth_general",
+      "items": [
+        {
+          "name": "kubernetes_basicauth_resource_name",
+          "type": "str",
+          "title": "Middleware name",
+          "required": false,
+          "default": "basic-auth",
+          "config": {
+            "placeholder": "basic-auth"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Basicauth · BasicAuth",
+      "name": "kubernetes_basicauth_basicauth",
+      "items": [
+        {
+          "name": "secret_name",
+          "type": "str",
+          "title": "Secret name",
+          "required": true,
+          "description": "Kubernetes Secret containing htpasswd-formatted credentials.",
+          "config": {
+            "placeholder": "basic-auth-users"
+          }
+        },
+        {
+          "name": "realm",
+          "type": "str",
+          "title": "Realm",
+          "required": false,
+          "default": "Protected Area",
+          "description": "Realm string presented in the browser authentication prompt.",
+          "config": {
+            "placeholder": "Protected Area"
+          }
+        },
+        {
+          "name": "remove_header",
+          "type": "bool",
+          "title": "Remove Authorization header",
+          "required": false,
+          "default": true,
+          "description": "Strip the Authorization header before forwarding the request upstream."
+        },
+        {
+          "name": "header_field_enabled",
+          "type": "bool",
+          "title": "Header field",
+          "required": false,
+          "default": false,
+          "description": "Write the authenticated username into a custom request header."
+        },
+        {
+          "name": "header_field",
+          "type": "str",
+          "title": "Header field name",
+          "required": false,
+          "default": "X-WebAuth-User",
+          "description": "Request header name used for the authenticated username.",
+          "config": {
+            "placeholder": "X-WebAuth-User"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Buffering · General",
+      "name": "kubernetes_buffering_general",
+      "items": [
+        {
+          "name": "kubernetes_buffering_resource_name",
+          "type": "str",
+          "title": "Middleware name",
+          "required": false,
+          "default": "body-buffering",
+          "config": {
+            "placeholder": "body-buffering"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Buffering · Buffering",
+      "name": "kubernetes_buffering_buffering",
+      "items": [
+        {
+          "name": "max_request_body_bytes",
+          "type": "int",
+          "title": "Max request body bytes",
+          "required": false,
+          "default": 10485760,
+          "description": "Maximum allowed request body size in bytes.",
+          "config": {
+            "placeholder": "10485760"
+          }
+        },
+        {
+          "name": "mem_request_body_bytes",
+          "type": "int",
+          "title": "In-memory request body bytes",
+          "required": false,
+          "default": 2097152,
+          "description": "Maximum request body size held in memory before Traefik uses disk buffering.",
+          "config": {
+            "placeholder": "2097152"
+          }
+        },
+        {
+          "name": "max_response_body_bytes",
+          "type": "int",
+          "title": "Max response body bytes",
+          "required": false,
+          "default": 10485760,
+          "description": "Maximum allowed response body size in bytes.",
+          "config": {
+            "placeholder": "10485760"
+          }
+        },
+        {
+          "name": "mem_response_body_bytes",
+          "type": "int",
+          "title": "In-memory response body bytes",
+          "required": false,
+          "default": 2097152,
+          "description": "Maximum response body size held in memory before Traefik uses disk buffering.",
+          "config": {
+            "placeholder": "2097152"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Circuitbreaker · General",
+      "name": "kubernetes_circuitbreaker_general",
+      "items": [
+        {
+          "name": "kubernetes_circuitbreaker_resource_name",
+          "type": "str",
+          "title": "Middleware name",
+          "required": false,
+          "default": "protect-upstream",
+          "config": {
+            "placeholder": "protect-upstream"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Circuitbreaker · Circuit Breaker",
+      "name": "kubernetes_circuitbreaker_circuitbreaker",
+      "items": [
+        {
+          "name": "expression",
+          "type": "str",
+          "title": "Expression",
+          "required": false,
+          "default": "NetworkErrorRatio() > 0.50",
+          "description": "Circuit-breaker expression evaluated by Traefik.",
+          "config": {
+            "placeholder": "NetworkErrorRatio() > 0.50"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Forwardauth Middleware · General",
+      "name": "kubernetes_forwardauth_middleware_general",
+      "items": [
+        {
+          "name": "kubernetes_forwardauth_middleware_resource_name",
+          "type": "str",
+          "title": "Middleware name",
+          "required": false,
+          "default": "forwardauth",
+          "config": {
+            "placeholder": "forwardauth"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Forwardauth Middleware · ForwardAuth",
+      "name": "kubernetes_forwardauth_middleware_forwardauth",
+      "items": [
+        {
+          "name": "address",
+          "type": "str",
+          "title": "ForwardAuth address",
+          "required": true,
+          "description": "HTTP or HTTPS endpoint Traefik should call for authentication decisions.",
+          "config": {
+            "placeholder": "https://auth.example.com/outpost.goauthentik.io/auth/traefik"
+          }
+        },
+        {
+          "name": "trust_forward_header",
+          "type": "bool",
+          "title": "Trust forwarded headers",
+          "required": false,
+          "default": true,
+          "description": "Trust X-Forwarded-* headers sent by the previous hop."
+        },
+        {
+          "name": "auth_response_headers_enabled",
+          "type": "bool",
+          "title": "Auth response headers",
+          "required": false,
+          "default": true,
+          "description": "Forward selected headers from the auth response to the upstream service."
+        },
+        {
+          "name": "auth_response_headers",
+          "type": "str",
+          "title": "Auth response headers list",
+          "required": false,
+          "default": "X-authentik-username,X-authentik-groups,X-authentik-email",
+          "description": "Comma-separated list of response headers Traefik should pass to the upstream service.",
+          "config": {
+            "placeholder": "X-authentik-username,X-authentik-groups,X-authentik-email"
+          }
+        },
+        {
+          "name": "auth_request_headers_enabled",
+          "type": "bool",
+          "title": "Auth request headers",
+          "required": false,
+          "default": false,
+          "description": "Restrict which request headers Traefik forwards to the auth service."
+        },
+        {
+          "name": "auth_request_headers",
+          "type": "str",
+          "title": "Auth request headers list",
+          "required": false,
+          "default": "Accept,X-Forwarded-Host,X-Forwarded-Method,X-Forwarded-Proto,X-Forwarded-Uri",
+          "description": "Comma-separated list of request headers Traefik should forward to the auth service.",
+          "config": {
+            "placeholder": "Accept,X-Forwarded-Host,X-Forwarded-Method,X-Forwarded-Proto,X-Forwarded-Uri"
+          }
+        },
+        {
+          "name": "tls_insecure_skip_verify",
+          "type": "bool",
+          "title": "Skip TLS verification",
+          "required": false,
+          "default": false,
+          "description": "Disable TLS certificate verification for the auth endpoint."
+        }
+      ]
+    },
+    {
+      "title": "Ingressroute · General",
+      "name": "kubernetes_ingressroute_general",
+      "items": [
+        {
+          "name": "kubernetes_ingressroute_resource_name",
+          "type": "str",
+          "title": "Resource Name",
+          "required": false,
+          "default": "app-ingressroute",
+          "config": {
+            "placeholder": "app-ingressroute"
+          }
+        },
+        {
+          "name": "kubernetes_ingressroute_traefik_entrypoint",
+          "type": "str",
+          "title": "HTTP Entrypoint",
+          "required": false,
+          "default": "web",
+          "description": "Traefik entrypoint for HTTP (e.g., web)",
+          "config": {
+            "placeholder": "web"
+          }
+        },
+        {
+          "name": "traefik_tls_entrypoint",
+          "type": "str",
+          "title": "HTTPS Entrypoint",
+          "required": false,
+          "default": "websecure",
+          "description": "Traefik entrypoint for HTTPS (e.g., websecure)",
+          "config": {
+            "placeholder": "websecure"
+          }
+        },
+        {
+          "name": "kubernetes_ingressroute_traefik_service_name",
+          "type": "str",
+          "title": "Service Name",
+          "required": true,
+          "description": "Kubernetes service name to route traffic to"
+        },
+        {
+          "name": "kubernetes_ingressroute_traefik_service_port",
+          "type": "int",
+          "title": "Service Port",
+          "required": false,
+          "default": 80,
+          "config": {
+            "placeholder": "80"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Ingressroute · Traefik Configuration",
+      "name": "kubernetes_ingressroute_traefik",
+      "items": [
+        {
+          "name": "traefik_host",
+          "type": "str",
+          "title": "Ingress Host",
+          "required": true,
+          "description": "Domain name for the IngressRoute",
+          "config": {
+            "placeholder": "app"
+          }
+        },
+        {
+          "name": "kubernetes_ingressroute_traefik_tls_enabled",
+          "type": "bool",
+          "title": "TLS",
+          "required": false,
+          "default": true
+        },
+        {
+          "name": "kubernetes_ingressroute_traefik_tls_certresolver",
+          "type": "str",
+          "title": "TLS certificate resolver",
+          "required": false,
+          "default": "letsencrypt-prod",
+          "config": {
+            "placeholder": "letsencrypt-prod"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Ingressroutetcp · General",
+      "name": "kubernetes_ingressroutetcp_general",
+      "items": [
+        {
+          "name": "kubernetes_ingressroutetcp_resource_name",
+          "type": "str",
+          "title": "Resource Name",
+          "required": false,
+          "default": "app-tcp-route",
+          "config": {
+            "placeholder": "app-tcp-route"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Ingressroutetcp · Traefik Configuration",
+      "name": "kubernetes_ingressroutetcp_traefik",
+      "items": [
+        {
+          "name": "kubernetes_ingressroutetcp_traefik_entrypoint",
+          "type": "str",
+          "title": "Entrypoint",
+          "required": false,
+          "default": "tcp",
+          "description": "Traefik entrypoint for TCP routing",
+          "config": {
+            "placeholder": "tcp"
+          }
+        },
+        {
+          "name": "kubernetes_ingressroutetcp_traefik_service_name",
+          "type": "str",
+          "title": "Service Name",
+          "required": true,
+          "description": "Backend service name for TCP routing"
+        },
+        {
+          "name": "kubernetes_ingressroutetcp_traefik_service_port",
+          "type": "int",
+          "title": "Service Port",
+          "required": false,
+          "default": 5432,
+          "description": "Backend service port for TCP routing",
+          "config": {
+            "placeholder": "5432"
+          }
+        },
+        {
+          "name": "kubernetes_ingressroutetcp_traefik_tls_enabled",
+          "type": "bool",
+          "title": "TLS",
+          "required": false,
+          "default": false
+        }
+      ]
+    },
+    {
+      "title": "Ipallowlist · General",
+      "name": "kubernetes_ipallowlist_general",
+      "items": [
+        {
+          "name": "kubernetes_ipallowlist_resource_name",
+          "type": "str",
+          "title": "Middleware name",
+          "required": false,
+          "default": "allow-private-networks",
+          "config": {
+            "placeholder": "allow-private-networks"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Ipallowlist · IP Allow List",
+      "name": "kubernetes_ipallowlist_ipallowlist",
+      "items": [
+        {
+          "name": "source_ranges",
+          "type": "str",
+          "title": "Source ranges",
+          "required": false,
+          "default": "192.168.0.0/16,10.0.0.0/8,172.16.0.0/12",
+          "description": "Comma-separated list of CIDR ranges allowed to access the route.",
+          "config": {
+            "placeholder": "192.168.0.0/16,10.0.0.0/8,172.16.0.0/12"
+          }
+        },
+        {
+          "name": "ip_strategy_depth_enabled",
+          "type": "bool",
+          "title": "Depth strategy",
+          "required": false,
+          "default": false,
+          "description": "Evaluate the client IP based on a specific position in the X-Forwarded-For chain."
+        },
+        {
+          "name": "ip_strategy_depth",
+          "type": "int",
+          "title": "Depth",
+          "required": false,
+          "default": 1,
+          "description": "Position from the right in the X-Forwarded-For chain.",
+          "config": {
+            "placeholder": "1"
+          }
+        },
+        {
+          "name": "excluded_ips_enabled",
+          "type": "bool",
+          "title": "Excluded IPs",
+          "required": false,
+          "default": false,
+          "description": "Exclude trusted proxy IPs from client IP evaluation."
+        },
+        {
+          "name": "excluded_ips",
+          "type": "str",
+          "title": "Excluded IPs list",
+          "required": false,
+          "default": "10.42.0.0/16,10.43.0.0/16",
+          "description": "Comma-separated list of trusted proxy ranges to ignore during client IP evaluation.",
+          "config": {
+            "placeholder": "10.42.0.0/16,10.43.0.0/16"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Middleware · General",
+      "name": "kubernetes_middleware_general",
+      "items": [
+        {
+          "name": "kubernetes_middleware_resource_name",
+          "type": "str",
+          "title": "Resource Name",
+          "required": false,
+          "default": "app-middleware",
+          "config": {
+            "placeholder": "app-middleware"
+          }
+        },
+        {
+          "name": "middleware_type",
+          "type": "enum",
+          "title": "Middleware type",
+          "required": false,
+          "default": "redirectScheme",
+          "config": {
+            "options": [
+              "redirectScheme",
+              "stripPrefix",
+              "addPrefix",
+              "headers",
+              "rateLimit"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "title": "Retry · General",
+      "name": "kubernetes_retry_general",
+      "items": [
+        {
+          "name": "kubernetes_retry_resource_name",
+          "type": "str",
+          "title": "Middleware name",
+          "required": false,
+          "default": "retry-upstream",
+          "config": {
+            "placeholder": "retry-upstream"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Retry · Retry",
+      "name": "kubernetes_retry_retry",
+      "items": [
+        {
+          "name": "attempts",
+          "type": "int",
+          "title": "Attempts",
+          "required": false,
+          "default": 3,
+          "description": "Number of times Traefik should retry failed requests.",
+          "config": {
+            "placeholder": "3"
+          }
+        },
+        {
+          "name": "initial_interval",
+          "type": "str",
+          "title": "Initial interval",
+          "required": false,
+          "default": "100ms",
+          "description": "Initial wait time before the first retry attempt.",
+          "config": {
+            "placeholder": "100ms"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Whoami · General",
+      "name": "whoami_general",
+      "items": [
+        {
+          "name": "whoami_restart_policy",
+          "type": "enum",
+          "title": "Container restart policy",
+          "required": true,
+          "default": "unless-stopped",
+          "config": {
+            "options": [
+              "unless-stopped",
+              "always",
+              "on-failure",
+              "no"
+            ]
+          }
+        },
+        {
+          "name": "container_hostname",
+          "type": "str",
+          "title": "Container hostname",
+          "required": false,
+          "default": "whoami",
+          "description": "Container hostname (optional)",
+          "config": {
+            "placeholder": "whoami"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Whoami · Traefik",
+      "name": "whoami_traefik",
+      "items": [
+        {
+          "name": "whoami_traefik_host",
+          "type": "str",
+          "title": "Host",
+          "required": true,
+          "config": {
+            "placeholder": "whoami"
+          }
+        },
+        {
+          "name": "traefik_domain",
+          "type": "str",
+          "title": "Domain",
+          "required": true,
+          "config": {
+            "placeholder": "home.arpa"
+          }
+        },
+        {
+          "name": "traefik_entrypoint",
+          "type": "str",
+          "title": "Entrypoint",
+          "required": true,
+          "default": "web",
+          "config": {
+            "placeholder": "web"
+          }
+        },
+        {
+          "name": "whoami_traefik_network",
+          "type": "str",
+          "title": "Traefik network name",
+          "required": true,
+          "default": "traefik",
+          "config": {
+            "placeholder": "traefik"
+          }
+        },
+        {
+          "name": "whoami_traefik_tls_enabled",
+          "type": "bool",
+          "title": "TLS",
+          "required": false,
+          "default": false
+        },
+        {
+          "name": "whoami_traefik_tls_entrypoint",
+          "type": "str",
+          "title": "TLS Entrypoint",
+          "required": true,
+          "default": "websecure",
+          "config": {
+            "placeholder": "websecure"
+          },
+          "needs": [
+            "whoami_traefik_tls_enabled=true"
+          ]
+        },
+        {
+          "name": "whoami_traefik_tls_certresolver",
+          "type": "str",
+          "title": "Cert Resolver",
+          "required": true,
+          "default": "cloudflare",
+          "config": {
+            "placeholder": "cloudflare"
+          },
+          "needs": [
+            "whoami_traefik_tls_enabled=true"
+          ]
+        }
+      ]
+    }
+  ]
+}

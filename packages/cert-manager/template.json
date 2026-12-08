@@ -1,0 +1,570 @@
+{
+  "schema": "boilerplates/template/v1",
+  "slug": "certmanager-helm",
+  "metadata": {
+    "name": "cert-manager",
+    "description": "Helm values, ACME issuers, certificates, and the optional Netcup DNS webhook.",
+    "tags": [
+      "cert-manager",
+      "netcup",
+      "dns01",
+      "webhook",
+      "tls",
+      "certificate",
+      "acme",
+      "letsencrypt",
+      "secret"
+    ],
+    "icon": {
+      "provider": "mdi",
+      "id": "certificate-outline",
+      "color": "blue"
+    },
+    "draft": false
+  },
+  "variables": [
+    {
+      "title": "Helm · CRD Configuration",
+      "name": "helm_crds",
+      "items": [
+        {
+          "name": "crds_enabled",
+          "type": "bool",
+          "title": "Install CRDs",
+          "required": false,
+          "default": true
+        }
+      ]
+    },
+    {
+      "title": "Helm · DNS Configuration",
+      "name": "helm_dns",
+      "items": [
+        {
+          "name": "dns_nameserver_1",
+          "type": "str",
+          "title": "Primary DNS",
+          "required": false,
+          "default": "1.1.1.1:53",
+          "description": "Primary DNS nameserver for DNS01 challenges",
+          "config": {
+            "placeholder": "1.1.1.1:53"
+          }
+        },
+        {
+          "name": "dns_nameserver_2",
+          "type": "str",
+          "title": "Secondary DNS",
+          "required": false,
+          "default": "1.0.0.1:53",
+          "description": "Secondary DNS nameserver for DNS01 challenges",
+          "config": {
+            "placeholder": "1.0.0.1:53"
+          }
+        },
+        {
+          "name": "dns_recursive_nameservers_only",
+          "type": "bool",
+          "title": "Recursive DNS",
+          "required": false,
+          "default": true
+        }
+      ]
+    },
+    {
+      "name": "netcup_helm_webhook",
+      "title": "Netcup Helm · Webhook Configuration",
+      "items": [
+        {
+          "name": "group_name",
+          "type": "str",
+          "title": "Group name",
+          "required": false,
+          "default": "com.netcup.webhook",
+          "description": "Must match the groupName used by Issuer or ClusterIssuer webhook solvers.",
+          "config": {
+            "placeholder": "com.netcup.webhook"
+          }
+        },
+        {
+          "name": "cert_manager_service_account_name",
+          "type": "str",
+          "title": "cert-manager service account",
+          "required": false,
+          "default": "cert-manager",
+          "config": {
+            "placeholder": "cert-manager"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Certificate · Certificate",
+      "name": "certificate_certificate",
+      "items": [
+        {
+          "name": "certificate_resource_name",
+          "type": "str",
+          "title": "Certificate name",
+          "required": false,
+          "default": "app-tls",
+          "config": {
+            "placeholder": "app-tls"
+          }
+        },
+        {
+          "name": "secret_name",
+          "type": "str",
+          "title": "TLS secret name",
+          "required": false,
+          "default": "app-tls",
+          "config": {
+            "placeholder": "app-tls"
+          }
+        },
+        {
+          "name": "dns_names",
+          "type": "str",
+          "title": "DNS names",
+          "required": false,
+          "default": "app.example.com",
+          "description": "Comma-separated DNS names for the certificate.",
+          "config": {
+            "placeholder": "app.example.com,*.example.com"
+          }
+        },
+        {
+          "name": "common_name",
+          "type": "str",
+          "title": "Common name",
+          "required": false,
+          "default": "",
+          "config": {
+            "placeholder": "app.example.com"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Certificate · Issuer Reference",
+      "name": "certificate_issuer",
+      "items": [
+        {
+          "name": "issuer_name",
+          "type": "str",
+          "title": "Issuer name",
+          "required": false,
+          "default": "letsencrypt-prod",
+          "config": {
+            "placeholder": "letsencrypt-prod"
+          }
+        },
+        {
+          "name": "issuer_kind",
+          "type": "enum",
+          "title": "Issuer kind",
+          "required": false,
+          "default": "ClusterIssuer",
+          "config": {
+            "options": [
+              "ClusterIssuer",
+              "Issuer"
+            ]
+          }
+        },
+        {
+          "name": "issuer_group",
+          "type": "str",
+          "title": "Issuer group",
+          "required": false,
+          "default": "cert-manager.io",
+          "config": {
+            "placeholder": "cert-manager.io"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Certificate · Certificate Options",
+      "name": "certificate_options",
+      "items": [
+        {
+          "name": "duration",
+          "type": "str",
+          "title": "Duration",
+          "required": false,
+          "default": "2160h",
+          "config": {
+            "placeholder": "2160h"
+          }
+        },
+        {
+          "name": "renew_before",
+          "type": "str",
+          "title": "Renew before",
+          "required": false,
+          "default": "360h",
+          "config": {
+            "placeholder": "360h"
+          }
+        },
+        {
+          "name": "private_key_algorithm",
+          "type": "enum",
+          "title": "Private key algorithm",
+          "required": false,
+          "default": "ECDSA",
+          "config": {
+            "options": [
+              "ECDSA",
+              "RSA"
+            ]
+          }
+        },
+        {
+          "name": "private_key_size",
+          "type": "int",
+          "title": "Private key size",
+          "required": false,
+          "default": 256,
+          "config": {
+            "placeholder": "256"
+          }
+        },
+        {
+          "name": "private_key_rotation_policy",
+          "type": "enum",
+          "title": "Private key rotation policy",
+          "required": false,
+          "default": "Always",
+          "config": {
+            "options": [
+              "Always",
+              "Never"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "title": "Clusterissuer · Issuer",
+      "name": "clusterissuer_issuer",
+      "items": [
+        {
+          "name": "clusterissuer_resource_name",
+          "type": "str",
+          "title": "ClusterIssuer name",
+          "required": false,
+          "default": "letsencrypt-prod",
+          "config": {
+            "placeholder": "letsencrypt-prod"
+          }
+        },
+        {
+          "name": "clusterissuer_acme_email",
+          "type": "str",
+          "title": "ACME email",
+          "required": true,
+          "default": "admin@example.com",
+          "config": {
+            "placeholder": "admin@example.com"
+          }
+        },
+        {
+          "name": "clusterissuer_acme_server",
+          "type": "str",
+          "title": "ACME server URL",
+          "required": false,
+          "default": "https://acme-v02.api.letsencrypt.org/directory",
+          "config": {
+            "placeholder": "https://acme-v02.api.letsencrypt.org/directory"
+          }
+        },
+        {
+          "name": "clusterissuer_account_secret_name",
+          "type": "str",
+          "title": "Account key secret",
+          "required": false,
+          "default": "letsencrypt-prod-account-key",
+          "config": {
+            "placeholder": "letsencrypt-prod-account-key"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Clusterissuer · Solver",
+      "name": "clusterissuer_solver",
+      "items": [
+        {
+          "name": "clusterissuer_solver_type",
+          "type": "enum",
+          "title": "Challenge solver",
+          "required": false,
+          "default": "cloudflare-dns01",
+          "config": {
+            "options": [
+              "cloudflare-dns01",
+              "netcup-dns01",
+              "http01"
+            ]
+          }
+        },
+        {
+          "name": "clusterissuer_http01_ingress_class",
+          "type": "str",
+          "title": "HTTP-01 ingress class",
+          "required": false,
+          "default": "traefik",
+          "needs": [
+            "clusterissuer_solver_type=http01"
+          ],
+          "config": {
+            "placeholder": "traefik"
+          }
+        },
+        {
+          "name": "clusterissuer_cloudflare_api_token_secret_name",
+          "type": "str",
+          "title": "Cloudflare API token secret",
+          "required": false,
+          "default": "cloudflare-api-token-secret",
+          "needs": [
+            "clusterissuer_solver_type=cloudflare-dns01"
+          ],
+          "config": {
+            "placeholder": "cloudflare-api-token-secret"
+          }
+        },
+        {
+          "name": "clusterissuer_cloudflare_api_token_secret_key",
+          "type": "str",
+          "title": "Cloudflare API token key",
+          "required": false,
+          "default": "api-token",
+          "needs": [
+            "clusterissuer_solver_type=cloudflare-dns01"
+          ],
+          "config": {
+            "placeholder": "api-token"
+          }
+        },
+        {
+          "name": "clusterissuer_dns_zones",
+          "type": "str",
+          "title": "DNS zone selector",
+          "required": false,
+          "default": "",
+          "description": "Optional comma-separated DNS zones this solver should match.",
+          "needs": [
+            "clusterissuer_solver_type=cloudflare-dns01|solver_type=netcup-dns01"
+          ],
+          "config": {
+            "placeholder": "example.com,home.arpa"
+          }
+        },
+        {
+          "name": "clusterissuer_netcup_group_name",
+          "type": "str",
+          "title": "Netcup webhook group name",
+          "required": false,
+          "default": "com.netcup.webhook",
+          "needs": [
+            "clusterissuer_solver_type=netcup-dns01"
+          ],
+          "config": {
+            "placeholder": "com.netcup.webhook"
+          }
+        },
+        {
+          "name": "clusterissuer_netcup_secret_name",
+          "type": "str",
+          "title": "Netcup secret name",
+          "required": false,
+          "default": "netcup-secret",
+          "needs": [
+            "clusterissuer_solver_type=netcup-dns01"
+          ],
+          "config": {
+            "placeholder": "netcup-secret"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Issuer · Issuer",
+      "name": "issuer_issuer",
+      "items": [
+        {
+          "name": "issuer_resource_name",
+          "type": "str",
+          "title": "Issuer name",
+          "required": false,
+          "default": "letsencrypt-prod",
+          "config": {
+            "placeholder": "letsencrypt-prod"
+          }
+        },
+        {
+          "name": "issuer_acme_email",
+          "type": "str",
+          "title": "ACME email",
+          "required": true,
+          "default": "admin@example.com",
+          "config": {
+            "placeholder": "admin@example.com"
+          }
+        },
+        {
+          "name": "issuer_acme_server",
+          "type": "str",
+          "title": "ACME server URL",
+          "required": false,
+          "default": "https://acme-v02.api.letsencrypt.org/directory",
+          "config": {
+            "placeholder": "https://acme-v02.api.letsencrypt.org/directory"
+          }
+        },
+        {
+          "name": "issuer_account_secret_name",
+          "type": "str",
+          "title": "Account key secret",
+          "required": false,
+          "default": "letsencrypt-prod-account-key",
+          "config": {
+            "placeholder": "letsencrypt-prod-account-key"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Issuer · Solver",
+      "name": "issuer_solver",
+      "items": [
+        {
+          "name": "issuer_solver_type",
+          "type": "enum",
+          "title": "Challenge solver",
+          "required": false,
+          "default": "cloudflare-dns01",
+          "config": {
+            "options": [
+              "cloudflare-dns01",
+              "netcup-dns01",
+              "http01"
+            ]
+          }
+        },
+        {
+          "name": "issuer_http01_ingress_class",
+          "type": "str",
+          "title": "HTTP-01 ingress class",
+          "required": false,
+          "default": "traefik",
+          "needs": [
+            "issuer_solver_type=http01"
+          ],
+          "config": {
+            "placeholder": "traefik"
+          }
+        },
+        {
+          "name": "issuer_cloudflare_api_token_secret_name",
+          "type": "str",
+          "title": "Cloudflare API token secret",
+          "required": false,
+          "default": "cloudflare-api-token-secret",
+          "needs": [
+            "issuer_solver_type=cloudflare-dns01"
+          ],
+          "config": {
+            "placeholder": "cloudflare-api-token-secret"
+          }
+        },
+        {
+          "name": "issuer_cloudflare_api_token_secret_key",
+          "type": "str",
+          "title": "Cloudflare API token key",
+          "required": false,
+          "default": "api-token",
+          "needs": [
+            "issuer_solver_type=cloudflare-dns01"
+          ],
+          "config": {
+            "placeholder": "api-token"
+          }
+        },
+        {
+          "name": "issuer_dns_zones",
+          "type": "str",
+          "title": "DNS zone selector",
+          "required": false,
+          "default": "",
+          "description": "Optional comma-separated DNS zones this solver should match.",
+          "needs": [
+            "issuer_solver_type=cloudflare-dns01|solver_type=netcup-dns01"
+          ],
+          "config": {
+            "placeholder": "example.com,home.arpa"
+          }
+        },
+        {
+          "name": "issuer_netcup_group_name",
+          "type": "str",
+          "title": "Netcup webhook group name",
+          "required": false,
+          "default": "com.netcup.webhook",
+          "needs": [
+            "issuer_solver_type=netcup-dns01"
+          ],
+          "config": {
+            "placeholder": "com.netcup.webhook"
+          }
+        },
+        {
+          "name": "issuer_netcup_secret_name",
+          "type": "str",
+          "title": "Netcup secret name",
+          "required": false,
+          "default": "netcup-secret",
+          "needs": [
+            "issuer_solver_type=netcup-dns01"
+          ],
+          "config": {
+            "placeholder": "netcup-secret"
+          }
+        }
+      ]
+    },
+    {
+      "name": "webhook_netcup_secret_general",
+      "title": "Webhook Netcup Secret · External Secret",
+      "items": [
+        {
+          "name": "webhook_netcup_secret_resource_name",
+          "type": "str",
+          "title": "Secret name",
+          "required": false,
+          "default": "netcup-secret",
+          "config": {
+            "placeholder": "netcup-secret"
+          }
+        },
+        {
+          "name": "secret_store_name",
+          "type": "str",
+          "title": "Secret Store Name",
+          "required": true,
+          "default": "secret-store"
+        },
+        {
+          "name": "remote_secret_key",
+          "type": "str",
+          "title": "Remote Secret Key",
+          "required": true,
+          "default": "netcup"
+        }
+      ]
+    }
+  ]
+}

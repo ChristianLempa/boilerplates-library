@@ -1,0 +1,75 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: << cronjob_resource_name >>
+spec:
+  schedule: "<< schedule >>"
+  suspend: << suspend | lower >>
+  concurrencyPolicy: << concurrency_policy >>
+  successfulJobsHistoryLimit: << successful_jobs_history_limit >>
+  failedJobsHistoryLimit: << failed_jobs_history_limit >>
+  jobTemplate:
+    spec:
+      backoffLimit: << backoff_limit >>
+<%- if ttl_seconds_after_finished_enabled %>
+      ttlSecondsAfterFinished: << ttl_seconds_after_finished >>
+<%- endif %>
+      template:
+        metadata:
+          labels:
+            app: << cronjob_app_label >>
+        spec:
+<%- if cronjob_service_account_name %>
+          serviceAccountName: << cronjob_service_account_name >>
+<%- endif %>
+          restartPolicy: << restart_policy >>
+          containers:
+            - name: << cronjob_container_name >>
+              image: << cronjob_image >>
+              imagePullPolicy: << cronjob_image_pull_policy >>
+<%- if command_enabled %>
+              command:
+<%- for command_item in command_items.split(',') %>
+                - "<< command_item.strip() >>"
+<%- endfor %>
+<%- endif %>
+<%- if args_enabled %>
+              args:
+<%- for args_item in args_items.split(',') %>
+                - "<< args_item.strip() >>"
+<%- endfor %>
+<%- endif %>
+<%- if cronjob_env_literal_enabled or cronjob_env_secret_enabled %>
+              env:
+<%- if cronjob_env_literal_enabled %>
+                - name: << cronjob_env_literal_name >>
+                  value: "<< cronjob_env_literal_value >>"
+<%- endif %>
+<%- if cronjob_env_secret_enabled %>
+                - name: << cronjob_env_secret_name >>
+                  valueFrom:
+                    secretKeyRef:
+                      name: << cronjob_env_secret_secret_name >>
+                      key: << cronjob_env_secret_secret_key >>
+<%- endif %>
+<%- endif %>
+<%- if pvc_mount_enabled %>
+              volumeMounts:
+                - name: app-storage
+                  mountPath: << pvc_mount_path >>
+<%- endif %>
+<%- if cronjob_resources_enabled %>
+              resources:
+                limits:
+                  cpu: << cronjob_resources_cpu_limit >>
+                  memory: << cronjob_resources_memory_limit >>
+                requests:
+                  cpu: << cronjob_resources_cpu_request >>
+                  memory: << cronjob_resources_memory_request >>
+<%- endif %>
+<%- if pvc_mount_enabled %>
+          volumes:
+            - name: app-storage
+              persistentVolumeClaim:
+                claimName: << pvc_claim_name >>
+<%- endif %>

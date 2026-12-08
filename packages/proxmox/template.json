@@ -1,0 +1,1584 @@
+{
+  "schema": "boilerplates/template/v1",
+  "slug": "proxmox-provider-terraform",
+  "metadata": {
+    "name": "Proxmox VE",
+    "description": "Terraform for Proxmox VMs and containers, plus Packer builds for guest images.",
+    "tags": [
+      "proxmox",
+      "provider",
+      "terraform",
+      "packer",
+      "ubuntu",
+      "cloud-init"
+    ],
+    "icon": {
+      "provider": "selfhst",
+      "id": "proxmox",
+      "color": "orange"
+    },
+    "draft": false
+  },
+  "variables": [
+    {
+      "title": "Shared Packer · Connection",
+      "name": "shared_packer_credentials",
+      "items": [
+        {
+          "name": "proxmox_api_url",
+          "type": "str",
+          "title": "Proxmox API URL",
+          "required": true,
+          "default": "https://proxmox.example.com:8006/api2/json",
+          "config": {
+            "placeholder": "https://proxmox.example.com:8006/api2/json"
+          }
+        },
+        {
+          "name": "proxmox_api_token_id",
+          "type": "str",
+          "title": "Proxmox API Token ID",
+          "required": true,
+          "default": "packer@pve!token",
+          "config": {
+            "placeholder": "packer@pve!token"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Shared Packer · Proxmox",
+      "name": "shared_packer_proxmox",
+      "items": [
+        {
+          "name": "proxmox_node",
+          "type": "str",
+          "title": "Proxmox Node",
+          "required": true,
+          "config": {
+            "placeholder": "prx-prod-1"
+          }
+        },
+        {
+          "name": "iso_storage_pool",
+          "type": "str",
+          "title": "ISO Storage Pool",
+          "required": false,
+          "default": "local",
+          "config": {
+            "placeholder": "local"
+          }
+        },
+        {
+          "name": "cloud_init_storage_pool",
+          "type": "str",
+          "title": "Cloud-Init Storage Pool",
+          "required": false,
+          "default": "rbd",
+          "config": {
+            "placeholder": "rbd"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Shared Packer · Hardware",
+      "name": "shared_packer_hardware",
+      "items": [
+        {
+          "name": "cpu_sockets",
+          "type": "str",
+          "title": "CPU Sockets",
+          "required": false,
+          "default": "1",
+          "config": {
+            "placeholder": "1"
+          }
+        },
+        {
+          "name": "memory",
+          "type": "str",
+          "title": "Memory (MiB)",
+          "required": false,
+          "default": "2048",
+          "config": {
+            "placeholder": "2048"
+          }
+        },
+        {
+          "name": "disk_size",
+          "type": "str",
+          "title": "Disk Size",
+          "required": false,
+          "default": "20G",
+          "config": {
+            "placeholder": "20G"
+          }
+        },
+        {
+          "name": "disk_storage_pool",
+          "type": "str",
+          "title": "Disk Storage Pool",
+          "required": false,
+          "default": "rbd",
+          "config": {
+            "placeholder": "rbd"
+          }
+        },
+        {
+          "name": "network_bridge",
+          "type": "str",
+          "title": "Network Bridge",
+          "required": false,
+          "default": "vmbr1",
+          "config": {
+            "placeholder": "vmbr1"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Shared Packer · Guest",
+      "name": "shared_packer_guest",
+      "items": [
+        {
+          "name": "locale",
+          "type": "str",
+          "title": "Locale",
+          "required": false,
+          "default": "en_US",
+          "config": {
+            "placeholder": "en_US"
+          }
+        },
+        {
+          "name": "keyboard_layout",
+          "type": "str",
+          "title": "Keyboard Layout",
+          "required": false,
+          "default": "de",
+          "config": {
+            "placeholder": "de"
+          }
+        },
+        {
+          "name": "timezone",
+          "type": "str",
+          "title": "Timezone",
+          "required": false,
+          "default": "Europe/Berlin",
+          "config": {
+            "placeholder": "Europe/Berlin"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Terraform Provider · Terraform",
+      "name": "tf_provider_terraform",
+      "items": [
+        {
+          "name": "terraform_required_version",
+          "type": "str",
+          "title": "Required Terraform Version",
+          "required": false,
+          "default": ">= 1.6.0",
+          "config": {
+            "placeholder": ">= 1.6.0"
+          }
+        },
+        {
+          "name": "proxmox_provider_version",
+          "type": "str",
+          "title": "Proxmox Provider Version",
+          "required": false,
+          "default": "3.0.2-rc07",
+          "config": {
+            "placeholder": "3.0.2-rc07"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Terraform Provider · Provider",
+      "name": "tf_provider_provider",
+      "items": [
+        {
+          "name": "tf_provider_proxmox_api_url",
+          "type": "str",
+          "title": "Proxmox API URL",
+          "required": true,
+          "description": "Include the /api2/json suffix.",
+          "config": {
+            "placeholder": "https://proxmox.example.com:8006/api2/json"
+          }
+        },
+        {
+          "name": "proxmox_skip_tls_verify",
+          "type": "bool",
+          "title": "Skip TLS Verification",
+          "required": false,
+          "default": false,
+          "description": "Disable TLS certificate verification. Use only for self-signed lab endpoints when a CA bundle is not available."
+        }
+      ]
+    },
+    {
+      "title": "Terraform Lxc · Terraform",
+      "name": "tf_lxc_terraform",
+      "items": [
+        {
+          "name": "tf_lxc_resource_name",
+          "type": "str",
+          "title": "Resource Name",
+          "required": false,
+          "default": "lxc",
+          "config": {
+            "placeholder": "lxc"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Terraform Lxc · Container Identity",
+      "name": "tf_lxc_identity",
+      "items": [
+        {
+          "name": "hostname",
+          "type": "str",
+          "title": "Container hostname",
+          "required": true,
+          "config": {
+            "placeholder": "Container Name"
+          }
+        },
+        {
+          "name": "tf_lxc_description",
+          "type": "str",
+          "title": "Container description",
+          "required": false,
+          "description": "Add a description here...",
+          "config": {
+            "placeholder": "Application container",
+            "textarea": true
+          }
+        },
+        {
+          "name": "tf_lxc_target_node",
+          "type": "str",
+          "title": "Target Node",
+          "required": true,
+          "description": "Proxmox node that will host the container",
+          "config": {
+            "placeholder": "Proxmox node"
+          }
+        },
+        {
+          "name": "unprivileged",
+          "type": "bool",
+          "title": "Unprivileged",
+          "required": false,
+          "default": false
+        },
+        {
+          "name": "ostemplate",
+          "type": "str",
+          "title": "Template",
+          "required": true,
+          "config": {
+            "placeholder": "template reference"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Terraform Lxc · Compute",
+      "name": "tf_lxc_compute",
+      "items": [
+        {
+          "name": "cores",
+          "type": "int",
+          "title": "CPU Cores",
+          "required": false,
+          "default": 4,
+          "config": {
+            "slider": true,
+            "min": 1,
+            "max": 32,
+            "step": 1,
+            "placeholder": "4"
+          }
+        },
+        {
+          "name": "tf_lxc_memory_mb",
+          "type": "int",
+          "title": "Memory",
+          "required": false,
+          "default": 8192,
+          "config": {
+            "slider": true,
+            "min": 256,
+            "max": 262144,
+            "step": 256,
+            "placeholder": "8192",
+            "unit": "MB"
+          }
+        },
+        {
+          "name": "swap_mb",
+          "type": "int",
+          "title": "Swap",
+          "required": false,
+          "default": 512,
+          "config": {
+            "slider": true,
+            "min": 0,
+            "max": 65536,
+            "step": 128,
+            "placeholder": "512",
+            "unit": "MB"
+          }
+        },
+        {
+          "name": "start_container",
+          "type": "bool",
+          "title": "Auto Start",
+          "required": false,
+          "default": true,
+          "description": "Start the container after creation"
+        }
+      ]
+    },
+    {
+      "title": "Terraform Lxc · Storage and Network",
+      "name": "tf_lxc_storage-network",
+      "items": [
+        {
+          "name": "rootfs_storage",
+          "type": "str",
+          "title": "Rootfs Storage",
+          "required": false,
+          "default": "local-lvm",
+          "description": "Storage pool for the root filesystem",
+          "config": {
+            "placeholder": "local-lvm"
+          }
+        },
+        {
+          "name": "rootfs_size_gb",
+          "type": "int",
+          "title": "Rootfs Size",
+          "required": false,
+          "default": 256,
+          "description": "Root filesystem size in GB",
+          "config": {
+            "slider": true,
+            "min": 4,
+            "max": 4096,
+            "step": 1,
+            "placeholder": "256",
+            "unit": "GB"
+          }
+        },
+        {
+          "name": "tf_lxc_nameserver",
+          "type": "str",
+          "title": "Container DNS server",
+          "required": true,
+          "description": "DNS server used by the container.",
+          "config": {
+            "placeholder": "DNS_SERVER"
+          }
+        },
+        {
+          "name": "searchdomain",
+          "type": "str",
+          "title": "Container search domain",
+          "required": false,
+          "default": "",
+          "description": "Search domain used by the container.",
+          "config": {
+            "placeholder": "home.arpa"
+          }
+        },
+        {
+          "name": "network_name",
+          "type": "str",
+          "title": "Network Name",
+          "required": false,
+          "default": "eth0",
+          "config": {
+            "placeholder": "eth0"
+          }
+        },
+        {
+          "name": "tf_lxc_bridge",
+          "type": "str",
+          "title": "Proxmox bridge name",
+          "required": false,
+          "default": "vmbr1",
+          "description": "Bridge name to use in Proxmox.",
+          "config": {
+            "placeholder": "vmbr1"
+          }
+        },
+        {
+          "name": "ip_address",
+          "type": "str",
+          "title": "Container IP address",
+          "required": true,
+          "config": {
+            "placeholder": "IP_ADDRESS"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Terraform Vm Qemu · Terraform",
+      "name": "tf_vm_qemu_terraform",
+      "items": [
+        {
+          "name": "tf_vm_qemu_resource_name",
+          "type": "str",
+          "title": "Resource Name",
+          "required": false,
+          "default": "vmqemu",
+          "config": {
+            "placeholder": "vmqemu"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Terraform Vm Qemu · VM Identity",
+      "name": "tf_vm_qemu_identity",
+      "items": [
+        {
+          "name": "tf_vm_qemu_vm_name",
+          "type": "str",
+          "title": "Proxmox VM name",
+          "required": true,
+          "config": {
+            "placeholder": "servername"
+          }
+        },
+        {
+          "name": "vm_id",
+          "type": "str",
+          "title": "Proxmox VMID",
+          "required": false,
+          "config": {
+            "placeholder": "20001"
+          }
+        },
+        {
+          "name": "tf_vm_qemu_description",
+          "type": "str",
+          "title": "VM description",
+          "required": false,
+          "config": {
+            "placeholder": "Application server",
+            "textarea": true
+          }
+        },
+        {
+          "name": "tags",
+          "type": "str",
+          "title": "Tags",
+          "required": false,
+          "config": {
+            "placeholder": "docker"
+          }
+        },
+        {
+          "name": "tf_vm_qemu_target_node",
+          "type": "str",
+          "title": "Target Node",
+          "required": true,
+          "description": "Proxmox node that will host the VM.",
+          "config": {
+            "placeholder": "proxmox-node"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Terraform Vm Qemu · Clone Configuration",
+      "name": "tf_vm_qemu_clone",
+      "items": [
+        {
+          "name": "clone_template",
+          "type": "str",
+          "title": "Template",
+          "required": true,
+          "description": "Source template name to clone",
+          "config": {
+            "placeholder": "pkr-ubuntu-noble-1"
+          }
+        },
+        {
+          "name": "full_clone",
+          "type": "bool",
+          "title": "Full Clone",
+          "required": false,
+          "default": true,
+          "description": "Create a full clone instead of a linked clone"
+        }
+      ]
+    },
+    {
+      "title": "Terraform Vm Qemu · Boot Settings",
+      "name": "tf_vm_qemu_guest",
+      "items": [
+        {
+          "name": "onboot",
+          "type": "bool",
+          "title": "Auto Start",
+          "required": false,
+          "default": true,
+          "description": "Start the VM automatically with the node."
+        },
+        {
+          "name": "startup",
+          "type": "str",
+          "title": "Startup",
+          "required": false,
+          "description": "Proxmox startup order and delay string",
+          "config": {
+            "placeholder": "order=1,up=10"
+          }
+        },
+        {
+          "name": "automatic_reboot",
+          "type": "bool",
+          "title": "Auto Reboot",
+          "required": false,
+          "default": false,
+          "description": "Allow provider-triggered automatic reboot on change"
+        },
+        {
+          "name": "ci_user",
+          "type": "str",
+          "title": "Cloud-init user",
+          "required": false,
+          "default": "admin",
+          "config": {
+            "placeholder": "admin"
+          }
+        },
+        {
+          "name": "ssh_key",
+          "type": "str",
+          "title": "SSH Key",
+          "required": false,
+          "description": "SSH public key passed to cloud-init",
+          "config": {
+            "placeholder": "SSH public key",
+            "textarea": true
+          }
+        },
+        {
+          "name": "ipconfig0",
+          "type": "str",
+          "title": "Network Config",
+          "required": false,
+          "default": "ip=dhcp",
+          "description": "Cloud-init network config for the first NIC",
+          "config": {
+            "placeholder": "ip=IP_ADDRESS/24,gw=GATEWAY"
+          }
+        },
+        {
+          "name": "tf_vm_qemu_nameserver",
+          "type": "str",
+          "title": "Nameserver",
+          "required": false,
+          "description": "DNS server for guest cloud-init config",
+          "config": {
+            "placeholder": "DNS_SERVER"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Terraform Vm Qemu · Compute",
+      "name": "tf_vm_qemu_compute",
+      "items": [
+        {
+          "name": "tf_vm_qemu_cpu_cores",
+          "type": "int",
+          "title": "CPU Cores",
+          "required": false,
+          "default": 2,
+          "config": {
+            "slider": true,
+            "min": 1,
+            "max": 32,
+            "step": 1,
+            "placeholder": "2",
+            "unit": "cores"
+          }
+        },
+        {
+          "name": "tf_vm_qemu_cpu_sockets",
+          "type": "int",
+          "title": "CPU Sockets",
+          "required": false,
+          "default": 1,
+          "config": {
+            "slider": true,
+            "min": 1,
+            "max": 8,
+            "step": 1,
+            "placeholder": "1",
+            "unit": "sockets"
+          }
+        },
+        {
+          "name": "cpu_type",
+          "type": "str",
+          "title": "Proxmox CPU type",
+          "required": false,
+          "default": "host",
+          "description": "CPU type to use in Proxmox.",
+          "config": {
+            "placeholder": "host"
+          }
+        },
+        {
+          "name": "tf_vm_qemu_memory_mb",
+          "type": "int",
+          "title": "Memory",
+          "required": false,
+          "default": 4096,
+          "config": {
+            "slider": true,
+            "min": 512,
+            "max": 262144,
+            "step": 512,
+            "placeholder": "4096",
+            "unit": "MB"
+          }
+        },
+        {
+          "name": "bios",
+          "type": "enum",
+          "title": "VM BIOS type",
+          "required": false,
+          "default": "seabios",
+          "description": "BIOS type for the VM.",
+          "config": {
+            "options": [
+              "seabios",
+              "ovmf"
+            ]
+          }
+        },
+        {
+          "name": "qemu_os",
+          "type": "str",
+          "title": "QEMU OS type",
+          "required": false,
+          "default": "other",
+          "description": "Guest OS type for QEMU.",
+          "config": {
+            "placeholder": "other"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Terraform Vm Qemu · Storage and Network",
+      "name": "tf_vm_qemu_storage-network",
+      "items": [
+        {
+          "name": "tf_vm_qemu_bridge",
+          "type": "str",
+          "title": "Bridge",
+          "required": false,
+          "default": "vmbr1",
+          "description": "Proxmox bridge for the first NIC",
+          "config": {
+            "placeholder": "vmbr1"
+          }
+        },
+        {
+          "name": "network_model",
+          "type": "str",
+          "title": "NIC model",
+          "required": false,
+          "default": "virtio",
+          "description": "Network adapter model.",
+          "config": {
+            "placeholder": "virtio"
+          }
+        },
+        {
+          "name": "disk_storage",
+          "type": "str",
+          "title": "Disk Storage",
+          "required": false,
+          "default": "local-lvm",
+          "description": "Storage pool for the main disk",
+          "config": {
+            "placeholder": "local-lvm"
+          }
+        },
+        {
+          "name": "cloudinit_storage",
+          "type": "str",
+          "title": "Cloud-init Storage",
+          "required": false,
+          "default": "local-lvm",
+          "description": "Storage pool for the cloud-init disk",
+          "config": {
+            "placeholder": "local-lvm"
+          }
+        },
+        {
+          "name": "disk_size_gb",
+          "type": "int",
+          "title": "Disk Size",
+          "required": false,
+          "default": 32,
+          "description": "Main disk size in GB",
+          "config": {
+            "slider": true,
+            "min": 8,
+            "max": 4096,
+            "step": 1,
+            "placeholder": "32",
+            "unit": "GB"
+          }
+        },
+        {
+          "name": "disk_iothread",
+          "type": "bool",
+          "title": "IO Thread",
+          "required": false,
+          "default": true
+        },
+        {
+          "name": "disk_replicate",
+          "type": "bool",
+          "title": "Disk Replication",
+          "required": false,
+          "default": true
+        }
+      ]
+    },
+    {
+      "title": "Packer debian-12 · Proxmox",
+      "name": "debian_12_proxmox",
+      "items": [
+        {
+          "name": "debian_12_vm_name",
+          "type": "str",
+          "title": "Template VM Name",
+          "required": true,
+          "default": "pkr-debian-12",
+          "config": {
+            "placeholder": "pkr-debian-12"
+          }
+        },
+        {
+          "name": "debian_12_template_description",
+          "type": "str",
+          "title": "Template Description",
+          "required": false,
+          "default": "Debian 12 (Bookworm)",
+          "config": {
+            "placeholder": "Debian 12 (Bookworm)"
+          }
+        },
+        {
+          "name": "debian_12_iso_file",
+          "type": "str",
+          "title": "ISO File",
+          "required": true,
+          "default": "local:iso/debian-12.11.0-amd64-netinst.iso",
+          "config": {
+            "placeholder": "local:iso/debian-12.11.0-amd64-netinst.iso"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Packer debian-12 · Hardware",
+      "name": "debian_12_hardware",
+      "items": [
+        {
+          "name": "debian_12_cpu_cores",
+          "type": "str",
+          "title": "CPU Cores",
+          "required": false,
+          "default": "2",
+          "config": {
+            "placeholder": "2"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Packer debian-12 · Guest",
+      "name": "debian_12_guest",
+      "items": [
+        {
+          "name": "debian_12_admin_username",
+          "type": "str",
+          "title": "Admin Username",
+          "required": true,
+          "default": "admin",
+          "config": {
+            "placeholder": "admin"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Packer debian-12 · Build",
+      "name": "debian_12_build",
+      "items": [
+        {
+          "name": "debian_12_packer_source_name",
+          "type": "str",
+          "title": "Packer Source Name",
+          "required": false,
+          "default": "pkr-debian-12",
+          "config": {
+            "placeholder": "pkr-debian-12"
+          }
+        },
+        {
+          "name": "debian_12_boot_wait",
+          "type": "str",
+          "title": "Boot Wait",
+          "required": false,
+          "default": "10s",
+          "config": {
+            "placeholder": "10s"
+          }
+        },
+        {
+          "name": "debian_12_ssh_timeout",
+          "type": "str",
+          "title": "SSH Timeout",
+          "required": false,
+          "default": "35m",
+          "config": {
+            "placeholder": "35m"
+          }
+        },
+        {
+          "name": "debian_12_http_interface",
+          "type": "str",
+          "title": "HTTP Interface",
+          "required": false,
+          "default": "en0",
+          "config": {
+            "placeholder": "en0"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Packer fedora-server · Proxmox",
+      "name": "fedora_server_proxmox",
+      "items": [
+        {
+          "name": "fedora_server_vm_name",
+          "type": "str",
+          "title": "Template VM Name",
+          "required": true,
+          "default": "pkr-fedora-server",
+          "config": {
+            "placeholder": "pkr-fedora-server"
+          }
+        },
+        {
+          "name": "fedora_server_template_description",
+          "type": "str",
+          "title": "Template Description",
+          "required": false,
+          "default": "Fedora Server template",
+          "config": {
+            "placeholder": "Fedora Server template"
+          }
+        },
+        {
+          "name": "fedora_server_iso_file",
+          "type": "str",
+          "title": "ISO File",
+          "required": true,
+          "default": "local:iso/Fedora-Server-dvd-x86_64.iso",
+          "config": {
+            "placeholder": "local:iso/Fedora-Server-dvd-x86_64.iso"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Packer fedora-server · Hardware",
+      "name": "fedora_server_hardware",
+      "items": [
+        {
+          "name": "fedora_server_cpu_cores",
+          "type": "str",
+          "title": "CPU Cores",
+          "required": false,
+          "default": "2",
+          "config": {
+            "placeholder": "2"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Packer fedora-server · Guest",
+      "name": "fedora_server_guest",
+      "items": [
+        {
+          "name": "fedora_server_admin_username",
+          "type": "str",
+          "title": "Admin Username",
+          "required": true,
+          "default": "admin",
+          "config": {
+            "placeholder": "admin"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Packer fedora-server · Build",
+      "name": "fedora_server_build",
+      "items": [
+        {
+          "name": "fedora_server_packer_source_name",
+          "type": "str",
+          "title": "Packer Source Name",
+          "required": false,
+          "default": "pkr-fedora-server",
+          "config": {
+            "placeholder": "pkr-fedora-server"
+          }
+        },
+        {
+          "name": "fedora_server_boot_wait",
+          "type": "str",
+          "title": "Boot Wait",
+          "required": false,
+          "default": "10s",
+          "config": {
+            "placeholder": "10s"
+          }
+        },
+        {
+          "name": "fedora_server_ssh_timeout",
+          "type": "str",
+          "title": "SSH Timeout",
+          "required": false,
+          "default": "35m",
+          "config": {
+            "placeholder": "35m"
+          }
+        },
+        {
+          "name": "fedora_server_http_interface",
+          "type": "str",
+          "title": "HTTP Interface",
+          "required": false,
+          "default": "en0",
+          "config": {
+            "placeholder": "en0"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Packer nixos · Proxmox",
+      "name": "nixos_proxmox",
+      "items": [
+        {
+          "name": "nixos_vm_name",
+          "type": "str",
+          "title": "Template VM Name",
+          "required": true,
+          "default": "pkr-nixos",
+          "config": {
+            "placeholder": "pkr-nixos"
+          }
+        },
+        {
+          "name": "nixos_template_description",
+          "type": "str",
+          "title": "Template Description",
+          "required": false,
+          "default": "NixOS template",
+          "config": {
+            "placeholder": "NixOS template"
+          }
+        },
+        {
+          "name": "nixos_iso_file",
+          "type": "str",
+          "title": "ISO File",
+          "required": true,
+          "default": "local:iso/nixos-minimal-x86_64-linux.iso",
+          "config": {
+            "placeholder": "local:iso/nixos-minimal-x86_64-linux.iso"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Packer nixos · Hardware",
+      "name": "nixos_hardware",
+      "items": [
+        {
+          "name": "nixos_cpu_cores",
+          "type": "str",
+          "title": "CPU Cores",
+          "required": false,
+          "default": "2",
+          "config": {
+            "placeholder": "2"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Packer nixos · Guest",
+      "name": "nixos_guest",
+      "items": [
+        {
+          "name": "nixos_admin_username",
+          "type": "str",
+          "title": "Admin Username",
+          "required": true,
+          "default": "nixos",
+          "config": {
+            "placeholder": "nixos"
+          },
+          "description": "Temporary NixOS live ISO user used by Packer SSH."
+        }
+      ]
+    },
+    {
+      "title": "Packer nixos · Build",
+      "name": "nixos_build",
+      "items": [
+        {
+          "name": "nixos_packer_source_name",
+          "type": "str",
+          "title": "Packer Source Name",
+          "required": false,
+          "default": "pkr-nixos",
+          "config": {
+            "placeholder": "pkr-nixos"
+          }
+        },
+        {
+          "name": "nixos_boot_wait",
+          "type": "str",
+          "title": "Boot Wait",
+          "required": false,
+          "default": "10s",
+          "config": {
+            "placeholder": "10s"
+          }
+        },
+        {
+          "name": "nixos_ssh_timeout",
+          "type": "str",
+          "title": "SSH Timeout",
+          "required": false,
+          "default": "45m",
+          "config": {
+            "placeholder": "45m"
+          }
+        },
+        {
+          "name": "nixos_http_interface",
+          "type": "str",
+          "title": "HTTP Interface",
+          "required": false,
+          "default": "en0",
+          "config": {
+            "placeholder": "en0"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Packer opensuse-microos · Proxmox",
+      "name": "opensuse_microos_proxmox",
+      "items": [
+        {
+          "name": "opensuse_microos_vm_name",
+          "type": "str",
+          "title": "Template VM Name",
+          "required": true,
+          "default": "pkr-opensuse-microos",
+          "config": {
+            "placeholder": "pkr-opensuse-microos"
+          }
+        },
+        {
+          "name": "opensuse_microos_template_description",
+          "type": "str",
+          "title": "Template Description",
+          "required": false,
+          "default": "openSUSE MicroOS template",
+          "config": {
+            "placeholder": "openSUSE MicroOS template"
+          }
+        },
+        {
+          "name": "opensuse_microos_iso_file",
+          "type": "str",
+          "title": "ISO File",
+          "required": true,
+          "default": "local:iso/openSUSE-MicroOS-DVD-x86_64.iso",
+          "config": {
+            "placeholder": "local:iso/openSUSE-MicroOS-DVD-x86_64.iso"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Packer opensuse-microos · Hardware",
+      "name": "opensuse_microos_hardware",
+      "items": [
+        {
+          "name": "opensuse_microos_cpu_cores",
+          "type": "str",
+          "title": "CPU Cores",
+          "required": false,
+          "default": "2",
+          "config": {
+            "placeholder": "2"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Packer opensuse-microos · Guest",
+      "name": "opensuse_microos_guest",
+      "items": [
+        {
+          "name": "opensuse_microos_admin_username",
+          "type": "str",
+          "title": "Admin Username",
+          "required": true,
+          "default": "admin",
+          "config": {
+            "placeholder": "admin"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Packer opensuse-microos · Build",
+      "name": "opensuse_microos_build",
+      "items": [
+        {
+          "name": "opensuse_microos_packer_source_name",
+          "type": "str",
+          "title": "Packer Source Name",
+          "required": false,
+          "default": "pkr-opensuse-microos",
+          "config": {
+            "placeholder": "pkr-opensuse-microos"
+          }
+        },
+        {
+          "name": "opensuse_microos_boot_wait",
+          "type": "str",
+          "title": "Boot Wait",
+          "required": false,
+          "default": "10s",
+          "config": {
+            "placeholder": "10s"
+          }
+        },
+        {
+          "name": "opensuse_microos_ssh_timeout",
+          "type": "str",
+          "title": "SSH Timeout",
+          "required": false,
+          "default": "35m",
+          "config": {
+            "placeholder": "35m"
+          }
+        },
+        {
+          "name": "opensuse_microos_http_interface",
+          "type": "str",
+          "title": "HTTP Interface",
+          "required": false,
+          "default": "en0",
+          "config": {
+            "placeholder": "en0"
+          }
+        }
+      ]
+    },
+    {
+      "name": "talos_proxmox",
+      "title": "Packer talos · Proxmox",
+      "items": [
+        {
+          "name": "talos_vm_name",
+          "type": "str",
+          "title": "Template VM Name",
+          "required": true,
+          "default": "pkr-talos",
+          "config": {
+            "placeholder": "pkr-talos"
+          }
+        },
+        {
+          "name": "talos_template_description",
+          "type": "str",
+          "title": "Template Description",
+          "required": false,
+          "default": "Talos Linux nocloud template",
+          "config": {
+            "placeholder": "Talos Linux nocloud template"
+          }
+        },
+        {
+          "name": "talos_iso_file",
+          "type": "str",
+          "title": "Build ISO File",
+          "required": true,
+          "default": "local:iso/archlinux-x86_64.iso",
+          "config": {
+            "placeholder": "local:iso/archlinux-x86_64.iso"
+          }
+        }
+      ]
+    },
+    {
+      "name": "talos_hardware",
+      "title": "Packer talos · Hardware",
+      "items": [
+        {
+          "name": "talos_cpu_cores",
+          "type": "str",
+          "title": "CPU Cores",
+          "required": false,
+          "default": "2",
+          "config": {
+            "placeholder": "2"
+          }
+        }
+      ]
+    },
+    {
+      "name": "talos_build",
+      "title": "Packer talos · Build",
+      "items": [
+        {
+          "name": "talos_packer_source_name",
+          "type": "str",
+          "title": "Packer Source Name",
+          "required": false,
+          "default": "pkr-talos",
+          "config": {
+            "placeholder": "pkr-talos"
+          }
+        },
+        {
+          "name": "talos_boot_wait",
+          "type": "str",
+          "title": "Boot Wait",
+          "required": false,
+          "default": "5s",
+          "config": {
+            "placeholder": "5s"
+          }
+        },
+        {
+          "name": "talos_ssh_timeout",
+          "type": "str",
+          "title": "SSH Timeout",
+          "required": false,
+          "default": "5m",
+          "config": {
+            "placeholder": "5m"
+          }
+        },
+        {
+          "name": "talos_http_interface",
+          "type": "str",
+          "title": "HTTP Interface",
+          "required": false,
+          "default": "en0",
+          "config": {
+            "placeholder": "en0"
+          }
+        },
+        {
+          "name": "talos_version",
+          "type": "str",
+          "title": "Talos Version",
+          "required": true,
+          "default": "v1.10.4",
+          "config": {
+            "placeholder": "v1.10.4"
+          }
+        },
+        {
+          "name": "talos_schematic_id",
+          "type": "str",
+          "title": "Talos Schematic ID",
+          "required": true,
+          "default": "376567988ad370138ad8b2698212366e86bc73f19f97d8019bb6a486136a8047",
+          "description": "Talos Image Factory schematic ID. Use the default vanilla schematic or replace it with your custom schematic ID.",
+          "config": {
+            "placeholder": "376567988ad370138ad8b2698212366e86bc73f19f97d8019bb6a486136a8047"
+          }
+        },
+        {
+          "name": "talos_arch",
+          "type": "str",
+          "title": "Talos Architecture",
+          "required": false,
+          "default": "amd64",
+          "config": {
+            "placeholder": "amd64"
+          }
+        }
+      ]
+    },
+    {
+      "name": "ubuntu_24_04_lts_proxmox",
+      "title": "Packer ubuntu-24.04-lts · Proxmox",
+      "items": [
+        {
+          "name": "ubuntu_24_04_lts_vm_name",
+          "type": "str",
+          "title": "Template VM Name",
+          "required": true,
+          "default": "pkr-ubuntu-24.04",
+          "config": {
+            "placeholder": "pkr-ubuntu-24.04"
+          }
+        },
+        {
+          "name": "ubuntu_24_04_lts_template_description",
+          "type": "str",
+          "title": "Template Description",
+          "required": false,
+          "default": "Ubuntu 24.04 LTS (Noble Numbat)",
+          "config": {
+            "placeholder": "Ubuntu 24.04 LTS (Noble Numbat)"
+          }
+        },
+        {
+          "name": "ubuntu_24_04_lts_iso_file",
+          "type": "str",
+          "title": "ISO File",
+          "required": true,
+          "default": "local:iso/ubuntu-24.04-live-server-amd64.iso",
+          "config": {
+            "placeholder": "local:iso/ubuntu-24.04-live-server-amd64.iso"
+          }
+        }
+      ]
+    },
+    {
+      "name": "ubuntu_24_04_lts_hardware",
+      "title": "Packer ubuntu-24.04-lts · Hardware",
+      "items": [
+        {
+          "name": "ubuntu_24_04_lts_cpu_cores",
+          "type": "str",
+          "title": "CPU Cores",
+          "required": false,
+          "default": "1",
+          "config": {
+            "placeholder": "1"
+          }
+        }
+      ]
+    },
+    {
+      "name": "ubuntu_24_04_lts_guest",
+      "title": "Packer ubuntu-24.04-lts · Guest",
+      "items": [
+        {
+          "name": "ubuntu_24_04_lts_admin_username",
+          "type": "str",
+          "title": "Admin Username",
+          "required": true,
+          "default": "admin",
+          "config": {
+            "placeholder": "admin"
+          }
+        }
+      ]
+    },
+    {
+      "name": "ubuntu_24_04_lts_build",
+      "title": "Packer ubuntu-24.04-lts · Build",
+      "items": [
+        {
+          "name": "ubuntu_24_04_lts_packer_source_name",
+          "type": "str",
+          "title": "Packer Source Name",
+          "required": false,
+          "default": "pkr-ubuntu-24-04",
+          "config": {
+            "placeholder": "pkr-ubuntu-24-04"
+          }
+        },
+        {
+          "name": "ubuntu_24_04_lts_boot_wait",
+          "type": "str",
+          "title": "Boot Wait",
+          "required": false,
+          "default": "6s",
+          "config": {
+            "placeholder": "6s"
+          }
+        },
+        {
+          "name": "ubuntu_24_04_lts_ssh_timeout",
+          "type": "str",
+          "title": "SSH Timeout",
+          "required": false,
+          "default": "30m",
+          "config": {
+            "placeholder": "30m"
+          }
+        },
+        {
+          "name": "ubuntu_24_04_lts_http_interface",
+          "type": "str",
+          "title": "HTTP Interface",
+          "required": false,
+          "config": {
+            "placeholder": "en0"
+          }
+        }
+      ]
+    },
+    {
+      "name": "ubuntu_26_04_lts_proxmox",
+      "title": "Packer ubuntu-26.04-lts · Proxmox",
+      "items": [
+        {
+          "name": "ubuntu_26_04_lts_vm_name",
+          "type": "str",
+          "title": "Template VM Name",
+          "required": true,
+          "default": "pkr-ubuntu-26.04",
+          "config": {
+            "placeholder": "pkr-ubuntu-26.04"
+          }
+        },
+        {
+          "name": "ubuntu_26_04_lts_template_description",
+          "type": "str",
+          "title": "Template Description",
+          "required": false,
+          "default": "Ubuntu 26.04 LTS",
+          "config": {
+            "placeholder": "Ubuntu 26.04 LTS"
+          }
+        },
+        {
+          "name": "ubuntu_26_04_lts_iso_file",
+          "type": "str",
+          "title": "ISO File",
+          "required": true,
+          "default": "local:iso/ubuntu-26.04-live-server-amd64.iso",
+          "config": {
+            "placeholder": "local:iso/ubuntu-26.04-live-server-amd64.iso"
+          }
+        }
+      ]
+    },
+    {
+      "name": "ubuntu_26_04_lts_hardware",
+      "title": "Packer ubuntu-26.04-lts · Hardware",
+      "items": [
+        {
+          "name": "ubuntu_26_04_lts_cpu_cores",
+          "type": "str",
+          "title": "CPU Cores",
+          "required": false,
+          "default": "1",
+          "config": {
+            "placeholder": "1"
+          }
+        }
+      ]
+    },
+    {
+      "name": "ubuntu_26_04_lts_guest",
+      "title": "Packer ubuntu-26.04-lts · Guest",
+      "items": [
+        {
+          "name": "ubuntu_26_04_lts_admin_username",
+          "type": "str",
+          "title": "Admin Username",
+          "required": true,
+          "default": "admin",
+          "config": {
+            "placeholder": "admin"
+          }
+        }
+      ]
+    },
+    {
+      "name": "ubuntu_26_04_lts_build",
+      "title": "Packer ubuntu-26.04-lts · Build",
+      "items": [
+        {
+          "name": "ubuntu_26_04_lts_packer_source_name",
+          "type": "str",
+          "title": "Packer Source Name",
+          "required": false,
+          "default": "pkr-ubuntu-26-04",
+          "config": {
+            "placeholder": "pkr-ubuntu-26-04"
+          }
+        },
+        {
+          "name": "ubuntu_26_04_lts_boot_wait",
+          "type": "str",
+          "title": "Boot Wait",
+          "required": false,
+          "default": "15s",
+          "config": {
+            "placeholder": "15s"
+          }
+        },
+        {
+          "name": "ubuntu_26_04_lts_ssh_timeout",
+          "type": "str",
+          "title": "SSH Timeout",
+          "required": false,
+          "default": "45m",
+          "config": {
+            "placeholder": "45m"
+          }
+        },
+        {
+          "name": "ubuntu_26_04_lts_http_interface",
+          "type": "str",
+          "title": "HTTP Interface",
+          "required": false,
+          "default": "en0",
+          "config": {
+            "placeholder": "en0"
+          }
+        }
+      ]
+    }
+  ]
+}

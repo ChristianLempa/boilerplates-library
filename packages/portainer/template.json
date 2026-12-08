@@ -1,0 +1,495 @@
+{
+  "schema": "boilerplates/template/v1",
+  "slug": "portainer-compose",
+  "metadata": {
+    "name": "Portainer",
+    "description": "Web-based management UI for Docker and Kubernetes environments. Simplifies container, image, network, and volume management through an intuitive interface.",
+    "tags": [
+      "traefik",
+      "volumes"
+    ],
+    "icon": {
+      "provider": "selfhst",
+      "id": "portainer",
+      "color": "blue"
+    },
+    "draft": false
+  },
+  "variables": [
+    {
+      "title": "Compose & Swarm · Ports",
+      "name": "shared_containers_ports",
+      "items": [
+        {
+          "name": "ports_edge",
+          "type": "int",
+          "title": "Edge Port",
+          "required": true,
+          "default": 8000,
+          "config": {
+            "placeholder": "8000"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Compose & Swarm · Traefik",
+      "name": "shared_containers_traefik",
+      "toggle": "traefik_enabled",
+      "items": [
+        {
+          "name": "traefik_enabled",
+          "type": "bool",
+          "title": "Traefik",
+          "required": false,
+          "default": false
+        },
+        {
+          "name": "traefik_host",
+          "type": "str",
+          "title": "Host",
+          "required": true,
+          "config": {
+            "placeholder": "portainer"
+          }
+        },
+        {
+          "name": "traefik_domain",
+          "type": "str",
+          "title": "Domain",
+          "required": true,
+          "config": {
+            "placeholder": "home.arpa"
+          }
+        },
+        {
+          "name": "traefik_network",
+          "type": "str",
+          "title": "Network",
+          "required": true,
+          "default": "traefik",
+          "config": {
+            "placeholder": "traefik"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Compose & Swarm · Volume",
+      "name": "shared_containers_volume",
+      "items": [
+        {
+          "name": "volume_mode",
+          "type": "enum",
+          "title": "Volume Mode",
+          "required": true,
+          "default": "local",
+          "config": {
+            "options": [
+              "local",
+              "mount",
+              "nfs"
+            ]
+          }
+        },
+        {
+          "name": "volume_mount_path",
+          "type": "str",
+          "title": "Volume Mount Path",
+          "required": true,
+          "default": "/data",
+          "needs": [
+            "volume_mode=mount"
+          ],
+          "config": {
+            "placeholder": "/data"
+          }
+        },
+        {
+          "name": "volume_nfs_server",
+          "type": "str",
+          "title": "Volume Nfs Server",
+          "required": true,
+          "default": "NFS_SERVER",
+          "needs": [
+            "volume_mode=nfs"
+          ],
+          "config": {
+            "placeholder": "NFS_SERVER"
+          }
+        },
+        {
+          "name": "volume_nfs_path",
+          "type": "str",
+          "title": "Volume Nfs Path",
+          "required": true,
+          "default": "/export",
+          "needs": [
+            "volume_mode=nfs"
+          ],
+          "config": {
+            "placeholder": "/export"
+          }
+        },
+        {
+          "name": "volume_nfs_options",
+          "type": "str",
+          "title": "Volume Nfs Options",
+          "required": true,
+          "default": "rw,nolock,soft",
+          "needs": [
+            "volume_mode=nfs"
+          ],
+          "config": {
+            "placeholder": "rw,nolock,soft"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Compose · General",
+      "name": "compose_general",
+      "items": [
+        {
+          "name": "service_name",
+          "type": "str",
+          "title": "Service Name",
+          "required": true,
+          "default": "portainer",
+          "config": {
+            "placeholder": "portainer"
+          }
+        },
+        {
+          "name": "container_timezone",
+          "type": "str",
+          "title": "Container Timezone",
+          "required": false,
+          "config": {
+            "placeholder": "Europe/Berlin"
+          }
+        },
+        {
+          "name": "restart_policy",
+          "type": "enum",
+          "title": "Restart Policy",
+          "required": true,
+          "default": "unless-stopped",
+          "config": {
+            "options": [
+              "unless-stopped",
+              "always",
+              "on-failure",
+              "no"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "title": "Compose · Ports",
+      "name": "compose_ports",
+      "items": [
+        {
+          "name": "ports_http",
+          "type": "int",
+          "title": "HTTP Port",
+          "required": false,
+          "default": 9000,
+          "config": {
+            "placeholder": "9000"
+          }
+        },
+        {
+          "name": "ports_https",
+          "type": "int",
+          "title": "HTTPS Port",
+          "required": false,
+          "default": 9443,
+          "config": {
+            "placeholder": "9443"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Compose · Traefik",
+      "name": "compose_traefik",
+      "toggle": "traefik_enabled",
+      "items": [
+        {
+          "name": "traefik_entrypoint",
+          "type": "str",
+          "title": "Entrypoint",
+          "required": true,
+          "default": "web",
+          "config": {
+            "placeholder": "web"
+          }
+        },
+        {
+          "name": "traefik_tls_enabled",
+          "type": "bool",
+          "title": "TLS",
+          "required": false,
+          "default": false
+        },
+        {
+          "name": "traefik_tls_entrypoint",
+          "type": "str",
+          "title": "TLS Entrypoint",
+          "required": true,
+          "default": "websecure",
+          "config": {
+            "placeholder": "websecure"
+          },
+          "needs": [
+            "traefik_tls_enabled=true"
+          ]
+        },
+        {
+          "name": "traefik_tls_certresolver",
+          "type": "str",
+          "title": "Cert Resolver",
+          "required": true,
+          "default": "cloudflare",
+          "config": {
+            "placeholder": "cloudflare"
+          },
+          "needs": [
+            "traefik_tls_enabled=true"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Compose · Volume Names",
+      "name": "compose_volume_names",
+      "items": [
+        {
+          "name": "volume_data_name",
+          "type": "str",
+          "title": "Data Volume Name",
+          "required": false,
+          "default": "",
+          "config": {
+            "placeholder": "portainer_data"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Swarm · General",
+      "name": "swarm_general",
+      "items": [
+        {
+          "name": "swarm_service_name",
+          "type": "str",
+          "title": "Service Name",
+          "required": false,
+          "default": "portainer",
+          "config": {
+            "placeholder": "portainer"
+          }
+        },
+        {
+          "name": "swarm_container_timezone",
+          "type": "str",
+          "title": "Container Timezone",
+          "required": true,
+          "config": {
+            "placeholder": "Europe/Berlin"
+          }
+        },
+        {
+          "name": "swarm_placement_host",
+          "type": "str",
+          "title": "Placement Host",
+          "required": false,
+          "default": "",
+          "description": "Target hostname for placement constraint",
+          "config": {
+            "placeholder": "swarm-node-1"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Swarm · Ports",
+      "name": "swarm_ports",
+      "items": [
+        {
+          "name": "swarm_ports_http",
+          "type": "int",
+          "title": "HTTP Port",
+          "required": false,
+          "default": 9000,
+          "config": {
+            "placeholder": "9000"
+          },
+          "needs": [
+            "traefik_enabled=false"
+          ]
+        },
+        {
+          "name": "swarm_ports_https",
+          "type": "int",
+          "title": "HTTPS Port",
+          "required": false,
+          "default": 9443,
+          "config": {
+            "placeholder": "9443"
+          },
+          "needs": [
+            "traefik_enabled=false"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Swarm · Traefik",
+      "name": "swarm_traefik",
+      "toggle": "traefik_enabled",
+      "items": [
+        {
+          "name": "swarm_traefik_entrypoint",
+          "type": "str",
+          "title": "Traefik Entrypoint",
+          "required": false,
+          "default": "web",
+          "config": {
+            "placeholder": "web"
+          },
+          "needs": [
+            "traefik_enabled=true"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Swarm · Traefik TLS",
+      "name": "swarm_traefik-tls",
+      "toggle": "swarm_traefik_tls_enabled",
+      "items": [
+        {
+          "name": "swarm_traefik_tls_certresolver",
+          "type": "str",
+          "title": "Cert Resolver",
+          "required": true,
+          "default": "cloudflare",
+          "config": {
+            "placeholder": "cloudflare"
+          }
+        },
+        {
+          "name": "swarm_traefik_tls_enabled",
+          "type": "bool",
+          "title": "TLS",
+          "required": false,
+          "default": false
+        },
+        {
+          "name": "swarm_traefik_tls_entrypoint",
+          "type": "str",
+          "title": "Traefik Tls Entrypoint",
+          "required": false,
+          "default": "websecure",
+          "config": {
+            "placeholder": "websecure"
+          },
+          "needs": [
+            "swarm_traefik_tls_enabled=true"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Helm · Networking",
+      "name": "helm_networking",
+      "items": [
+        {
+          "name": "network_mode",
+          "type": "str",
+          "title": "Network Mode",
+          "required": false,
+          "default": "ClusterIP",
+          "config": {
+            "placeholder": "ClusterIP"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Helm · Traefik Configuration",
+      "name": "helm_traefik",
+      "items": [
+        {
+          "name": "helm_traefik_enabled",
+          "type": "bool",
+          "title": "Traefik",
+          "required": false,
+          "default": false
+        },
+        {
+          "name": "helm_traefik_host",
+          "type": "str",
+          "title": "Traefik hostname",
+          "required": true,
+          "config": {
+            "placeholder": "portainer.home.arpa"
+          },
+          "default": "portainer.home.arpa"
+        },
+        {
+          "name": "helm_traefik_tls_enabled",
+          "type": "bool",
+          "title": "TLS",
+          "required": false,
+          "default": false
+        },
+        {
+          "name": "traefik_tls_secret",
+          "type": "str",
+          "title": "TLS Secret",
+          "required": false,
+          "default": "portainer-tls",
+          "config": {
+            "placeholder": "portainer-tls"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Helm · Volume Configuration",
+      "name": "helm_volumes",
+      "items": [
+        {
+          "name": "volumes_mode",
+          "type": "enum",
+          "title": "Persistence mode",
+          "required": false,
+          "default": "chart-managed",
+          "config": {
+            "options": [
+              "chart-managed",
+              "existing-pvc"
+            ]
+          }
+        },
+        {
+          "name": "volumes_pvc_name",
+          "type": "str",
+          "title": "PVC Name",
+          "required": false,
+          "default": "portainer",
+          "needs": [
+            "volumes_mode=existing-pvc"
+          ],
+          "config": {
+            "placeholder": "portainer"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: << ingress_resource_name >>
+spec:
+  ingressClassName: << ingress_class >>
+  rules:
+    - host: << ingress_host >>
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: << networking_service_name >>
+                port:
+                  number: << ingress_service_port >>

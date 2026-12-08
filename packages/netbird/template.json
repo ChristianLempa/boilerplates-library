@@ -1,0 +1,871 @@
+{
+  "schema": "boilerplates/template/v1",
+  "slug": "netbird-compose",
+  "metadata": {
+    "name": "NetBird",
+    "description": "Self-hosted NetBird deployment and Terraform resources for networks, groups, policy, and reverse proxy.",
+    "tags": [
+      "vpn",
+      "wireguard",
+      "traefik",
+      "netbird",
+      "terraform",
+      "reverse-proxy"
+    ],
+    "icon": {
+      "provider": "selfhst",
+      "id": "netbird",
+      "color": "cyan"
+    },
+    "draft": true
+  },
+  "variables": [
+    {
+      "title": "Compose · General",
+      "name": "compose_general",
+      "items": [
+        {
+          "name": "public_hostname",
+          "type": "str",
+          "title": "Public Hostname",
+          "required": true,
+          "description": "Public DNS hostname for the NetBird dashboard and API.",
+          "config": {
+            "placeholder": "netbird.example.com"
+          }
+        },
+        {
+          "name": "restart_policy",
+          "type": "enum",
+          "title": "Restart Policy",
+          "required": true,
+          "default": "unless-stopped",
+          "config": {
+            "options": [
+              "unless-stopped",
+              "always",
+              "on-failure",
+              "no"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "title": "Compose · NetBird",
+      "name": "compose_netbird",
+      "items": [
+        {
+          "name": "stun_port",
+          "type": "int",
+          "title": "STUN UDP Port",
+          "required": true,
+          "default": 3478,
+          "description": "Public UDP port exposed for the embedded STUN service.",
+          "config": {
+            "placeholder": "3478"
+          }
+        },
+        {
+          "name": "netbird_log_level",
+          "type": "enum",
+          "title": "Log Level",
+          "required": true,
+          "default": "info",
+          "description": "Log level used by the combined NetBird server.",
+          "config": {
+            "options": [
+              "debug",
+              "info",
+              "warn",
+              "error"
+            ]
+          }
+        },
+        {
+          "name": "disable_anonymous_metrics",
+          "type": "bool",
+          "title": "Disable Anonymous Metrics",
+          "required": false,
+          "default": false,
+          "description": "Disable NetBird anonymous usage metrics."
+        },
+        {
+          "name": "disable_geolite_update",
+          "type": "bool",
+          "title": "Disable GeoLite Updates",
+          "required": false,
+          "default": false,
+          "description": "Disable automatic GeoLite database updates."
+        }
+      ]
+    },
+    {
+      "title": "Compose · Storage",
+      "name": "compose_storage",
+      "items": [
+        {
+          "name": "data_volume_name",
+          "type": "str",
+          "title": "NetBird Data Volume",
+          "required": true,
+          "default": "netbird_data",
+          "description": "Docker volume name for NetBird state, SQLite data, and embedded IdP files.",
+          "config": {
+            "placeholder": "netbird_data"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Compose · Traefik",
+      "name": "compose_traefik",
+      "toggle": "traefik_enabled",
+      "items": [
+        {
+          "name": "traefik_enabled",
+          "type": "bool",
+          "title": "Traefik",
+          "required": false,
+          "default": false
+        },
+        {
+          "name": "traefik_mode",
+          "type": "enum",
+          "title": "Traefik Mode",
+          "required": true,
+          "default": "integrated",
+          "config": {
+            "options": [
+              "integrated",
+              "existing"
+            ]
+          }
+        },
+        {
+          "name": "traefik_network",
+          "type": "str",
+          "title": "Traefik Network",
+          "required": true,
+          "default": "traefik",
+          "description": "External Docker network shared with the existing Traefik installation.",
+          "needs": [
+            "traefik_mode=existing"
+          ],
+          "config": {
+            "placeholder": "traefik"
+          }
+        },
+        {
+          "name": "traefik_entrypoint",
+          "type": "str",
+          "title": "Entrypoint",
+          "required": true,
+          "default": "web",
+          "description": "Traefik entrypoint name used by the NetBird routers when TLS is disabled.",
+          "config": {
+            "placeholder": "web"
+          },
+          "needs": [
+            "traefik_tls_enabled=false"
+          ]
+        },
+        {
+          "name": "traefik_tls_enabled",
+          "type": "bool",
+          "title": "TLS",
+          "required": false,
+          "default": false
+        },
+        {
+          "name": "traefik_tls_entrypoint",
+          "type": "str",
+          "title": "TLS Entrypoint",
+          "required": true,
+          "default": "websecure",
+          "description": "Secure Traefik entrypoint name used by the NetBird routers.",
+          "config": {
+            "placeholder": "websecure"
+          },
+          "needs": [
+            "traefik_tls_enabled=true"
+          ]
+        },
+        {
+          "name": "traefik_tls_certresolver",
+          "type": "str",
+          "title": "Cert Resolver",
+          "required": true,
+          "default": "letsencrypt",
+          "description": "Traefik certificate resolver name used by the NetBird routers.",
+          "config": {
+            "placeholder": "letsencrypt"
+          },
+          "needs": [
+            "traefik_tls_enabled=true"
+          ]
+        },
+        {
+          "name": "letsencrypt_email",
+          "type": "str",
+          "title": "ACME Email",
+          "required": true,
+          "description": "Email used for Let's Encrypt registration and expiry notices when the bundled Traefik instance is enabled.",
+          "needs": [
+            "traefik_tls_enabled=true",
+            "traefik_mode=integrated"
+          ],
+          "config": {
+            "placeholder": "admin@example.com"
+          }
+        },
+        {
+          "name": "letsencrypt_volume_name",
+          "type": "str",
+          "title": "Traefik ACME Volume",
+          "required": true,
+          "default": "netbird_traefik_letsencrypt",
+          "description": "Docker volume name for Traefik ACME certificate storage.",
+          "needs": [
+            "traefik_tls_enabled=true",
+            "traefik_mode=integrated"
+          ],
+          "config": {
+            "placeholder": "netbird_traefik_letsencrypt"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Terraform Group · General",
+      "name": "tf_group_general",
+      "items": [
+        {
+          "name": "group_name",
+          "type": "str",
+          "title": "Group Name",
+          "required": true,
+          "config": {
+            "placeholder": "Engineering"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Terraform Group · Membership",
+      "name": "tf_group_membership",
+      "items": [
+        {
+          "name": "peer_names",
+          "type": "str",
+          "title": "Peer Names",
+          "required": false,
+          "description": "Comma-separated existing NetBird peer names to attach to the group.",
+          "config": {
+            "placeholder": "web-app,db-app",
+            "textarea": true
+          }
+        },
+        {
+          "name": "resource_lookups",
+          "type": "str",
+          "title": "Resource Lookups",
+          "required": false,
+          "description": "Semicolon-separated `network_name|resource_name` entries for existing NetBird network resources to attach to the group.",
+          "config": {
+            "placeholder": "production-network|internal-app;production-network|corp-lan",
+            "textarea": true
+          }
+        }
+      ]
+    },
+    {
+      "title": "Terraform Network · General",
+      "name": "tf_network_general",
+      "items": [
+        {
+          "name": "tf_network_network_name",
+          "type": "str",
+          "title": "Network Name",
+          "required": true,
+          "config": {
+            "placeholder": "Homelab"
+          }
+        },
+        {
+          "name": "network_description",
+          "type": "str",
+          "title": "Description",
+          "required": false,
+          "description": "Optional description for the NetBird network.",
+          "config": {
+            "placeholder": "Internal services network",
+            "textarea": true
+          }
+        }
+      ]
+    },
+    {
+      "title": "Terraform Network Resource · General",
+      "name": "tf_network_resource_general",
+      "items": [
+        {
+          "name": "resource_name",
+          "type": "str",
+          "title": "Name",
+          "required": true,
+          "config": {
+            "placeholder": "My Network Resource"
+          }
+        },
+        {
+          "name": "tf_network_resource_network_name",
+          "type": "str",
+          "title": "Network Name",
+          "required": true,
+          "description": "Existing NetBird network name for the parent network resource lookup.",
+          "config": {
+            "placeholder": "production-network"
+          }
+        },
+        {
+          "name": "resource_address",
+          "type": "str",
+          "title": "Address",
+          "required": true,
+          "description": "Host, subnet, or domain address for the resource.",
+          "config": {
+            "placeholder": "10.20.0.0/24"
+          }
+        },
+        {
+          "name": "group_names",
+          "type": "str",
+          "title": "Group Names",
+          "required": true,
+          "description": "Comma-separated existing NetBird group names to attach to this resource.",
+          "config": {
+            "placeholder": "Administrators, DevOps",
+            "textarea": true
+          },
+          "default": "Administrators"
+        },
+        {
+          "name": "resource_description",
+          "type": "str",
+          "title": "Description",
+          "required": false,
+          "description": "Optional description for the NetBird network resource.",
+          "config": {
+            "placeholder": "Internal application endpoint",
+            "textarea": true
+          }
+        },
+        {
+          "name": "resource_enabled",
+          "type": "bool",
+          "title": "Enabled",
+          "required": false,
+          "default": true
+        }
+      ]
+    },
+    {
+      "title": "Terraform Network Router · General",
+      "name": "tf_network_router_general",
+      "items": [
+        {
+          "name": "router_enabled",
+          "type": "bool",
+          "title": "Enabled",
+          "required": false,
+          "default": true
+        },
+        {
+          "name": "router_masquerade",
+          "type": "bool",
+          "title": "Masquerade",
+          "required": false,
+          "default": true,
+          "description": "Masquerade routed traffic on the selected router peer."
+        },
+        {
+          "name": "router_metric",
+          "type": "int",
+          "title": "Metric",
+          "required": false,
+          "default": 9999,
+          "description": "Router metric. Lower values have higher priority.",
+          "config": {
+            "placeholder": "9999"
+          }
+        },
+        {
+          "name": "router_target_mode",
+          "type": "enum",
+          "title": "Target Mode",
+          "required": true,
+          "default": "peer_groups",
+          "description": "Route through a single peer or a peer group.",
+          "config": {
+            "options": [
+              "peer_groups",
+              "peer"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "title": "Terraform Network Router · Lookups",
+      "name": "tf_network_router_lookups",
+      "items": [
+        {
+          "name": "tf_network_router_network_name",
+          "type": "str",
+          "title": "Network Name",
+          "required": true,
+          "description": "Existing NetBird network name for the parent network lookup.",
+          "config": {
+            "placeholder": "production-network"
+          }
+        },
+        {
+          "name": "peer_name",
+          "type": "str",
+          "title": "Peer Name",
+          "required": true,
+          "description": "Existing NetBird peer name for the router peer lookup.",
+          "needs": [
+            "router_target_mode=peer"
+          ],
+          "config": {
+            "placeholder": "gateway-peer"
+          }
+        },
+        {
+          "name": "peer_group_names",
+          "type": "str",
+          "title": "Peer Group Names",
+          "required": true,
+          "description": "Comma-separated existing NetBird group names for router groups.",
+          "needs": [
+            "router_target_mode=peer_groups"
+          ],
+          "config": {
+            "placeholder": "Routers,Gateways",
+            "textarea": true
+          }
+        }
+      ]
+    },
+    {
+      "title": "Terraform Policy · General",
+      "name": "tf_policy_general",
+      "items": [
+        {
+          "name": "policy_name",
+          "type": "str",
+          "title": "Policy Name",
+          "required": true,
+          "config": {
+            "placeholder": "Allow Internal HTTPS"
+          }
+        },
+        {
+          "name": "policy_description",
+          "type": "str",
+          "title": "Description",
+          "required": false,
+          "description": "Optional description for the policy.",
+          "config": {
+            "placeholder": "Allow app traffic from users to services",
+            "textarea": true
+          }
+        },
+        {
+          "name": "policy_enabled",
+          "type": "bool",
+          "title": "Enabled",
+          "required": false,
+          "default": true
+        }
+      ]
+    },
+    {
+      "title": "Terraform Policy · Rule",
+      "name": "tf_policy_rule",
+      "items": [
+        {
+          "name": "rule_name",
+          "type": "str",
+          "title": "Rule Name",
+          "required": true,
+          "config": {
+            "placeholder": "HTTPS"
+          }
+        },
+        {
+          "name": "rule_description",
+          "type": "str",
+          "title": "Rule Description",
+          "required": false,
+          "description": "Optional description for the rule.",
+          "config": {
+            "placeholder": "Allow HTTPS from users to the app group",
+            "textarea": true
+          }
+        },
+        {
+          "name": "rule_action",
+          "type": "enum",
+          "title": "Action",
+          "required": false,
+          "default": "accept",
+          "description": "Policy action to take.",
+          "config": {
+            "options": [
+              "accept",
+              "drop"
+            ]
+          }
+        },
+        {
+          "name": "rule_protocol",
+          "type": "enum",
+          "title": "Protocol",
+          "required": false,
+          "default": "tcp",
+          "description": "Protocol enforced by the policy rule.",
+          "config": {
+            "options": [
+              "tcp",
+              "udp",
+              "icmp",
+              "all",
+              "netbird-ssh"
+            ]
+          }
+        },
+        {
+          "name": "rule_bidirectional",
+          "type": "bool",
+          "title": "Bidirectional",
+          "required": false,
+          "default": true,
+          "description": "Allow traffic in both directions between the selected groups."
+        },
+        {
+          "name": "rule_enabled",
+          "type": "bool",
+          "title": "Rule Enabled",
+          "required": false,
+          "default": true
+        },
+        {
+          "name": "source_group_names",
+          "type": "str",
+          "title": "Source Group Names",
+          "required": true,
+          "description": "Comma-separated existing NetBird source group names.",
+          "config": {
+            "placeholder": "Users,Developers",
+            "textarea": true
+          }
+        },
+        {
+          "name": "destination_group_names",
+          "type": "str",
+          "title": "Destination Group Names",
+          "required": true,
+          "description": "Comma-separated existing NetBird destination group names.",
+          "config": {
+            "placeholder": "Services,Internal Apps",
+            "textarea": true
+          }
+        },
+        {
+          "name": "ports",
+          "type": "str",
+          "title": "Ports",
+          "required": false,
+          "description": "Raw HCL list entries for ports, for example `\"443\", \"8443\"`.",
+          "config": {
+            "placeholder": "\"443\"",
+            "textarea": true
+          }
+        },
+        {
+          "name": "authorized_group_entries",
+          "type": "str",
+          "title": "Authorized Group Entries",
+          "required": false,
+          "description": "Semicolon-separated `group_name|user1,user2` entries for NetBird SSH local-user authorization.",
+          "needs": [
+            "rule_protocol=netbird-ssh"
+          ],
+          "config": {
+            "placeholder": "Admins|ubuntu;SRE|root,ec2-user",
+            "textarea": true
+          }
+        }
+      ]
+    },
+    {
+      "title": "Terraform Policy · Posture Checks",
+      "name": "tf_policy_posture-checks",
+      "items": [
+        {
+          "name": "source_posture_check_names",
+          "type": "str",
+          "title": "Posture Check Names",
+          "required": false,
+          "description": "Comma-separated existing NetBird posture check names.",
+          "config": {
+            "placeholder": "Managed Devices,Minimum Version",
+            "textarea": true
+          }
+        }
+      ]
+    },
+    {
+      "title": "Terraform Reverse Proxy Service · General",
+      "name": "tf_reverse_proxy_service_general",
+      "items": [
+        {
+          "name": "service_name",
+          "type": "str",
+          "title": "Service Name",
+          "required": true,
+          "config": {
+            "placeholder": "web-app"
+          }
+        },
+        {
+          "name": "domain_mode",
+          "type": "enum",
+          "title": "Domain Mode",
+          "required": true,
+          "default": "free",
+          "config": {
+            "options": [
+              "free",
+              "custom"
+            ]
+          }
+        },
+        {
+          "name": "custom_domain",
+          "type": "str",
+          "title": "Custom Domain",
+          "required": true,
+          "description": "Validated custom domain for the reverse proxy service.",
+          "needs": [
+            "domain_mode=custom"
+          ],
+          "config": {
+            "placeholder": "app.example.com"
+          }
+        },
+        {
+          "name": "service_enabled",
+          "type": "bool",
+          "title": "Enabled",
+          "required": false,
+          "default": true
+        },
+        {
+          "name": "pass_host_header",
+          "type": "bool",
+          "title": "Pass Host Header",
+          "required": false,
+          "default": false,
+          "description": "Pass the original client Host header through to the backend."
+        },
+        {
+          "name": "rewrite_redirects",
+          "type": "bool",
+          "title": "Rewrite Redirects",
+          "required": false,
+          "default": false,
+          "description": "Rewrite backend redirect locations to the public-facing service domain."
+        }
+      ]
+    },
+    {
+      "title": "Terraform Reverse Proxy Service · Target",
+      "name": "tf_reverse_proxy_service_target",
+      "items": [
+        {
+          "name": "target_type",
+          "type": "enum",
+          "title": "Target Type",
+          "required": true,
+          "default": "peer",
+          "description": "Target type for the backend service.",
+          "config": {
+            "options": [
+              "peer",
+              "host",
+              "domain",
+              "subnet"
+            ]
+          }
+        },
+        {
+          "name": "target_peer_name",
+          "type": "str",
+          "title": "Peer Name",
+          "required": true,
+          "description": "Existing NetBird peer name to resolve via `data \"netbird_peer\"` when `target_type=peer`.",
+          "needs": [
+            "target_type=peer"
+          ],
+          "config": {
+            "placeholder": "web-app"
+          }
+        },
+        {
+          "name": "target_network_name",
+          "type": "str",
+          "title": "Network Name",
+          "required": true,
+          "description": "Existing NetBird network name that contains the selected host, domain, or subnet resource.",
+          "needs": [
+            "target_type=host,domain,subnet"
+          ],
+          "config": {
+            "placeholder": "production-network"
+          }
+        },
+        {
+          "name": "target_host_name",
+          "type": "str",
+          "title": "Host Resource Name",
+          "required": true,
+          "description": "Existing NetBird network resource name for a host target.",
+          "needs": [
+            "target_type=host"
+          ],
+          "config": {
+            "placeholder": "internal-app-host"
+          }
+        },
+        {
+          "name": "target_domain_name",
+          "type": "str",
+          "title": "Domain Resource Name",
+          "required": true,
+          "description": "Existing NetBird network resource name for a domain target.",
+          "needs": [
+            "target_type=domain"
+          ],
+          "config": {
+            "placeholder": "app.example.internal"
+          }
+        },
+        {
+          "name": "target_subnet_name",
+          "type": "str",
+          "title": "Subnet Resource Name",
+          "required": true,
+          "description": "Existing NetBird network resource name for a subnet target.",
+          "needs": [
+            "target_type=subnet"
+          ],
+          "config": {
+            "placeholder": "corp-lan"
+          }
+        },
+        {
+          "name": "target_port",
+          "type": "int",
+          "title": "Target Port",
+          "required": true,
+          "default": 8080,
+          "description": "Backend port for the target.",
+          "config": {
+            "placeholder": "8080"
+          }
+        },
+        {
+          "name": "target_protocol",
+          "type": "enum",
+          "title": "Target Protocol",
+          "required": true,
+          "default": "http",
+          "config": {
+            "options": [
+              "http",
+              "https"
+            ]
+          }
+        },
+        {
+          "name": "target_enabled",
+          "type": "bool",
+          "title": "Target Enabled",
+          "required": false,
+          "default": true
+        },
+        {
+          "name": "target_host",
+          "type": "str",
+          "title": "Resolved Host",
+          "required": false,
+          "description": "Optional backend IP or domain override for the target. Subnet targets need a host IP within the CIDR range.",
+          "config": {
+            "placeholder": "10.20.30.40"
+          }
+        },
+        {
+          "name": "target_path",
+          "type": "str",
+          "title": "Path Prefix",
+          "required": false,
+          "description": "Optional URL path prefix for the backend target.",
+          "config": {
+            "placeholder": "/"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Terraform Reverse Proxy Service · Authentication",
+      "name": "tf_reverse_proxy_service_authentication",
+      "items": [
+        {
+          "name": "auth_mode",
+          "type": "enum",
+          "title": "Authentication Mode",
+          "required": true,
+          "default": "link",
+          "description": "Authentication method exposed by the reverse proxy service.",
+          "config": {
+            "options": [
+              "link",
+              "none",
+              "password",
+              "pin",
+              "bearer"
+            ]
+          }
+        },
+        {
+          "name": "bearer_distribution_group_names",
+          "type": "str",
+          "title": "Bearer Distribution Groups",
+          "required": false,
+          "description": "Comma-separated existing NetBird group names allowed for bearer-auth access.",
+          "needs": [
+            "auth_mode=bearer"
+          ],
+          "config": {
+            "placeholder": "SRE,Incident Response",
+            "textarea": true
+          }
+        }
+      ]
+    }
+  ]
+}

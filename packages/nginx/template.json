@@ -1,0 +1,308 @@
+{
+  "schema": "boilerplates/template/v1",
+  "slug": "nginx-compose",
+  "metadata": {
+    "name": "Nginx",
+    "description": "High-performance web server, reverse proxy, and load balancer known for stability, low resource consumption, and simple configuration.",
+    "tags": [
+      "traefik"
+    ],
+    "icon": {
+      "provider": "simple-icons",
+      "id": "nginx",
+      "color": "emerald"
+    },
+    "draft": false
+  },
+  "variables": [
+    {
+      "title": "Compose & Swarm · Traefik",
+      "name": "shared_containers_traefik",
+      "toggle": "traefik_enabled",
+      "items": [
+        {
+          "name": "traefik_enabled",
+          "type": "bool",
+          "title": "Traefik Enabled",
+          "required": false,
+          "default": false
+        },
+        {
+          "name": "traefik_host",
+          "type": "str",
+          "title": "Host",
+          "required": true,
+          "config": {
+            "placeholder": "nginx"
+          }
+        },
+        {
+          "name": "traefik_domain",
+          "type": "str",
+          "title": "Domain",
+          "required": true,
+          "config": {
+            "placeholder": "home.arpa"
+          }
+        },
+        {
+          "name": "traefik_entrypoint",
+          "type": "str",
+          "title": "Traefik Entrypoint",
+          "required": false,
+          "default": "web",
+          "config": {
+            "placeholder": "web"
+          }
+        },
+        {
+          "name": "traefik_network",
+          "type": "str",
+          "title": "Network",
+          "required": false,
+          "default": "traefik",
+          "config": {
+            "placeholder": "traefik"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Compose · General",
+      "name": "compose_general",
+      "items": [
+        {
+          "name": "service_name",
+          "type": "str",
+          "title": "Service Name",
+          "required": true,
+          "default": "nginx",
+          "config": {
+            "placeholder": "nginx"
+          }
+        },
+        {
+          "name": "restart_policy",
+          "type": "enum",
+          "title": "Restart Policy",
+          "required": false,
+          "default": "unless-stopped",
+          "config": {
+            "options": [
+              "unless-stopped",
+              "always",
+              "on-failure",
+              "no"
+            ]
+          }
+        },
+        {
+          "name": "container_name",
+          "type": "str",
+          "title": "Container Name",
+          "required": false,
+          "default": "nginx",
+          "config": {
+            "placeholder": "nginx"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Compose · Traefik",
+      "name": "compose_traefik",
+      "toggle": "traefik_enabled",
+      "items": [
+        {
+          "name": "traefik_tls_enabled",
+          "type": "bool",
+          "title": "TLS",
+          "required": false,
+          "default": false
+        },
+        {
+          "name": "traefik_tls_entrypoint",
+          "type": "str",
+          "title": "Traefik Tls Entrypoint",
+          "required": false,
+          "default": "websecure",
+          "needs": [
+            "traefik_tls_enabled=true"
+          ],
+          "config": {
+            "placeholder": "websecure"
+          }
+        },
+        {
+          "name": "traefik_tls_certresolver",
+          "type": "str",
+          "title": "Cert Resolver",
+          "required": false,
+          "default": "",
+          "needs": [
+            "traefik_tls_enabled=true"
+          ],
+          "config": {
+            "placeholder": "cloudflare"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Compose · Ports",
+      "name": "compose_ports",
+      "items": [
+        {
+          "name": "ports_http",
+          "type": "int",
+          "title": "HTTP Port",
+          "required": false,
+          "default": 8080,
+          "config": {
+            "placeholder": "8080"
+          }
+        },
+        {
+          "name": "ports_https",
+          "type": "int",
+          "title": "HTTPS Port",
+          "required": false,
+          "default": 8443,
+          "config": {
+            "placeholder": "8443"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Swarm · General",
+      "name": "swarm_general",
+      "items": [
+        {
+          "name": "swarm_service_name",
+          "type": "str",
+          "title": "Service Name",
+          "required": false,
+          "default": "nginx",
+          "config": {
+            "placeholder": "nginx"
+          }
+        },
+        {
+          "name": "swarm_traefik_tls_entrypoint",
+          "type": "str",
+          "title": "Traefik Tls Entrypoint",
+          "required": false,
+          "default": "",
+          "config": {
+            "placeholder": "websecure"
+          },
+          "needs": [
+            "traefik_enabled=true",
+            "swarm_traefik_tls_enabled=true"
+          ]
+        },
+        {
+          "name": "swarm_traefik_tls_certresolver",
+          "type": "str",
+          "title": "Cert Resolver",
+          "required": false,
+          "default": "",
+          "config": {
+            "placeholder": "cloudflare"
+          },
+          "needs": [
+            "traefik_enabled=true",
+            "swarm_traefik_tls_enabled=true"
+          ]
+        },
+        {
+          "name": "swarm_replicas",
+          "type": "int",
+          "title": "Replicas",
+          "required": false,
+          "default": 1,
+          "description": "Number of replicas for Swarm mode",
+          "config": {
+            "slider": true,
+            "min": 1,
+            "max": 20,
+            "step": 1,
+            "placeholder": "1",
+            "unit": "replicas"
+          }
+        },
+        {
+          "name": "swarm_placement_host",
+          "type": "str",
+          "title": "The placement host",
+          "required": false,
+          "default": "",
+          "config": {
+            "placeholder": "swarm-node-1"
+          }
+        },
+        {
+          "name": "swarm_placement_mode",
+          "type": "enum",
+          "title": "The placement mode",
+          "required": false,
+          "default": "replicated",
+          "description": "Placement mode for the service.",
+          "config": {
+            "options": [
+              "replicated",
+              "global"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "title": "Swarm · Ports",
+      "name": "swarm_ports",
+      "items": [
+        {
+          "name": "swarm_ports_http",
+          "type": "int",
+          "title": "HTTP Port",
+          "required": false,
+          "default": 8080,
+          "config": {
+            "placeholder": "8080"
+          },
+          "needs": [
+            "traefik_enabled=false"
+          ]
+        },
+        {
+          "name": "swarm_ports_https",
+          "type": "int",
+          "title": "HTTPS Port",
+          "required": false,
+          "default": 8443,
+          "config": {
+            "placeholder": "8443"
+          },
+          "needs": [
+            "traefik_enabled=false"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Swarm · Traefik TLS",
+      "toggle": "swarm_traefik_tls_enabled",
+      "name": "swarm_traefik-tls",
+      "items": [
+        {
+          "name": "swarm_traefik_tls_enabled",
+          "type": "bool",
+          "title": "TLS",
+          "required": false,
+          "default": false
+        }
+      ]
+    }
+  ]
+}

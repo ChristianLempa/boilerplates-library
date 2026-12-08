@@ -1,0 +1,2134 @@
+{
+  "schema": "boilerplates/template/v1",
+  "slug": "core-deployment-kubernetes",
+  "metadata": {
+    "name": "Kubernetes Resources",
+    "description": "Independent examples for Kubernetes workloads, networking, storage, and access.",
+    "tags": [],
+    "icon": {
+      "provider": "simple-icons",
+      "id": "kubernetes",
+      "color": "blue"
+    },
+    "draft": false
+  },
+  "variables": [
+    {
+      "title": "Workloads · Deployment · General",
+      "name": "workloads_deployment_general",
+      "items": [
+        {
+          "name": "resource_name",
+          "type": "str",
+          "title": "Deployment name",
+          "required": false,
+          "default": "app-deployment",
+          "config": {
+            "placeholder": "app-deployment"
+          }
+        },
+        {
+          "name": "app_label",
+          "type": "str",
+          "title": "App Label",
+          "required": false,
+          "default": "app",
+          "config": {
+            "placeholder": "app"
+          }
+        },
+        {
+          "name": "replicas",
+          "type": "int",
+          "title": "Replicas",
+          "required": false,
+          "default": 1,
+          "config": {
+            "slider": true,
+            "min": 1,
+            "max": 20,
+            "step": 1,
+            "placeholder": "1"
+          }
+        },
+        {
+          "name": "service_account_name",
+          "type": "str",
+          "title": "ServiceAccount Name",
+          "required": false,
+          "config": {
+            "placeholder": "app-serviceaccount"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Workloads · Deployment · Container",
+      "name": "workloads_deployment_container",
+      "items": [
+        {
+          "name": "container_name",
+          "type": "str",
+          "title": "Container name",
+          "required": false,
+          "default": "app",
+          "config": {
+            "placeholder": "app"
+          }
+        },
+        {
+          "name": "image",
+          "type": "str",
+          "title": "Container image reference",
+          "required": true,
+          "config": {
+            "placeholder": "nginx:stable"
+          }
+        },
+        {
+          "name": "image_pull_policy",
+          "type": "enum",
+          "title": "Image pull policy",
+          "required": false,
+          "default": "IfNotPresent",
+          "config": {
+            "options": [
+              "Always",
+              "IfNotPresent",
+              "Never"
+            ]
+          }
+        },
+        {
+          "name": "ports_enabled",
+          "type": "bool",
+          "title": "Container Port",
+          "required": false,
+          "default": true
+        },
+        {
+          "name": "container_port",
+          "type": "int",
+          "title": "Container port number",
+          "required": false,
+          "default": 8080,
+          "config": {
+            "placeholder": "8080"
+          }
+        },
+        {
+          "name": "container_port_name",
+          "type": "str",
+          "title": "Port name",
+          "required": false,
+          "default": "http",
+          "config": {
+            "placeholder": "http"
+          }
+        },
+        {
+          "name": "container_port_protocol",
+          "type": "enum",
+          "title": "Port protocol",
+          "required": false,
+          "default": "TCP",
+          "config": {
+            "options": [
+              "TCP",
+              "UDP",
+              "SCTP"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "title": "Workloads · Deployment · Environment",
+      "name": "workloads_deployment_environment",
+      "items": [
+        {
+          "name": "env_literal_enabled",
+          "type": "bool",
+          "title": "Env Var",
+          "required": false,
+          "default": false,
+          "description": "Add one literal environment variable"
+        },
+        {
+          "name": "env_literal_name",
+          "type": "str",
+          "title": "Env Name",
+          "required": false,
+          "default": "APP_ENV",
+          "config": {
+            "placeholder": "APP_ENV"
+          }
+        },
+        {
+          "name": "env_literal_value",
+          "type": "str",
+          "title": "Env Value",
+          "required": false,
+          "default": "production",
+          "config": {
+            "placeholder": "production"
+          }
+        },
+        {
+          "name": "env_fieldref_enabled",
+          "type": "bool",
+          "title": "FieldRef Var",
+          "required": false,
+          "default": false,
+          "description": "Add one fieldRef environment variable"
+        },
+        {
+          "name": "env_fieldref_name",
+          "type": "str",
+          "title": "FieldRef Name",
+          "required": false,
+          "default": "POD_IP",
+          "config": {
+            "placeholder": "POD_IP"
+          }
+        },
+        {
+          "name": "env_fieldref_field_path",
+          "type": "str",
+          "title": "Field Path",
+          "required": false,
+          "default": "status.podIP",
+          "description": "Kubernetes field path for the fieldRef environment variable",
+          "config": {
+            "placeholder": "status.podIP"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Workloads · Deployment · Resources",
+      "toggle": "resources_enabled",
+      "name": "workloads_deployment_resources",
+      "items": [
+        {
+          "name": "resources_enabled",
+          "type": "bool",
+          "title": "Resources",
+          "required": false,
+          "default": false
+        },
+        {
+          "name": "resources_cpu_limit",
+          "type": "str",
+          "title": "CPU limit",
+          "required": false,
+          "default": "500m",
+          "config": {
+            "placeholder": "500m"
+          }
+        },
+        {
+          "name": "resources_cpu_request",
+          "type": "str",
+          "title": "CPU request",
+          "required": false,
+          "default": "100m",
+          "config": {
+            "placeholder": "100m"
+          }
+        },
+        {
+          "name": "resources_memory_limit",
+          "type": "str",
+          "title": "Memory limit",
+          "required": false,
+          "default": "512Mi",
+          "config": {
+            "placeholder": "512Mi"
+          }
+        },
+        {
+          "name": "resources_memory_request",
+          "type": "str",
+          "title": "Memory request",
+          "required": false,
+          "default": "128Mi",
+          "config": {
+            "placeholder": "128Mi"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Workloads · Configmap · General",
+      "name": "workloads_configmap_general",
+      "items": [
+        {
+          "name": "configmap_resource_name",
+          "type": "str",
+          "title": "Resource Name",
+          "required": false,
+          "default": "app-config",
+          "config": {
+            "placeholder": "app-config"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Workloads · Cronjob · General",
+      "name": "workloads_cronjob_general",
+      "items": [
+        {
+          "name": "cronjob_resource_name",
+          "type": "str",
+          "title": "CronJob name",
+          "required": false,
+          "default": "app-cronjob",
+          "config": {
+            "placeholder": "app-cronjob"
+          }
+        },
+        {
+          "name": "cronjob_app_label",
+          "type": "str",
+          "title": "App Label",
+          "required": false,
+          "default": "app",
+          "config": {
+            "placeholder": "app"
+          }
+        },
+        {
+          "name": "schedule",
+          "type": "str",
+          "title": "Schedule",
+          "required": false,
+          "default": "0 3 * * *",
+          "description": "Cron expression used by the CronJob.",
+          "config": {
+            "placeholder": "0 3 * * *"
+          }
+        },
+        {
+          "name": "suspend",
+          "type": "bool",
+          "title": "Suspend",
+          "required": false,
+          "default": false,
+          "description": "Suspend future scheduled runs."
+        },
+        {
+          "name": "concurrency_policy",
+          "type": "enum",
+          "title": "Concurrency policy",
+          "required": false,
+          "default": "Forbid",
+          "description": "Policy used when a scheduled run overlaps with a previous run.",
+          "config": {
+            "options": [
+              "Allow",
+              "Forbid",
+              "Replace"
+            ]
+          }
+        },
+        {
+          "name": "successful_jobs_history_limit",
+          "type": "int",
+          "title": "Successful jobs history limit",
+          "required": false,
+          "default": 3,
+          "description": "Number of successful Job resources to retain.",
+          "config": {
+            "placeholder": "3"
+          }
+        },
+        {
+          "name": "failed_jobs_history_limit",
+          "type": "int",
+          "title": "Failed jobs history limit",
+          "required": false,
+          "default": 1,
+          "description": "Number of failed Job resources to retain.",
+          "config": {
+            "placeholder": "1"
+          }
+        },
+        {
+          "name": "backoff_limit",
+          "type": "int",
+          "title": "Backoff limit",
+          "required": false,
+          "default": 1,
+          "description": "Number of retries before the Job is marked failed.",
+          "config": {
+            "placeholder": "1"
+          }
+        },
+        {
+          "name": "restart_policy",
+          "type": "enum",
+          "title": "Restart policy",
+          "required": false,
+          "default": "OnFailure",
+          "description": "Restart policy used for Job Pods.",
+          "config": {
+            "options": [
+              "Never",
+              "OnFailure"
+            ]
+          }
+        },
+        {
+          "name": "cronjob_service_account_name",
+          "type": "str",
+          "title": "ServiceAccount Name",
+          "required": false,
+          "config": {
+            "placeholder": "backup-serviceaccount"
+          }
+        },
+        {
+          "name": "ttl_seconds_after_finished_enabled",
+          "type": "bool",
+          "title": "Job TTL",
+          "required": false,
+          "default": false,
+          "description": "Set a TTL for finished Jobs."
+        },
+        {
+          "name": "ttl_seconds_after_finished",
+          "type": "int",
+          "title": "TTL seconds after finished",
+          "required": false,
+          "default": 86400,
+          "description": "TTL in seconds for finished Jobs.",
+          "config": {
+            "placeholder": "86400"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Workloads · Cronjob · Container",
+      "name": "workloads_cronjob_container",
+      "items": [
+        {
+          "name": "cronjob_container_name",
+          "type": "str",
+          "title": "Container name",
+          "required": false,
+          "default": "job",
+          "config": {
+            "placeholder": "job"
+          }
+        },
+        {
+          "name": "cronjob_image",
+          "type": "str",
+          "title": "Container image reference",
+          "required": true,
+          "description": "Container image used by the CronJob.",
+          "config": {
+            "placeholder": "alpine:3.21"
+          }
+        },
+        {
+          "name": "cronjob_image_pull_policy",
+          "type": "enum",
+          "title": "Image pull policy",
+          "required": false,
+          "default": "IfNotPresent",
+          "config": {
+            "options": [
+              "Always",
+              "IfNotPresent",
+              "Never"
+            ]
+          }
+        },
+        {
+          "name": "command_enabled",
+          "type": "bool",
+          "title": "Command",
+          "required": false,
+          "default": false,
+          "description": "Render a custom command list."
+        },
+        {
+          "name": "command_items",
+          "type": "str",
+          "title": "Command items",
+          "required": false,
+          "default": "sh,-c,echo hello from cronjob",
+          "description": "Comma-separated command list rendered as the container command array.",
+          "config": {
+            "placeholder": "sh,-c,echo hello from cronjob"
+          }
+        },
+        {
+          "name": "args_enabled",
+          "type": "bool",
+          "title": "Args",
+          "required": false,
+          "default": false,
+          "description": "Render a custom args list."
+        },
+        {
+          "name": "args_items",
+          "type": "str",
+          "title": "Args items",
+          "required": false,
+          "default": "--verbose,--all",
+          "description": "Comma-separated args list rendered as the container args array.",
+          "config": {
+            "placeholder": "--verbose,--all"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Workloads · Cronjob · Environment",
+      "name": "workloads_cronjob_environment",
+      "items": [
+        {
+          "name": "cronjob_env_literal_enabled",
+          "type": "bool",
+          "title": "Literal Env Var",
+          "required": false,
+          "default": false,
+          "description": "Add one literal environment variable."
+        },
+        {
+          "name": "cronjob_env_literal_name",
+          "type": "str",
+          "title": "Literal Env Name",
+          "required": false,
+          "default": "APP_ENV",
+          "description": "Literal environment variable name.",
+          "config": {
+            "placeholder": "APP_ENV"
+          }
+        },
+        {
+          "name": "cronjob_env_literal_value",
+          "type": "str",
+          "title": "Literal Env Value",
+          "required": false,
+          "default": "production",
+          "description": "Literal environment variable value.",
+          "config": {
+            "placeholder": "production"
+          }
+        },
+        {
+          "name": "cronjob_env_secret_enabled",
+          "type": "bool",
+          "title": "Secret Env Var",
+          "required": false,
+          "default": false,
+          "description": "Add one secret-backed environment variable."
+        },
+        {
+          "name": "cronjob_env_secret_name",
+          "type": "str",
+          "title": "Secret Env Name",
+          "required": false,
+          "default": "APP_SECRET",
+          "config": {
+            "placeholder": "APP_SECRET"
+          }
+        },
+        {
+          "name": "cronjob_env_secret_secret_name",
+          "type": "str",
+          "title": "Secret resource name",
+          "required": false,
+          "default": "app-secret",
+          "config": {
+            "placeholder": "app-secret"
+          }
+        },
+        {
+          "name": "cronjob_env_secret_secret_key",
+          "type": "str",
+          "title": "Secret key",
+          "required": false,
+          "default": "password",
+          "config": {
+            "placeholder": "password"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Workloads · Cronjob · Storage",
+      "name": "workloads_cronjob_storage",
+      "items": [
+        {
+          "name": "pvc_mount_enabled",
+          "type": "bool",
+          "title": "PersistentVolumeClaim mount",
+          "required": false,
+          "default": false,
+          "description": "Mount an existing PersistentVolumeClaim into the Job Pod."
+        },
+        {
+          "name": "pvc_claim_name",
+          "type": "str",
+          "title": "PersistentVolumeClaim name",
+          "required": false,
+          "default": "app-pvc",
+          "description": "Existing claim name to mount.",
+          "config": {
+            "placeholder": "app-pvc"
+          }
+        },
+        {
+          "name": "pvc_mount_path",
+          "type": "str",
+          "title": "Mount path",
+          "required": false,
+          "default": "/data",
+          "config": {
+            "placeholder": "/data"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Workloads · Cronjob · Resources",
+      "name": "workloads_cronjob_resources",
+      "items": [
+        {
+          "name": "cronjob_resources_enabled",
+          "type": "bool",
+          "title": "Resources",
+          "required": false,
+          "default": false
+        },
+        {
+          "name": "cronjob_resources_cpu_limit",
+          "type": "str",
+          "title": "CPU limit",
+          "required": false,
+          "default": "500m",
+          "config": {
+            "placeholder": "500m"
+          }
+        },
+        {
+          "name": "cronjob_resources_cpu_request",
+          "type": "str",
+          "title": "CPU request",
+          "required": false,
+          "default": "100m",
+          "config": {
+            "placeholder": "100m"
+          }
+        },
+        {
+          "name": "cronjob_resources_memory_limit",
+          "type": "str",
+          "title": "Memory limit",
+          "required": false,
+          "default": "512Mi",
+          "config": {
+            "placeholder": "512Mi"
+          }
+        },
+        {
+          "name": "cronjob_resources_memory_request",
+          "type": "str",
+          "title": "Memory request",
+          "required": false,
+          "default": "128Mi",
+          "config": {
+            "placeholder": "128Mi"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Workloads · Daemonset · General",
+      "name": "workloads_daemonset_general",
+      "items": [
+        {
+          "name": "daemonset_resource_name",
+          "type": "str",
+          "title": "DaemonSet name",
+          "required": false,
+          "default": "app-daemonset",
+          "config": {
+            "placeholder": "app-daemonset"
+          }
+        },
+        {
+          "name": "daemonset_app_label",
+          "type": "str",
+          "title": "App Label",
+          "required": false,
+          "default": "app",
+          "config": {
+            "placeholder": "app"
+          }
+        },
+        {
+          "name": "daemonset_update_strategy",
+          "type": "enum",
+          "title": "Update strategy",
+          "required": false,
+          "default": "RollingUpdate",
+          "config": {
+            "options": [
+              "RollingUpdate",
+              "OnDelete"
+            ]
+          }
+        },
+        {
+          "name": "daemonset_service_account_name",
+          "type": "str",
+          "title": "ServiceAccount Name",
+          "required": false,
+          "config": {
+            "placeholder": "agent-serviceaccount"
+          }
+        },
+        {
+          "name": "host_network_enabled",
+          "type": "bool",
+          "title": "Host network",
+          "required": false,
+          "default": false,
+          "description": "Run Pods on the host network namespace."
+        },
+        {
+          "name": "control_plane_toleration_enabled",
+          "type": "bool",
+          "title": "Control-plane toleration",
+          "required": false,
+          "default": false,
+          "description": "Allow scheduling on control-plane nodes."
+        }
+      ]
+    },
+    {
+      "title": "Workloads · Daemonset · Container",
+      "name": "workloads_daemonset_container",
+      "items": [
+        {
+          "name": "daemonset_container_name",
+          "type": "str",
+          "title": "Container name",
+          "required": false,
+          "default": "agent",
+          "config": {
+            "placeholder": "agent"
+          }
+        },
+        {
+          "name": "daemonset_image",
+          "type": "str",
+          "title": "Container image reference",
+          "required": true,
+          "description": "Container image used by the DaemonSet.",
+          "config": {
+            "placeholder": "prom/node-exporter:v1.9.1"
+          }
+        },
+        {
+          "name": "daemonset_image_pull_policy",
+          "type": "enum",
+          "title": "Image pull policy",
+          "required": false,
+          "default": "IfNotPresent",
+          "config": {
+            "options": [
+              "Always",
+              "IfNotPresent",
+              "Never"
+            ]
+          }
+        },
+        {
+          "name": "daemonset_ports_enabled",
+          "type": "bool",
+          "title": "Container Port",
+          "required": false,
+          "default": false
+        },
+        {
+          "name": "daemonset_container_port",
+          "type": "int",
+          "title": "Container port number",
+          "required": false,
+          "default": 9100,
+          "config": {
+            "placeholder": "9100"
+          }
+        },
+        {
+          "name": "daemonset_container_port_name",
+          "type": "str",
+          "title": "Port name",
+          "required": false,
+          "default": "metrics",
+          "config": {
+            "placeholder": "metrics"
+          }
+        },
+        {
+          "name": "daemonset_container_port_protocol",
+          "type": "enum",
+          "title": "Port protocol",
+          "required": false,
+          "default": "TCP",
+          "config": {
+            "options": [
+              "TCP",
+              "UDP",
+              "SCTP"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "title": "Workloads · Daemonset · Environment",
+      "name": "workloads_daemonset_environment",
+      "items": [
+        {
+          "name": "daemonset_env_literal_enabled",
+          "type": "bool",
+          "title": "Literal Env Var",
+          "required": false,
+          "default": false,
+          "description": "Add one literal environment variable."
+        },
+        {
+          "name": "daemonset_env_literal_name",
+          "type": "str",
+          "title": "Literal Env Name",
+          "required": false,
+          "default": "APP_ENV",
+          "description": "Literal environment variable name.",
+          "config": {
+            "placeholder": "APP_ENV"
+          }
+        },
+        {
+          "name": "daemonset_env_literal_value",
+          "type": "str",
+          "title": "Literal Env Value",
+          "required": false,
+          "default": "production",
+          "description": "Literal environment variable value.",
+          "config": {
+            "placeholder": "production"
+          }
+        },
+        {
+          "name": "daemonset_env_fieldref_enabled",
+          "type": "bool",
+          "title": "FieldRef Var",
+          "required": false,
+          "default": false,
+          "description": "Add one fieldRef environment variable."
+        },
+        {
+          "name": "daemonset_env_fieldref_name",
+          "type": "str",
+          "title": "FieldRef Name",
+          "required": false,
+          "default": "NODE_NAME",
+          "description": "FieldRef environment variable name.",
+          "config": {
+            "placeholder": "NODE_NAME"
+          }
+        },
+        {
+          "name": "daemonset_env_fieldref_field_path",
+          "type": "str",
+          "title": "FieldRef field path",
+          "required": false,
+          "default": "spec.nodeName",
+          "description": "Field path used for the fieldRef.",
+          "config": {
+            "placeholder": "spec.nodeName"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Workloads · Daemonset · Storage",
+      "name": "workloads_daemonset_storage",
+      "items": [
+        {
+          "name": "host_path_enabled",
+          "type": "bool",
+          "title": "HostPath mount",
+          "required": false,
+          "default": false,
+          "description": "Mount a hostPath into the container."
+        },
+        {
+          "name": "host_path",
+          "type": "str",
+          "title": "Host path",
+          "required": false,
+          "default": "/var/log",
+          "description": "Host path mounted into the container.",
+          "config": {
+            "placeholder": "/var/log"
+          }
+        },
+        {
+          "name": "daemonset_mount_path",
+          "type": "str",
+          "title": "Mount path",
+          "required": false,
+          "default": "/var/log/host",
+          "config": {
+            "placeholder": "/var/log/host"
+          }
+        },
+        {
+          "name": "host_path_read_only",
+          "type": "bool",
+          "title": "Read-only mount",
+          "required": false,
+          "default": true,
+          "description": "Mount the hostPath read-only inside the container."
+        }
+      ]
+    },
+    {
+      "title": "Workloads · Daemonset · Resources",
+      "name": "workloads_daemonset_resources",
+      "items": [
+        {
+          "name": "daemonset_resources_enabled",
+          "type": "bool",
+          "title": "Resources",
+          "required": false,
+          "default": false
+        },
+        {
+          "name": "daemonset_resources_cpu_limit",
+          "type": "str",
+          "title": "CPU limit",
+          "required": false,
+          "default": "200m",
+          "config": {
+            "placeholder": "200m"
+          }
+        },
+        {
+          "name": "daemonset_resources_cpu_request",
+          "type": "str",
+          "title": "CPU request",
+          "required": false,
+          "default": "50m",
+          "config": {
+            "placeholder": "50m"
+          }
+        },
+        {
+          "name": "daemonset_resources_memory_limit",
+          "type": "str",
+          "title": "Memory limit",
+          "required": false,
+          "default": "256Mi",
+          "config": {
+            "placeholder": "256Mi"
+          }
+        },
+        {
+          "name": "daemonset_resources_memory_request",
+          "type": "str",
+          "title": "Memory request",
+          "required": false,
+          "default": "64Mi",
+          "config": {
+            "placeholder": "64Mi"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Workloads · Statefulset · General",
+      "name": "workloads_statefulset_general",
+      "items": [
+        {
+          "name": "statefulset_resource_name",
+          "type": "str",
+          "title": "StatefulSet name",
+          "required": false,
+          "default": "app-statefulset",
+          "config": {
+            "placeholder": "app-statefulset"
+          }
+        },
+        {
+          "name": "statefulset_app_label",
+          "type": "str",
+          "title": "App Label",
+          "required": false,
+          "default": "app",
+          "config": {
+            "placeholder": "app"
+          }
+        },
+        {
+          "name": "service_name",
+          "type": "str",
+          "title": "Service name",
+          "required": false,
+          "default": "app",
+          "description": "Service name referenced by the StatefulSet for stable network identity.",
+          "config": {
+            "placeholder": "app"
+          }
+        },
+        {
+          "name": "statefulset_replicas",
+          "type": "int",
+          "title": "Replicas",
+          "required": false,
+          "default": 1,
+          "description": "Number of Pod replicas.",
+          "config": {
+            "slider": true,
+            "min": 1,
+            "max": 20,
+            "step": 1,
+            "placeholder": "1"
+          }
+        },
+        {
+          "name": "pod_management_policy",
+          "type": "enum",
+          "title": "Pod management policy",
+          "required": false,
+          "default": "OrderedReady",
+          "config": {
+            "options": [
+              "OrderedReady",
+              "Parallel"
+            ]
+          }
+        },
+        {
+          "name": "statefulset_update_strategy",
+          "type": "enum",
+          "title": "Update strategy",
+          "required": false,
+          "default": "RollingUpdate",
+          "config": {
+            "options": [
+              "RollingUpdate",
+              "OnDelete"
+            ]
+          }
+        },
+        {
+          "name": "statefulset_service_account_name",
+          "type": "str",
+          "title": "ServiceAccount Name",
+          "required": false,
+          "config": {
+            "placeholder": "app-serviceaccount"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Workloads · Statefulset · Container",
+      "name": "workloads_statefulset_container",
+      "items": [
+        {
+          "name": "statefulset_container_name",
+          "type": "str",
+          "title": "Container name",
+          "required": false,
+          "default": "app",
+          "config": {
+            "placeholder": "app"
+          }
+        },
+        {
+          "name": "statefulset_image",
+          "type": "str",
+          "title": "Container image reference",
+          "required": true,
+          "description": "Container image used by the StatefulSet.",
+          "config": {
+            "placeholder": "nginx:stable"
+          }
+        },
+        {
+          "name": "statefulset_image_pull_policy",
+          "type": "enum",
+          "title": "Image pull policy",
+          "required": false,
+          "default": "IfNotPresent",
+          "config": {
+            "options": [
+              "Always",
+              "IfNotPresent",
+              "Never"
+            ]
+          }
+        },
+        {
+          "name": "statefulset_ports_enabled",
+          "type": "bool",
+          "title": "Container Port",
+          "required": false,
+          "default": true
+        },
+        {
+          "name": "statefulset_container_port",
+          "type": "int",
+          "title": "Container port number",
+          "required": false,
+          "default": 8080,
+          "config": {
+            "placeholder": "8080"
+          }
+        },
+        {
+          "name": "statefulset_container_port_name",
+          "type": "str",
+          "title": "Port name",
+          "required": false,
+          "default": "http",
+          "config": {
+            "placeholder": "http"
+          }
+        },
+        {
+          "name": "statefulset_container_port_protocol",
+          "type": "enum",
+          "title": "Port protocol",
+          "required": false,
+          "default": "TCP",
+          "config": {
+            "options": [
+              "TCP",
+              "UDP",
+              "SCTP"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "title": "Workloads · Statefulset · Environment",
+      "name": "workloads_statefulset_environment",
+      "items": [
+        {
+          "name": "statefulset_env_literal_enabled",
+          "type": "bool",
+          "title": "Literal Env Var",
+          "required": false,
+          "default": false,
+          "description": "Add one literal environment variable."
+        },
+        {
+          "name": "statefulset_env_literal_name",
+          "type": "str",
+          "title": "Literal Env Name",
+          "required": false,
+          "default": "APP_ENV",
+          "description": "Literal environment variable name.",
+          "config": {
+            "placeholder": "APP_ENV"
+          }
+        },
+        {
+          "name": "statefulset_env_literal_value",
+          "type": "str",
+          "title": "Literal Env Value",
+          "required": false,
+          "default": "production",
+          "description": "Literal environment variable value.",
+          "config": {
+            "placeholder": "production"
+          }
+        },
+        {
+          "name": "statefulset_env_secret_enabled",
+          "type": "bool",
+          "title": "Secret Env Var",
+          "required": false,
+          "default": false,
+          "description": "Add one secret-backed environment variable."
+        },
+        {
+          "name": "statefulset_env_secret_name",
+          "type": "str",
+          "title": "Secret Env Name",
+          "required": false,
+          "default": "APP_SECRET",
+          "config": {
+            "placeholder": "APP_SECRET"
+          }
+        },
+        {
+          "name": "statefulset_env_secret_secret_name",
+          "type": "str",
+          "title": "Secret resource name",
+          "required": false,
+          "default": "app-secret",
+          "config": {
+            "placeholder": "app-secret"
+          }
+        },
+        {
+          "name": "statefulset_env_secret_secret_key",
+          "type": "str",
+          "title": "Secret key",
+          "required": false,
+          "default": "password",
+          "config": {
+            "placeholder": "password"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Workloads · Statefulset · Storage",
+      "name": "workloads_statefulset_storage",
+      "items": [
+        {
+          "name": "persistence_enabled",
+          "type": "bool",
+          "title": "Persistent storage",
+          "required": false,
+          "default": true,
+          "description": "Create a volumeClaimTemplate and mount it into the container."
+        },
+        {
+          "name": "volume_claim_name",
+          "type": "str",
+          "title": "Volume claim template name",
+          "required": false,
+          "default": "data",
+          "description": "Name used for the generated volumeClaimTemplate.",
+          "config": {
+            "placeholder": "data"
+          }
+        },
+        {
+          "name": "statefulset_mount_path",
+          "type": "str",
+          "title": "Mount path",
+          "required": false,
+          "default": "/data",
+          "config": {
+            "placeholder": "/data"
+          }
+        },
+        {
+          "name": "storage_class",
+          "type": "str",
+          "title": "Storage Class",
+          "required": false,
+          "default": "",
+          "description": "Storage class name. Leave empty to use the cluster default.",
+          "config": {
+            "placeholder": "longhorn"
+          }
+        },
+        {
+          "name": "storage_size",
+          "type": "str",
+          "title": "Storage Size",
+          "required": false,
+          "default": "10Gi",
+          "description": "Requested storage size.",
+          "config": {
+            "placeholder": "10Gi"
+          }
+        },
+        {
+          "name": "access_mode",
+          "type": "enum",
+          "title": "Access mode",
+          "required": false,
+          "default": "ReadWriteOnce",
+          "description": "Access mode used for the claim.",
+          "config": {
+            "options": [
+              "ReadWriteOnce",
+              "ReadOnlyMany",
+              "ReadWriteMany",
+              "ReadWriteOncePod"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "title": "Workloads · Statefulset · Resources",
+      "name": "workloads_statefulset_resources",
+      "items": [
+        {
+          "name": "statefulset_resources_enabled",
+          "type": "bool",
+          "title": "Resources",
+          "required": false,
+          "default": false
+        },
+        {
+          "name": "statefulset_resources_cpu_limit",
+          "type": "str",
+          "title": "CPU limit",
+          "required": false,
+          "default": "1000m",
+          "config": {
+            "placeholder": "1000m"
+          }
+        },
+        {
+          "name": "statefulset_resources_cpu_request",
+          "type": "str",
+          "title": "CPU request",
+          "required": false,
+          "default": "250m",
+          "config": {
+            "placeholder": "250m"
+          }
+        },
+        {
+          "name": "statefulset_resources_memory_limit",
+          "type": "str",
+          "title": "Memory limit",
+          "required": false,
+          "default": "1Gi",
+          "config": {
+            "placeholder": "1Gi"
+          }
+        },
+        {
+          "name": "statefulset_resources_memory_request",
+          "type": "str",
+          "title": "Memory request",
+          "required": false,
+          "default": "256Mi",
+          "config": {
+            "placeholder": "256Mi"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Networking · Service · General",
+      "name": "networking_service_general",
+      "items": [
+        {
+          "name": "networking_resource_name",
+          "type": "str",
+          "title": "Resource Name",
+          "required": false,
+          "default": "app-service",
+          "config": {
+            "placeholder": "app-service"
+          }
+        },
+        {
+          "name": "service_type",
+          "type": "enum",
+          "title": "Service type",
+          "required": false,
+          "default": "ClusterIP",
+          "config": {
+            "options": [
+              "ClusterIP",
+              "NodePort",
+              "LoadBalancer",
+              "ExternalName"
+            ]
+          }
+        },
+        {
+          "name": "service_port",
+          "type": "int",
+          "title": "Service port",
+          "required": false,
+          "default": 80,
+          "config": {
+            "placeholder": "80"
+          }
+        },
+        {
+          "name": "target_port",
+          "type": "int",
+          "title": "Target Port",
+          "required": false,
+          "default": 8080,
+          "config": {
+            "placeholder": "8080"
+          }
+        },
+        {
+          "name": "protocol",
+          "type": "enum",
+          "title": "Protocol",
+          "required": false,
+          "default": "TCP",
+          "config": {
+            "options": [
+              "TCP",
+              "UDP",
+              "SCTP"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "title": "Networking · Service · Traefik Integration",
+      "name": "networking_service_traefik",
+      "items": [
+        {
+          "name": "app_selector",
+          "type": "str",
+          "title": "App Selector",
+          "required": true,
+          "description": "App label selector (e.g., app.kubernetes.io/name value)"
+        }
+      ]
+    },
+    {
+      "title": "Networking · Ingress · General",
+      "name": "networking_ingress_general",
+      "items": [
+        {
+          "name": "ingress_resource_name",
+          "type": "str",
+          "title": "Resource Name",
+          "required": false,
+          "default": "app-ingress",
+          "config": {
+            "placeholder": "app-ingress"
+          }
+        },
+        {
+          "name": "ingress_class",
+          "type": "str",
+          "title": "Ingress class name",
+          "required": false,
+          "default": "nginx",
+          "config": {
+            "placeholder": "nginx"
+          }
+        },
+        {
+          "name": "ingress_host",
+          "type": "str",
+          "title": "Ingress Host",
+          "required": true
+        },
+        {
+          "name": "networking_service_name",
+          "type": "str",
+          "title": "Backend service name",
+          "required": true
+        },
+        {
+          "name": "ingress_service_port",
+          "type": "int",
+          "title": "Backend service port",
+          "required": false,
+          "default": 80,
+          "config": {
+            "placeholder": "80"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Networking · Ingressclass · General",
+      "name": "networking_ingressclass_general",
+      "items": [
+        {
+          "name": "ingressclass_resource_name",
+          "type": "str",
+          "title": "Resource Name",
+          "required": false,
+          "default": "nginx",
+          "config": {
+            "placeholder": "nginx"
+          }
+        },
+        {
+          "name": "controller",
+          "type": "str",
+          "title": "Controller",
+          "required": false,
+          "default": "k8s.io/ingress-nginx",
+          "description": "Ingress controller identifier (e.g., k8s.io/ingress-nginx)",
+          "config": {
+            "placeholder": "k8s.io/ingress-nginx"
+          }
+        },
+        {
+          "name": "is_default",
+          "type": "bool",
+          "title": "Default Class",
+          "required": false,
+          "default": false
+        }
+      ]
+    },
+    {
+      "title": "Networking · Networkpolicy · General",
+      "name": "networking_networkpolicy_general",
+      "items": [
+        {
+          "name": "networkpolicy_resource_name",
+          "type": "str",
+          "title": "NetworkPolicy name",
+          "required": false,
+          "default": "app-networkpolicy",
+          "config": {
+            "placeholder": "app-networkpolicy"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Networking · Networkpolicy · Target Pods",
+      "name": "networking_networkpolicy_target",
+      "items": [
+        {
+          "name": "apply_to_all_pods",
+          "type": "bool",
+          "title": "Apply to all Pods",
+          "required": false,
+          "default": false,
+          "description": "Target all Pods in the namespace instead of a specific label selector."
+        },
+        {
+          "name": "pod_selector_label_key",
+          "type": "str",
+          "title": "Pod selector label key",
+          "required": false,
+          "default": "app",
+          "description": "Label key used to select target Pods.",
+          "config": {
+            "placeholder": "app"
+          }
+        },
+        {
+          "name": "pod_selector_label_value",
+          "type": "str",
+          "title": "Pod selector label value",
+          "required": false,
+          "default": "app",
+          "description": "Label value used to select target Pods.",
+          "config": {
+            "placeholder": "app"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Networking · Networkpolicy · Ingress",
+      "name": "networking_networkpolicy_ingress",
+      "items": [
+        {
+          "name": "ingress_enabled",
+          "type": "bool",
+          "title": "Ingress policy",
+          "required": false,
+          "default": true
+        },
+        {
+          "name": "ingress_allow_same_namespace",
+          "type": "bool",
+          "title": "Allow same-namespace ingress",
+          "required": false,
+          "default": true,
+          "description": "Allow ingress from any Pod in the same namespace."
+        },
+        {
+          "name": "ingress_namespace_selector_enabled",
+          "type": "bool",
+          "title": "Namespace selector",
+          "required": false,
+          "default": false,
+          "description": "Allow ingress from namespaces matching one label selector."
+        },
+        {
+          "name": "ingress_namespace_selector_label_key",
+          "type": "str",
+          "title": "Namespace selector label key",
+          "required": false,
+          "default": "kubernetes.io/metadata.name",
+          "description": "Namespace label key used for the ingress namespace selector.",
+          "config": {
+            "placeholder": "kubernetes.io/metadata.name"
+          }
+        },
+        {
+          "name": "ingress_namespace_selector_label_value",
+          "type": "str",
+          "title": "Namespace selector label value",
+          "required": false,
+          "default": "ingress",
+          "description": "Namespace label value used for the ingress namespace selector.",
+          "config": {
+            "placeholder": "ingress"
+          }
+        },
+        {
+          "name": "ingress_ipblock_enabled",
+          "type": "bool",
+          "title": "IPBlock source",
+          "required": false,
+          "default": false,
+          "description": "Allow ingress from one CIDR block."
+        },
+        {
+          "name": "ingress_ipblock_cidr",
+          "type": "str",
+          "title": "Ingress CIDR",
+          "required": false,
+          "default": "10.0.0.0/8",
+          "description": "CIDR block allowed for ingress traffic.",
+          "config": {
+            "placeholder": "10.0.0.0/8"
+          }
+        },
+        {
+          "name": "ingress_port_enabled",
+          "type": "bool",
+          "title": "Port restriction",
+          "required": false,
+          "default": false,
+          "description": "Restrict ingress to one port."
+        },
+        {
+          "name": "ingress_port",
+          "type": "int",
+          "title": "Ingress port",
+          "required": false,
+          "default": 80,
+          "description": "Port allowed for ingress traffic.",
+          "config": {
+            "placeholder": "80"
+          }
+        },
+        {
+          "name": "ingress_port_protocol",
+          "type": "enum",
+          "title": "Ingress port protocol",
+          "required": false,
+          "default": "TCP",
+          "config": {
+            "options": [
+              "TCP",
+              "UDP",
+              "SCTP"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "title": "Networking · Networkpolicy · Egress",
+      "name": "networking_networkpolicy_egress",
+      "items": [
+        {
+          "name": "egress_enabled",
+          "type": "bool",
+          "title": "Egress policy",
+          "required": false,
+          "default": false
+        },
+        {
+          "name": "egress_allow_same_namespace",
+          "type": "bool",
+          "title": "Allow same-namespace egress",
+          "required": false,
+          "default": false,
+          "description": "Allow egress to any Pod in the same namespace."
+        },
+        {
+          "name": "egress_namespace_selector_enabled",
+          "type": "bool",
+          "title": "Namespace selector",
+          "required": false,
+          "default": false,
+          "description": "Allow egress to namespaces matching one label selector."
+        },
+        {
+          "name": "egress_namespace_selector_label_key",
+          "type": "str",
+          "title": "Namespace selector label key",
+          "required": false,
+          "default": "kubernetes.io/metadata.name",
+          "description": "Namespace label key used for the egress namespace selector.",
+          "config": {
+            "placeholder": "kubernetes.io/metadata.name"
+          }
+        },
+        {
+          "name": "egress_namespace_selector_label_value",
+          "type": "str",
+          "title": "Namespace selector label value",
+          "required": false,
+          "default": "database",
+          "description": "Namespace label value used for the egress namespace selector.",
+          "config": {
+            "placeholder": "database"
+          }
+        },
+        {
+          "name": "egress_ipblock_enabled",
+          "type": "bool",
+          "title": "IPBlock destination",
+          "required": false,
+          "default": false,
+          "description": "Allow egress to one CIDR block."
+        },
+        {
+          "name": "egress_ipblock_cidr",
+          "type": "str",
+          "title": "Egress CIDR",
+          "required": false,
+          "default": "0.0.0.0/0",
+          "description": "CIDR block allowed for egress traffic.",
+          "config": {
+            "placeholder": "0.0.0.0/0"
+          }
+        },
+        {
+          "name": "egress_port_enabled",
+          "type": "bool",
+          "title": "Port restriction",
+          "required": false,
+          "default": false,
+          "description": "Restrict egress to one port."
+        },
+        {
+          "name": "egress_port",
+          "type": "int",
+          "title": "Egress port",
+          "required": false,
+          "default": 443,
+          "description": "Port allowed for egress traffic.",
+          "config": {
+            "placeholder": "443"
+          }
+        },
+        {
+          "name": "egress_port_protocol",
+          "type": "enum",
+          "title": "Egress port protocol",
+          "required": false,
+          "default": "TCP",
+          "config": {
+            "options": [
+              "TCP",
+              "UDP",
+              "SCTP"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "title": "Storage · Storageclass · General",
+      "name": "storage_storageclass_general",
+      "items": [
+        {
+          "name": "storage_resource_name",
+          "type": "str",
+          "title": "Resource Name",
+          "required": false,
+          "default": "standard",
+          "config": {
+            "placeholder": "standard"
+          }
+        },
+        {
+          "name": "provisioner",
+          "type": "str",
+          "title": "Provisioner",
+          "required": false,
+          "default": "kubernetes.io/no-provisioner",
+          "description": "Storage provisioner (e.g., kubernetes.io/no-provisioner, longhorn)",
+          "config": {
+            "placeholder": "kubernetes.io/no-provisioner"
+          }
+        },
+        {
+          "name": "volume_binding_mode",
+          "type": "enum",
+          "title": "Volume binding mode",
+          "required": false,
+          "default": "WaitForFirstConsumer",
+          "config": {
+            "options": [
+              "Immediate",
+              "WaitForFirstConsumer"
+            ]
+          }
+        },
+        {
+          "name": "reclaim_policy",
+          "type": "enum",
+          "title": "Reclaim Policy",
+          "required": false,
+          "default": "Delete",
+          "config": {
+            "options": [
+              "Retain",
+              "Delete"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "title": "Storage · Persistentvolume · General",
+      "name": "storage_persistentvolume_general",
+      "items": [
+        {
+          "name": "persistentvolume_resource_name",
+          "type": "str",
+          "title": "Resource Name",
+          "required": false,
+          "default": "pv-nfs",
+          "config": {
+            "placeholder": "pv-nfs"
+          }
+        },
+        {
+          "name": "persistentvolume_storage_class",
+          "type": "str",
+          "title": "Storage class name",
+          "required": false,
+          "default": ""
+        },
+        {
+          "name": "persistentvolume_storage_size",
+          "type": "str",
+          "title": "Storage Size",
+          "required": false,
+          "default": "10Gi",
+          "description": "Storage capacity (e.g., 10Gi, 1Ti)",
+          "config": {
+            "placeholder": "10Gi"
+          }
+        },
+        {
+          "name": "persistentvolume_access_mode",
+          "type": "enum",
+          "title": "Access mode",
+          "required": false,
+          "default": "ReadWriteMany",
+          "config": {
+            "options": [
+              "ReadWriteOnce",
+              "ReadOnlyMany",
+              "ReadWriteMany",
+              "ReadWriteOncePod"
+            ]
+          }
+        },
+        {
+          "name": "persistentvolume_reclaim_policy",
+          "type": "enum",
+          "title": "Reclaim policy",
+          "required": false,
+          "default": "Retain",
+          "config": {
+            "options": [
+              "Retain",
+              "Recycle",
+              "Delete"
+            ]
+          }
+        },
+        {
+          "name": "storage_host_path",
+          "type": "str",
+          "title": "Host Path",
+          "required": false,
+          "default": "/data",
+          "description": "Host path for local storage (e.g., /path/to/data)",
+          "config": {
+            "placeholder": "/data"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Storage · Persistentvolumeclaim · General",
+      "name": "storage_persistentvolumeclaim_general",
+      "items": [
+        {
+          "name": "persistentvolumeclaim_resource_name",
+          "type": "str",
+          "title": "Resource Name",
+          "required": false,
+          "default": "app-pvc",
+          "config": {
+            "placeholder": "app-pvc"
+          }
+        },
+        {
+          "name": "persistentvolumeclaim_storage_class",
+          "type": "str",
+          "title": "Storage Class",
+          "required": false,
+          "default": "",
+          "description": "Storage class name (leave empty for default)"
+        },
+        {
+          "name": "persistentvolumeclaim_storage_size",
+          "type": "str",
+          "title": "Storage Size",
+          "required": false,
+          "default": "10Gi",
+          "description": "Storage size (e.g., 10Gi, 1Ti)",
+          "config": {
+            "placeholder": "10Gi"
+          }
+        },
+        {
+          "name": "persistentvolumeclaim_access_mode",
+          "type": "enum",
+          "title": "Access mode",
+          "required": false,
+          "default": "ReadWriteOnce",
+          "config": {
+            "options": [
+              "ReadWriteOnce",
+              "ReadOnlyMany",
+              "ReadWriteMany",
+              "ReadWriteOncePod"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "title": "Access · Namespace · General",
+      "name": "access_namespace_general",
+      "items": [
+        {
+          "name": "namespace_name",
+          "type": "str",
+          "title": "Namespace name",
+          "required": false,
+          "default": "app",
+          "config": {
+            "placeholder": "app"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Access · Namespace · Labels",
+      "name": "access_namespace_labels",
+      "items": [
+        {
+          "name": "labels_enabled",
+          "type": "bool",
+          "title": "Label",
+          "required": false,
+          "default": false,
+          "description": "Add a label entry to the namespace"
+        },
+        {
+          "name": "label_key",
+          "type": "str",
+          "title": "Label key",
+          "required": false,
+          "default": "app.kubernetes.io/name",
+          "config": {
+            "placeholder": "app.kubernetes.io/name"
+          }
+        },
+        {
+          "name": "label_value",
+          "type": "str",
+          "title": "Label value",
+          "required": false,
+          "default": "app",
+          "config": {
+            "placeholder": "app"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Access · Namespace · Annotations",
+      "name": "access_namespace_annotations",
+      "items": [
+        {
+          "name": "annotations_enabled",
+          "type": "bool",
+          "title": "Annotation",
+          "required": false,
+          "default": false,
+          "description": "Add an annotation entry to the namespace"
+        },
+        {
+          "name": "annotation_key",
+          "type": "str",
+          "title": "Annotation key",
+          "required": false,
+          "default": "app.kubernetes.io/part-of",
+          "config": {
+            "placeholder": "app.kubernetes.io/part-of"
+          }
+        },
+        {
+          "name": "annotation_value",
+          "type": "str",
+          "title": "Annotation value",
+          "required": false,
+          "default": "platform",
+          "config": {
+            "placeholder": "platform"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Access · Clusterrolebinding · General",
+      "name": "access_clusterrolebinding_general",
+      "items": [
+        {
+          "name": "clusterrolebinding_resource_name",
+          "type": "str",
+          "title": "ClusterRoleBinding name",
+          "required": false,
+          "default": "app-crb",
+          "config": {
+            "placeholder": "app-crb"
+          }
+        },
+        {
+          "name": "role_kind",
+          "type": "enum",
+          "title": "Role Kind",
+          "required": false,
+          "default": "ClusterRole",
+          "config": {
+            "options": [
+              "ClusterRole",
+              "Role"
+            ]
+          }
+        },
+        {
+          "name": "role_name",
+          "type": "str",
+          "title": "Referenced role name",
+          "required": false,
+          "default": "cluster-admin",
+          "config": {
+            "placeholder": "cluster-admin"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Access · Clusterrolebinding · Subject",
+      "name": "access_clusterrolebinding_subject",
+      "items": [
+        {
+          "name": "subject_kind",
+          "type": "enum",
+          "title": "Subject kind",
+          "required": false,
+          "default": "ServiceAccount",
+          "config": {
+            "options": [
+              "ServiceAccount",
+              "User",
+              "Group"
+            ]
+          }
+        },
+        {
+          "name": "subject_name",
+          "type": "str",
+          "title": "Subject name",
+          "required": false,
+          "default": "app-serviceaccount",
+          "config": {
+            "placeholder": "app-serviceaccount"
+          }
+        },
+        {
+          "name": "subject_namespace",
+          "type": "str",
+          "title": "Subject Namespace",
+          "required": false,
+          "default": "default",
+          "description": "Subject namespace for ServiceAccount subjects",
+          "config": {
+            "placeholder": "default"
+          }
+        }
+      ]
+    },
+    {
+      "name": "access_external_secret_general",
+      "title": "Access · External Secret · External Secret",
+      "items": [
+        {
+          "name": "external_secret_resource_name",
+          "type": "str",
+          "title": "Resource Name",
+          "required": false,
+          "default": "api-token-secret",
+          "config": {
+            "placeholder": "api-token-secret"
+          }
+        },
+        {
+          "name": "secret_store_name",
+          "type": "str",
+          "title": "Secret Store Name",
+          "required": true,
+          "default": "secret-store"
+        },
+        {
+          "name": "remote_secret_key",
+          "type": "str",
+          "title": "Remote Secret Key",
+          "required": true,
+          "default": "app/api-token"
+        }
+      ]
+    },
+    {
+      "title": "Access · Serviceaccount · General",
+      "name": "access_serviceaccount_general",
+      "items": [
+        {
+          "name": "serviceaccount_resource_name",
+          "type": "str",
+          "title": "Resource Name",
+          "required": false,
+          "default": "app-serviceaccount",
+          "config": {
+            "placeholder": "app-serviceaccount"
+          }
+        }
+      ]
+    }
+  ]
+}

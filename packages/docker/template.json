@@ -1,0 +1,668 @@
+{
+  "schema": "boilerplates/template/v1",
+  "slug": "docker-install-ubuntu-ansible",
+  "metadata": {
+    "name": "Docker Engine",
+    "description": "Install and configure Docker Engine, manage TLS and networks, and run cleanup or volume backups.",
+    "tags": [
+      "docker",
+      "cleanup",
+      "prune",
+      "maintenance",
+      "daemon",
+      "config",
+      "network",
+      "macvlan",
+      "ipvlan",
+      "backup",
+      "volume",
+      "container",
+      "bash"
+    ],
+    "icon": {
+      "provider": "simple-icons",
+      "id": "docker",
+      "color": "blue"
+    },
+    "draft": true
+  },
+  "variables": [
+    {
+      "title": "Shared Docker TLS · Certificate Configuration",
+      "name": "shared_tls_certificates",
+      "items": [
+        {
+          "name": "certs_path",
+          "type": "str",
+          "title": "Certs Path",
+          "required": false,
+          "default": "/root/docker-certs",
+          "description": "Path where certificates will be stored",
+          "config": {
+            "placeholder": "/root/docker-certs"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Ansible Install Ubuntu · User Access",
+      "name": "install_ubuntu_postinstall",
+      "items": [
+        {
+          "name": "add_user_to_docker",
+          "type": "bool",
+          "title": "Docker Group",
+          "required": false,
+          "default": false,
+          "description": "Add a user to the docker group"
+        },
+        {
+          "name": "user",
+          "type": "str",
+          "title": "User",
+          "required": false,
+          "default": "",
+          "description": "Username to add to docker group",
+          "needs": [
+            "add_user_to_docker=true"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Ansible Certs · Certificate Configuration",
+      "name": "certs_certificates",
+      "items": [
+        {
+          "name": "cert_validity_days",
+          "type": "int",
+          "title": "Validity Days",
+          "required": false,
+          "default": 3630,
+          "description": "Certificate validity period in days",
+          "config": {
+            "slider": true,
+            "min": 30,
+            "max": 3650,
+            "step": 30,
+            "placeholder": "3650",
+            "unit": "days"
+          }
+        },
+        {
+          "name": "cn_domain",
+          "type": "str",
+          "title": "CA Common Name",
+          "required": false,
+          "description": "Common Name (CN) for the CA certificate",
+          "config": {
+            "placeholder": "home.arpa.tld"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Ansible Cleanup · Prune Options",
+      "name": "cleanup_prune",
+      "items": [
+        {
+          "name": "prune_include_unused_tagged_images",
+          "type": "bool",
+          "title": "Tagged Images",
+          "required": false,
+          "default": false
+        },
+        {
+          "name": "prune_stopped_containers",
+          "type": "bool",
+          "title": "Prune Stopped Containers",
+          "required": false,
+          "default": false
+        },
+        {
+          "name": "prune_unused_volumes",
+          "type": "bool",
+          "title": "Prune Unused Volumes",
+          "required": false,
+          "default": false
+        },
+        {
+          "name": "prune_unused_networks",
+          "type": "bool",
+          "title": "Prune Unused Networks",
+          "required": false,
+          "default": false
+        },
+        {
+          "name": "prune_builder_cache",
+          "type": "bool",
+          "title": "Prune Builder Cache",
+          "required": false,
+          "default": false
+        },
+        {
+          "name": "prune_keep_storage_mb",
+          "type": "int",
+          "title": "Keep Storage",
+          "required": false,
+          "default": 1024,
+          "description": "Minimum amount of cache/storage to keep when pruning (where supported)",
+          "config": {
+            "slider": true,
+            "min": 256,
+            "max": 102400,
+            "step": 256,
+            "placeholder": "1024",
+            "unit": "MB"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Ansible Daemon Config · Daemon File",
+      "name": "daemon_config_daemon-file",
+      "items": [
+        {
+          "name": "daemon_config_path",
+          "type": "str",
+          "title": "Config Path",
+          "required": true,
+          "default": "/etc/docker/daemon.json",
+          "config": {
+            "placeholder": "/etc/docker/daemon.json"
+          }
+        },
+        {
+          "name": "daemon_backup",
+          "type": "bool",
+          "title": "Backup Existing File",
+          "required": false,
+          "default": true
+        },
+        {
+          "name": "docker_restart_on_change",
+          "type": "bool",
+          "title": "Restart Docker",
+          "required": false,
+          "default": true
+        }
+      ]
+    },
+    {
+      "title": "Ansible Daemon Config · Logging",
+      "name": "daemon_config_logging",
+      "items": [
+        {
+          "name": "log_driver",
+          "type": "enum",
+          "title": "Log Driver",
+          "required": true,
+          "default": "json-file",
+          "config": {
+            "options": [
+              "json-file",
+              "local",
+              "journald"
+            ]
+          }
+        },
+        {
+          "name": "log_max_size",
+          "type": "str",
+          "title": "Max Log Size",
+          "required": false,
+          "default": "10m",
+          "needs": [
+            "log_driver=json-file,local"
+          ],
+          "config": {
+            "placeholder": "10m"
+          }
+        },
+        {
+          "name": "log_max_file",
+          "type": "int",
+          "title": "Max Log Files",
+          "required": false,
+          "default": 3,
+          "needs": [
+            "log_driver=json-file,local"
+          ],
+          "config": {
+            "placeholder": "3"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Ansible Daemon Config · Daemon Behavior",
+      "name": "daemon_config_daemon-behavior",
+      "items": [
+        {
+          "name": "live_restore",
+          "type": "bool",
+          "title": "Live Restore",
+          "required": false,
+          "default": true
+        },
+        {
+          "name": "userland_proxy",
+          "type": "bool",
+          "title": "Userland Proxy",
+          "required": false,
+          "default": false
+        },
+        {
+          "name": "experimental_enabled",
+          "type": "bool",
+          "title": "Experimental Features",
+          "required": false,
+          "default": false
+        },
+        {
+          "name": "data_root",
+          "type": "str",
+          "title": "Data Root",
+          "required": false,
+          "default": "",
+          "config": {
+            "placeholder": "/var/lib/docker"
+          }
+        },
+        {
+          "name": "cgroup_driver",
+          "type": "enum",
+          "title": "Cgroup Driver",
+          "required": false,
+          "default": "default",
+          "config": {
+            "options": [
+              "default",
+              "systemd",
+              "cgroupfs"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "title": "Ansible Daemon Config · Networking",
+      "name": "daemon_config_networking",
+      "items": [
+        {
+          "name": "iptables_enabled",
+          "type": "bool",
+          "title": "Manage iptables",
+          "required": false,
+          "default": true
+        },
+        {
+          "name": "ip_forward_enabled",
+          "type": "bool",
+          "title": "IP Forwarding",
+          "required": false,
+          "default": true
+        },
+        {
+          "name": "default_address_pools_enabled",
+          "type": "bool",
+          "title": "Default Address Pool",
+          "required": false,
+          "default": false
+        },
+        {
+          "name": "default_address_pool_base",
+          "type": "str",
+          "title": "Pool Base",
+          "required": false,
+          "default": "172.30.0.0/16",
+          "needs": [
+            "default_address_pools_enabled=true"
+          ],
+          "config": {
+            "placeholder": "172.30.0.0/16"
+          }
+        },
+        {
+          "name": "default_address_pool_size",
+          "type": "int",
+          "title": "Pool Size",
+          "required": false,
+          "default": 24,
+          "needs": [
+            "default_address_pools_enabled=true"
+          ],
+          "config": {
+            "placeholder": "24"
+          }
+        },
+        {
+          "name": "ipv6_enabled",
+          "type": "bool",
+          "title": "Enable IPv6",
+          "required": false,
+          "default": false
+        },
+        {
+          "name": "fixed_cidr_v6",
+          "type": "str",
+          "title": "Fixed IPv6 CIDR",
+          "required": false,
+          "default": "",
+          "needs": [
+            "ipv6_enabled=true"
+          ],
+          "config": {
+            "placeholder": "fd00:dead:beef::/48"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Ansible Daemon Config · Registries and DNS",
+      "name": "daemon_config_registries-dns",
+      "items": [
+        {
+          "name": "registry_mirrors",
+          "type": "str",
+          "title": "Registry Mirrors",
+          "required": false,
+          "default": "",
+          "description": "Comma-separated list of Docker registry mirror URLs.",
+          "config": {
+            "placeholder": "https://registry-cache.example.com"
+          }
+        },
+        {
+          "name": "insecure_registries",
+          "type": "str",
+          "title": "Insecure Registries",
+          "required": false,
+          "default": "",
+          "description": "Comma-separated list of registries that should allow HTTP or self-signed TLS.",
+          "config": {
+            "placeholder": "registry.lan:5000"
+          }
+        },
+        {
+          "name": "dns_servers",
+          "type": "str",
+          "title": "DNS Servers",
+          "required": false,
+          "default": "",
+          "config": {
+            "placeholder": "1.1.1.1,8.8.8.8"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Ansible Network · Network",
+      "name": "network_network",
+      "items": [
+        {
+          "name": "network_name",
+          "type": "str",
+          "title": "Network Name",
+          "required": true,
+          "default": "proxy",
+          "config": {
+            "placeholder": "proxy"
+          }
+        },
+        {
+          "name": "network_state",
+          "type": "enum",
+          "title": "State",
+          "required": true,
+          "default": "present",
+          "config": {
+            "options": [
+              "present",
+              "absent"
+            ]
+          }
+        },
+        {
+          "name": "network_driver",
+          "type": "enum",
+          "title": "Driver",
+          "required": true,
+          "default": "bridge",
+          "config": {
+            "options": [
+              "bridge",
+              "macvlan",
+              "ipvlan",
+              "overlay"
+            ]
+          }
+        },
+        {
+          "name": "network_internal",
+          "type": "bool",
+          "title": "Internal Network",
+          "required": false,
+          "default": false
+        },
+        {
+          "name": "network_enable_ipv6",
+          "type": "bool",
+          "title": "Enable IPv6",
+          "required": false,
+          "default": false
+        },
+        {
+          "name": "network_attachable",
+          "type": "bool",
+          "title": "Attachable",
+          "required": false,
+          "default": false,
+          "description": "Allow standalone containers to attach to an overlay network.",
+          "needs": [
+            "network_driver=overlay"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Ansible Network · Parent Interface",
+      "name": "network_parent-interface",
+      "items": [
+        {
+          "name": "network_parent_interface",
+          "type": "str",
+          "title": "Parent Interface",
+          "required": false,
+          "default": "",
+          "description": "Host interface or VLAN sub-interface used as parent for macvlan/ipvlan networks.",
+          "needs": [
+            "network_driver=macvlan,ipvlan"
+          ],
+          "config": {
+            "placeholder": "eth0"
+          }
+        },
+        {
+          "name": "network_macvlan_mode",
+          "type": "enum",
+          "title": "Macvlan Mode",
+          "required": false,
+          "default": "bridge",
+          "needs": [
+            "network_driver=macvlan"
+          ],
+          "config": {
+            "options": [
+              "bridge",
+              "private",
+              "vepa",
+              "passthru"
+            ]
+          }
+        },
+        {
+          "name": "network_ipvlan_mode",
+          "type": "enum",
+          "title": "IPvlan Mode",
+          "required": false,
+          "default": "l2",
+          "needs": [
+            "network_driver=ipvlan"
+          ],
+          "config": {
+            "options": [
+              "l2",
+              "l3",
+              "l3s"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "title": "Ansible Network · IPAM",
+      "name": "network_ipam",
+      "items": [
+        {
+          "name": "network_subnet",
+          "type": "str",
+          "title": "Subnet",
+          "required": false,
+          "default": "",
+          "config": {
+            "placeholder": "192.168.10.0/24"
+          }
+        },
+        {
+          "name": "network_gateway",
+          "type": "str",
+          "title": "Gateway",
+          "required": false,
+          "default": "",
+          "config": {
+            "placeholder": "192.168.10.1"
+          }
+        },
+        {
+          "name": "network_ip_range",
+          "type": "str",
+          "title": "IP Range",
+          "required": false,
+          "default": "",
+          "config": {
+            "placeholder": "192.168.10.128/25"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Backup · Backup",
+      "name": "backup_backup",
+      "items": [
+        {
+          "name": "container_name",
+          "type": "str",
+          "title": "Container Name",
+          "required": true,
+          "default": "app",
+          "config": {
+            "placeholder": "app"
+          }
+        },
+        {
+          "name": "backup_dir",
+          "type": "str",
+          "title": "Backup Directory",
+          "required": true,
+          "default": "/backups/docker",
+          "description": "Host directory where timestamped backup files are written.",
+          "config": {
+            "placeholder": "/backups/docker"
+          }
+        },
+        {
+          "name": "backup_prefix",
+          "type": "str",
+          "title": "Backup Filename Prefix",
+          "required": true,
+          "default": "backup_volume",
+          "config": {
+            "placeholder": "backup_volume"
+          }
+        },
+        {
+          "name": "backup_container_path",
+          "type": "str",
+          "title": "Container Path",
+          "required": true,
+          "default": "/config",
+          "description": "Container path to archive from the target container's mounted volumes.",
+          "config": {
+            "placeholder": "/config"
+          }
+        },
+        {
+          "name": "helper_image",
+          "type": "str",
+          "title": "Helper Image",
+          "required": false,
+          "default": "busybox:1.36.1",
+          "description": "Temporary helper image used to read the target container's mounted volumes.",
+          "config": {
+            "placeholder": "busybox:1.36.1"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Backup · Automation",
+      "name": "backup_automation",
+      "items": [
+        {
+          "name": "stop_container_during_backup",
+          "type": "bool",
+          "title": "Stop Container",
+          "required": false,
+          "default": false,
+          "description": "Stop the target container before backup for a more consistent filesystem snapshot."
+        },
+        {
+          "name": "start_container_after_backup",
+          "type": "bool",
+          "title": "Restart After Backup",
+          "required": false,
+          "default": true,
+          "description": "Start the container again after backup if this script stopped it."
+        },
+        {
+          "name": "retention_days",
+          "type": "int",
+          "title": "Retention Days",
+          "required": false,
+          "default": 14,
+          "description": "Delete matching backup files older than this many days. Use 0 to disable cleanup.",
+          "config": {
+            "placeholder": "14"
+          }
+        },
+        {
+          "name": "create_latest_symlink",
+          "type": "bool",
+          "title": "Create Latest Symlink",
+          "required": false,
+          "default": true,
+          "description": "Update a latest symlink next to the timestamped backup file."
+        },
+        {
+          "name": "dry_run",
+          "type": "bool",
+          "title": "Dry Run",
+          "required": false,
+          "default": false,
+          "description": "Print planned actions without writing backup files, stopping containers, or deleting old backups."
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,656 @@
+{
+  "schema": "boilerplates/template/v1",
+  "slug": "arcane-compose",
+  "metadata": {
+    "name": "Arcane",
+    "description": "Arcane server and remote agent deployments for managing Docker environments.",
+    "tags": [
+      "docker",
+      "management",
+      "traefik",
+      "agent"
+    ],
+    "icon": {
+      "provider": "selfhst",
+      "id": "arcane",
+      "color": "violet"
+    },
+    "draft": false
+  },
+  "variables": [
+    {
+      "title": "Compose · General",
+      "name": "compose_general",
+      "items": [
+        {
+          "name": "service_name",
+          "type": "str",
+          "title": "Service Name",
+          "required": true,
+          "default": "arcane",
+          "config": {
+            "placeholder": "arcane"
+          }
+        },
+        {
+          "name": "container_name",
+          "type": "str",
+          "title": "Container Name",
+          "required": false,
+          "config": {
+            "placeholder": "arcane"
+          }
+        },
+        {
+          "name": "app_url",
+          "type": "str",
+          "title": "Application URL",
+          "required": true,
+          "default": "http://localhost:3552",
+          "config": {
+            "placeholder": "https://arcane.example.com"
+          }
+        },
+        {
+          "name": "container_timezone",
+          "type": "str",
+          "title": "Container Timezone",
+          "required": false,
+          "config": {
+            "placeholder": "Europe/Berlin"
+          }
+        },
+        {
+          "name": "restart_policy",
+          "type": "enum",
+          "title": "Restart Policy",
+          "required": true,
+          "default": "unless-stopped",
+          "config": {
+            "options": [
+              "unless-stopped",
+              "always",
+              "on-failure",
+              "no"
+            ]
+          }
+        },
+        {
+          "name": "puid",
+          "type": "int",
+          "title": "PUID",
+          "required": false,
+          "config": {
+            "placeholder": "1000"
+          }
+        },
+        {
+          "name": "pgid",
+          "type": "int",
+          "title": "PGID",
+          "required": false,
+          "config": {
+            "placeholder": "1000"
+          }
+        },
+        {
+          "name": "docker_socket_path",
+          "type": "str",
+          "title": "Docker Socket Path",
+          "required": true,
+          "default": "/var/run/docker.sock",
+          "config": {
+            "placeholder": "/var/run/docker.sock"
+          }
+        },
+        {
+          "name": "analytics_enabled",
+          "type": "bool",
+          "title": "Enable Analytics",
+          "required": false
+        }
+      ]
+    },
+    {
+      "title": "Compose · Advanced",
+      "name": "compose_advanced",
+      "items": [
+        {
+          "name": "project_mount_path",
+          "type": "str",
+          "title": "Project Mount Path",
+          "required": false,
+          "description": "Optional host path mounted to /app/data/projects for Arcane project/Compose stack storage. Leave empty to skip this mount.",
+          "config": {
+            "placeholder": "/path/to/projects"
+          }
+        },
+        {
+          "name": "builds_mount_path",
+          "type": "str",
+          "title": "Builds Mount Path",
+          "required": false,
+          "description": "Optional host path mounted to /builds for Arcane build workspace files. Leave empty to skip this mount.",
+          "config": {
+            "placeholder": "/path/to/builds"
+          }
+        },
+        {
+          "name": "backups_mount_path",
+          "type": "str",
+          "title": "Backups Mount Path",
+          "required": false,
+          "description": "Optional host path mounted to /backups for Arcane volume backups. Leave empty to skip this mount.",
+          "config": {
+            "placeholder": "/path/to/backups"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Compose · Storage",
+      "name": "compose_storage",
+      "items": [
+        {
+          "name": "volume_mode",
+          "type": "enum",
+          "title": "Volume Mode",
+          "required": false,
+          "default": "local",
+          "config": {
+            "options": [
+              "local",
+              "mount",
+              "nfs"
+            ]
+          }
+        },
+        {
+          "name": "volume_mount_path",
+          "type": "str",
+          "title": "Data Mount Path",
+          "required": false,
+          "default": "",
+          "needs": [
+            "volume_mode=mount"
+          ],
+          "config": {
+            "placeholder": "/opt/arcane/data"
+          }
+        },
+        {
+          "name": "volume_nfs_server",
+          "type": "str",
+          "title": "NFS Server",
+          "required": false,
+          "default": "",
+          "needs": [
+            "volume_mode=nfs"
+          ],
+          "config": {
+            "placeholder": "nas.home.arpa"
+          }
+        },
+        {
+          "name": "volume_nfs_path",
+          "type": "str",
+          "title": "NFS Path",
+          "required": false,
+          "default": "",
+          "needs": [
+            "volume_mode=nfs"
+          ],
+          "config": {
+            "placeholder": "/export/app"
+          }
+        },
+        {
+          "name": "volume_nfs_options",
+          "type": "str",
+          "title": "NFS Options",
+          "required": false,
+          "default": "rw",
+          "needs": [
+            "volume_mode=nfs"
+          ],
+          "config": {
+            "placeholder": "rw"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Compose · Volume Names",
+      "name": "compose_volume_names",
+      "items": [
+        {
+          "name": "volume_data_name",
+          "type": "str",
+          "title": "Data Volume Name",
+          "required": false,
+          "default": "",
+          "config": {
+            "placeholder": "arcane-data"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Compose · Traefik",
+      "name": "compose_traefik",
+      "toggle": "traefik_enabled",
+      "items": [
+        {
+          "name": "traefik_enabled",
+          "type": "bool",
+          "title": "Traefik",
+          "required": false,
+          "default": false
+        },
+        {
+          "name": "traefik_host",
+          "type": "str",
+          "title": "Host",
+          "required": true,
+          "config": {
+            "placeholder": "arcane"
+          }
+        },
+        {
+          "name": "traefik_domain",
+          "type": "str",
+          "title": "Domain",
+          "required": true,
+          "config": {
+            "placeholder": "home.arpa"
+          }
+        },
+        {
+          "name": "traefik_entrypoint",
+          "type": "str",
+          "title": "Entrypoint",
+          "required": true,
+          "default": "web",
+          "config": {
+            "placeholder": "web"
+          }
+        },
+        {
+          "name": "traefik_network",
+          "type": "str",
+          "title": "Network",
+          "required": true,
+          "default": "traefik",
+          "config": {
+            "placeholder": "traefik"
+          }
+        },
+        {
+          "name": "traefik_tls_enabled",
+          "type": "bool",
+          "title": "TLS",
+          "required": false,
+          "default": false
+        },
+        {
+          "name": "traefik_tls_entrypoint",
+          "type": "str",
+          "title": "TLS Entrypoint",
+          "required": true,
+          "default": "websecure",
+          "needs": [
+            "traefik_tls_enabled=true"
+          ],
+          "config": {
+            "placeholder": "websecure"
+          }
+        },
+        {
+          "name": "traefik_tls_certresolver",
+          "type": "str",
+          "title": "Cert Resolver",
+          "required": true,
+          "default": "cloudflare",
+          "needs": [
+            "traefik_tls_enabled=true"
+          ],
+          "config": {
+            "placeholder": "cloudflare"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Compose · Ports",
+      "name": "compose_ports",
+      "items": [
+        {
+          "name": "ports_http",
+          "type": "int",
+          "title": "HTTP Port",
+          "required": false,
+          "default": 3552,
+          "needs": [
+            "traefik_enabled=false"
+          ],
+          "config": {
+            "placeholder": "3552"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Compose · OIDC Single Sign-On",
+      "name": "compose_oidc",
+      "toggle": "oidc_enabled",
+      "items": [
+        {
+          "name": "oidc_enabled",
+          "type": "bool",
+          "title": "OIDC",
+          "required": false,
+          "default": false
+        },
+        {
+          "name": "oidc_client_id",
+          "type": "str",
+          "title": "Client ID",
+          "required": true,
+          "needs": [
+            "oidc_enabled=true"
+          ]
+        },
+        {
+          "name": "oidc_issuer_url",
+          "type": "str",
+          "title": "Issuer URL",
+          "required": true,
+          "description": "Issuer URL of your OIDC provider. Arcane's docs recommend no trailing slash.",
+          "needs": [
+            "oidc_enabled=true"
+          ],
+          "config": {
+            "placeholder": "https://auth.example.com/application/o/arcane"
+          }
+        },
+        {
+          "name": "oidc_provider_name",
+          "type": "str",
+          "title": "Provider Name",
+          "required": false,
+          "needs": [
+            "oidc_enabled=true"
+          ],
+          "config": {
+            "placeholder": "My Identity Provider"
+          }
+        },
+        {
+          "name": "oidc_scopes",
+          "type": "str",
+          "title": "Scopes",
+          "required": false,
+          "description": "Optional OIDC scopes to request. Arcane defaults to openid email profile if unset; include your groups scope when using group mappings.",
+          "needs": [
+            "oidc_enabled=true"
+          ],
+          "config": {
+            "placeholder": "openid email profile groups"
+          }
+        },
+        {
+          "name": "oidc_groups_claim",
+          "type": "str",
+          "title": "Groups Claim",
+          "required": false,
+          "needs": [
+            "oidc_enabled=true"
+          ],
+          "config": {
+            "placeholder": "groups"
+          }
+        },
+        {
+          "name": "oidc_role_mappings",
+          "type": "str",
+          "title": "Role Mappings",
+          "required": false,
+          "description": "Optional JSON array for OIDC group-to-role mappings, for example [{\"claimValue\":\"docker-admins\",\"roleId\":\"role_admin\"}].",
+          "needs": [
+            "oidc_enabled=true"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Agent · General",
+      "name": "agent_general",
+      "items": [
+        {
+          "name": "agent_service_name",
+          "type": "str",
+          "title": "Service Name",
+          "required": true,
+          "default": "arcane-agent",
+          "config": {
+            "placeholder": "arcane-agent"
+          }
+        },
+        {
+          "name": "agent_container_name",
+          "type": "str",
+          "title": "Container Name",
+          "required": false,
+          "description": "Name to use for the container. Leave empty to omit/fall back to Arcane defaults.",
+          "config": {
+            "placeholder": "arcane-agent"
+          }
+        },
+        {
+          "name": "agent_container_timezone",
+          "type": "str",
+          "title": "Container Timezone",
+          "required": false,
+          "config": {
+            "placeholder": "Europe/Berlin"
+          }
+        },
+        {
+          "name": "agent_restart_policy",
+          "type": "enum",
+          "title": "Restart Policy",
+          "required": true,
+          "default": "unless-stopped",
+          "config": {
+            "options": [
+              "unless-stopped",
+              "always",
+              "on-failure",
+              "no"
+            ]
+          }
+        },
+        {
+          "name": "agent_docker_socket_path",
+          "type": "str",
+          "title": "Docker Socket Path",
+          "required": true,
+          "default": "/var/run/docker.sock",
+          "config": {
+            "placeholder": "/var/run/docker.sock"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Agent · Volume Names",
+      "name": "agent_volume_names",
+      "items": [
+        {
+          "name": "agent_volume_data_name",
+          "type": "str",
+          "title": "Data Volume Name",
+          "required": false,
+          "default": "",
+          "config": {
+            "placeholder": "arcane-agent-data"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Agent · Advanced",
+      "name": "agent_advanced",
+      "items": [
+        {
+          "name": "agent_project_mount_path",
+          "type": "str",
+          "title": "Project Mount Path",
+          "required": false,
+          "description": "Optional host path mounted to /app/data/projects for agent-visible project/Compose stack storage. Leave empty to skip this mount.",
+          "config": {
+            "placeholder": "/path/to/projects"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Agent · Agent Connection",
+      "name": "agent_connection",
+      "items": [
+        {
+          "name": "connection_mode",
+          "type": "enum",
+          "title": "Connection Mode",
+          "required": false,
+          "default": "direct",
+          "description": "Direct exposes TCP 3553 for the manager to connect inbound. Edge connects outbound from the agent to the manager.",
+          "config": {
+            "options": [
+              "direct",
+              "edge"
+            ]
+          }
+        },
+        {
+          "name": "edge_transport",
+          "type": "enum",
+          "title": "Transport Mode",
+          "required": false,
+          "default": "poll",
+          "description": "Arcane agent transport. Official generated snippets default to poll; auto keeps a live tunnel when possible.",
+          "config": {
+            "options": [
+              "poll",
+              "auto"
+            ]
+          }
+        },
+        {
+          "name": "manager_api_url",
+          "type": "str",
+          "title": "Manager API URL",
+          "required": true,
+          "default": "http://arcane:3552",
+          "description": "Arcane manager API URL reachable from the agent.",
+          "config": {
+            "placeholder": "https://arcane.example.com"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Agent · Storage",
+      "name": "agent_storage",
+      "items": [
+        {
+          "name": "agent_volume_mode",
+          "type": "enum",
+          "title": "Volume Mode",
+          "required": false,
+          "default": "local",
+          "config": {
+            "options": [
+              "local",
+              "mount",
+              "nfs"
+            ]
+          }
+        },
+        {
+          "name": "agent_volume_mount_path",
+          "type": "str",
+          "title": "Data Mount Path",
+          "required": false,
+          "default": "",
+          "description": "Host path for agent data when using mount mode.",
+          "needs": [
+            "agent_volume_mode=mount"
+          ],
+          "config": {
+            "placeholder": "/opt/arcane-agent/data"
+          }
+        },
+        {
+          "name": "agent_volume_nfs_server",
+          "type": "str",
+          "title": "NFS Server",
+          "required": false,
+          "default": "",
+          "needs": [
+            "agent_volume_mode=nfs"
+          ],
+          "config": {
+            "placeholder": "nas.home.arpa"
+          }
+        },
+        {
+          "name": "agent_volume_nfs_path",
+          "type": "str",
+          "title": "NFS Path",
+          "required": false,
+          "default": "",
+          "description": "NFS export path for Arcane agent data.",
+          "needs": [
+            "agent_volume_mode=nfs"
+          ],
+          "config": {
+            "placeholder": "/export/app"
+          }
+        },
+        {
+          "name": "agent_volume_nfs_options",
+          "type": "str",
+          "title": "NFS Options",
+          "required": false,
+          "default": "rw",
+          "needs": [
+            "agent_volume_mode=nfs"
+          ],
+          "config": {
+            "placeholder": "rw"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Agent · Ports",
+      "name": "agent_ports",
+      "items": [
+        {
+          "name": "ports_agent",
+          "type": "int",
+          "title": "Agent Port",
+          "required": false,
+          "default": 3553,
+          "needs": [
+            "connection_mode=direct"
+          ],
+          "config": {
+            "placeholder": "3553"
+          }
+        }
+      ]
+    }
+  ]
+}

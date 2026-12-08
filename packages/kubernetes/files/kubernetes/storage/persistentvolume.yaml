@@ -1,0 +1,16 @@
+---
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: << persistentvolume_resource_name >>
+spec:
+  capacity:
+    storage: << persistentvolume_storage_size >>
+<%- if persistentvolume_storage_class %>
+  storageClassName: << persistentvolume_storage_class >>
+<%- endif %>
+  accessModes:
+    - << persistentvolume_access_mode >>
+  persistentVolumeReclaimPolicy: << persistentvolume_reclaim_policy >>
+  hostPath:
+    path: << storage_host_path >>

@@ -5,5 +5,6 @@
 .Spotlight-V100
 .Trashes
 config.yaml
+!/packages/*/files/**/config.yaml
 
 /AGENTS.md

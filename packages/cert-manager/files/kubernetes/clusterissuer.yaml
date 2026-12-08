@@ -1,0 +1,45 @@
+---
+apiVersion: cert-manager.io/v1
+kind: ClusterIssuer
+metadata:
+  name: << clusterissuer_resource_name >>
+spec:
+  acme:
+    email: << clusterissuer_acme_email >>
+    server: << clusterissuer_acme_server >>
+    privateKeySecretRef:
+      name: << clusterissuer_account_secret_name >>
+    solvers:
+<%- if clusterissuer_solver_type == 'cloudflare-dns01' %>
+      - dns01:
+          cloudflare:
+            apiTokenSecretRef:
+              name: << clusterissuer_cloudflare_api_token_secret_name >>
+              key: << clusterissuer_cloudflare_api_token_secret_key >>
+        <%- if clusterissuer_dns_zones %>
+        selector:
+          dnsZones:
+          <%- for zone in clusterissuer_dns_zones.split(',') %>
+            - << zone.strip() >>
+          <%- endfor %>
+        <%- endif %>
+<%- elif clusterissuer_solver_type == 'netcup-dns01' %>
+      - dns01:
+          webhook:
+            groupName: << clusterissuer_netcup_group_name >>
+            solverName: netcup
+            config:
+              secretRef: << clusterissuer_netcup_secret_name >>
+              secretNamespace: cert-manager
+        <%- if clusterissuer_dns_zones %>
+        selector:
+          dnsZones:
+          <%- for zone in clusterissuer_dns_zones.split(',') %>
+            - << zone.strip() >>
+          <%- endfor %>
+        <%- endif %>
+<%- else %>
+      - http01:
+          ingress:
+            ingressClassName: << clusterissuer_http01_ingress_class >>
+<%- endif %>

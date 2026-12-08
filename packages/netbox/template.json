@@ -1,0 +1,877 @@
+{
+  "schema": "boilerplates/template/v1",
+  "slug": "netbox-compose",
+  "metadata": {
+    "name": "NetBox",
+    "description": "NetBox deployment and Terraform configuration for recording a virtual machine in NetBox.",
+    "tags": [
+      "traefik",
+      "database",
+      "email"
+    ],
+    "icon": {
+      "provider": "selfhst",
+      "id": "netbox",
+      "color": "blue"
+    },
+    "draft": false
+  },
+  "variables": [
+    {
+      "title": "Compose & Helm · Database",
+      "name": "shared_compose_helm_database",
+      "items": [
+        {
+          "name": "database_name",
+          "type": "str",
+          "title": "Database Name",
+          "required": false,
+          "default": "netbox",
+          "config": {
+            "placeholder": "netbox"
+          }
+        },
+        {
+          "name": "database_user",
+          "type": "str",
+          "title": "Database User",
+          "required": false,
+          "default": "netbox",
+          "config": {
+            "placeholder": "netbox"
+          }
+        },
+        {
+          "name": "database_external",
+          "type": "bool",
+          "title": "External Database",
+          "required": false,
+          "default": false
+        }
+      ]
+    },
+    {
+      "title": "Compose & Helm · NetBox Configuration",
+      "name": "shared_compose_helm_netbox",
+      "items": [
+        {
+          "name": "netbox_metrics_enabled",
+          "type": "bool",
+          "title": "Metrics",
+          "required": false,
+          "default": false
+        }
+      ]
+    },
+    {
+      "title": "Compose · Database",
+      "name": "compose_database",
+      "items": [
+        {
+          "name": "database_host",
+          "type": "str",
+          "title": "Database Host",
+          "required": true,
+          "needs": [
+            "database_external=true"
+          ],
+          "config": {
+            "placeholder": "postgres"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Compose · Email",
+      "toggle": "email_enabled",
+      "name": "compose_email",
+      "items": [
+        {
+          "name": "email_host",
+          "type": "str",
+          "title": "SMTP server hostname",
+          "required": true,
+          "config": {
+            "placeholder": "smtp.home.arpa"
+          }
+        },
+        {
+          "name": "email_port",
+          "type": "int",
+          "title": "SMTP server port",
+          "required": true,
+          "default": 25,
+          "config": {
+            "placeholder": "25"
+          }
+        },
+        {
+          "name": "email_username",
+          "type": "str",
+          "title": "SMTP username",
+          "required": true,
+          "config": {
+            "placeholder": "user@example.com"
+          }
+        },
+        {
+          "name": "email_from",
+          "type": "str",
+          "title": "From email address",
+          "required": true,
+          "config": {
+            "placeholder": "noreply@example.com"
+          }
+        },
+        {
+          "name": "email_enabled",
+          "type": "bool",
+          "title": "Email",
+          "required": false,
+          "default": false
+        },
+        {
+          "name": "email_encryption",
+          "type": "str",
+          "title": "Encryption",
+          "required": false,
+          "default": "tls",
+          "config": {
+            "placeholder": "tls"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Compose · General",
+      "name": "compose_general",
+      "items": [
+        {
+          "name": "service_name",
+          "type": "str",
+          "title": "Service Name",
+          "required": true,
+          "default": "netbox",
+          "config": {
+            "placeholder": "netbox"
+          }
+        },
+        {
+          "name": "container_timezone",
+          "type": "str",
+          "title": "Container Timezone",
+          "required": false,
+          "config": {
+            "placeholder": "Europe/Berlin"
+          }
+        },
+        {
+          "name": "restart_policy",
+          "type": "enum",
+          "title": "Restart Policy",
+          "required": true,
+          "default": "unless-stopped",
+          "config": {
+            "options": [
+              "unless-stopped",
+              "always",
+              "on-failure",
+              "no"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "title": "Compose · Ports",
+      "name": "compose_ports",
+      "items": [
+        {
+          "name": "ports_http",
+          "type": "int",
+          "title": "HTTP Port",
+          "required": false,
+          "default": 8000,
+          "config": {
+            "placeholder": "8000"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Compose · Volume Names",
+      "name": "compose_volume_names",
+      "items": [
+        {
+          "name": "volume_postgres_name",
+          "type": "str",
+          "title": "Postgres Volume Name",
+          "required": false,
+          "default": "",
+          "config": {
+            "placeholder": "netbox_postgres"
+          }
+        },
+        {
+          "name": "volume_redis_name",
+          "type": "str",
+          "title": "Redis Volume Name",
+          "required": false,
+          "default": "",
+          "config": {
+            "placeholder": "netbox_redis"
+          }
+        },
+        {
+          "name": "volume_redis_cache_name",
+          "type": "str",
+          "title": "Redis Cache Volume Name",
+          "required": false,
+          "default": "",
+          "config": {
+            "placeholder": "netbox_redis-cache"
+          }
+        },
+        {
+          "name": "volume_media_name",
+          "type": "str",
+          "title": "Media Volume Name",
+          "required": false,
+          "default": "",
+          "config": {
+            "placeholder": "netbox_media"
+          }
+        },
+        {
+          "name": "volume_reports_name",
+          "type": "str",
+          "title": "Reports Volume Name",
+          "required": false,
+          "default": "",
+          "config": {
+            "placeholder": "netbox_reports"
+          }
+        },
+        {
+          "name": "volume_scripts_name",
+          "type": "str",
+          "title": "Scripts Volume Name",
+          "required": false,
+          "default": "",
+          "config": {
+            "placeholder": "netbox_scripts"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Compose · Traefik",
+      "name": "compose_traefik",
+      "toggle": "traefik_enabled",
+      "items": [
+        {
+          "name": "traefik_enabled",
+          "type": "bool",
+          "title": "Traefik",
+          "required": false,
+          "default": false
+        },
+        {
+          "name": "traefik_host",
+          "type": "str",
+          "title": "Host",
+          "required": true,
+          "config": {
+            "placeholder": "netbox"
+          }
+        },
+        {
+          "name": "traefik_domain",
+          "type": "str",
+          "title": "Domain",
+          "required": true,
+          "config": {
+            "placeholder": "home.arpa"
+          }
+        },
+        {
+          "name": "traefik_entrypoint",
+          "type": "str",
+          "title": "Entrypoint",
+          "required": true,
+          "default": "web",
+          "config": {
+            "placeholder": "web"
+          }
+        },
+        {
+          "name": "traefik_network",
+          "type": "str",
+          "title": "Network",
+          "required": true,
+          "default": "traefik",
+          "config": {
+            "placeholder": "traefik"
+          }
+        },
+        {
+          "name": "traefik_tls_enabled",
+          "type": "bool",
+          "title": "TLS",
+          "required": false,
+          "default": false
+        },
+        {
+          "name": "traefik_tls_entrypoint",
+          "type": "str",
+          "title": "TLS Entrypoint",
+          "required": true,
+          "default": "websecure",
+          "config": {
+            "placeholder": "websecure"
+          },
+          "needs": [
+            "traefik_tls_enabled=true"
+          ]
+        },
+        {
+          "name": "traefik_tls_certresolver",
+          "type": "str",
+          "title": "Cert Resolver",
+          "required": true,
+          "default": "cloudflare",
+          "config": {
+            "placeholder": "cloudflare"
+          },
+          "needs": [
+            "traefik_tls_enabled=true"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Helm · Database Configuration",
+      "name": "helm_database",
+      "items": [
+        {
+          "name": "helm_database_host",
+          "type": "str",
+          "title": "Database host",
+          "required": false,
+          "default": "netbox-postgresql",
+          "needs": [
+            "database_external=true"
+          ],
+          "config": {
+            "placeholder": "netbox-postgresql"
+          }
+        },
+        {
+          "name": "database_port",
+          "type": "int",
+          "title": "Database port",
+          "required": false,
+          "default": 5432,
+          "needs": [
+            "database_external=true"
+          ],
+          "config": {
+            "placeholder": "5432"
+          }
+        },
+        {
+          "name": "netbox_existing_secret",
+          "type": "str",
+          "title": "Netbox Existing Secret",
+          "required": true,
+          "default": "netbox-runtime"
+        },
+        {
+          "name": "database_secret_name",
+          "type": "str",
+          "title": "Database Secret Name",
+          "required": true,
+          "default": "netbox-postgres"
+        },
+        {
+          "name": "redis_secret_name",
+          "type": "str",
+          "title": "Redis Secret Name",
+          "required": true,
+          "default": "netbox-redis"
+        }
+      ]
+    },
+    {
+      "title": "Helm · Networking Configuration",
+      "name": "helm_networking",
+      "items": [
+        {
+          "name": "network_mode",
+          "type": "str",
+          "title": "Network Mode",
+          "required": false,
+          "default": "ClusterIP",
+          "config": {
+            "placeholder": "ClusterIP"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Helm · Redis Configuration",
+      "name": "helm_redis",
+      "items": [
+        {
+          "name": "redis_external",
+          "type": "bool",
+          "title": "External Redis",
+          "required": false,
+          "default": false
+        },
+        {
+          "name": "redis_host",
+          "type": "str",
+          "title": "Redis Host",
+          "required": false,
+          "default": "netbox-redis-master",
+          "needs": [
+            "redis_external=true"
+          ],
+          "config": {
+            "placeholder": "netbox-redis-master"
+          }
+        },
+        {
+          "name": "redis_cache_host",
+          "type": "str",
+          "title": "Cache Host",
+          "required": false,
+          "default": "netbox-redis-master",
+          "needs": [
+            "redis_external=true"
+          ],
+          "config": {
+            "placeholder": "netbox-redis-master"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Helm · Email Configuration",
+      "name": "helm_email",
+      "items": [
+        {
+          "name": "helm_email_enabled",
+          "type": "bool",
+          "title": "Email",
+          "required": false,
+          "default": false
+        },
+        {
+          "name": "helm_email_host",
+          "type": "str",
+          "title": "SMTP server hostname",
+          "required": false,
+          "config": {
+            "placeholder": "smtp.home.arpa"
+          }
+        },
+        {
+          "name": "helm_email_port",
+          "type": "int",
+          "title": "SMTP server port",
+          "required": false,
+          "default": 587,
+          "config": {
+            "placeholder": "587"
+          }
+        },
+        {
+          "name": "helm_email_username",
+          "type": "str",
+          "title": "SMTP username",
+          "required": false,
+          "default": "",
+          "config": {
+            "placeholder": "user@example.com"
+          }
+        },
+        {
+          "name": "helm_email_from",
+          "type": "str",
+          "title": "From email address",
+          "required": false,
+          "config": {
+            "placeholder": "netbox@home.arpa"
+          }
+        },
+        {
+          "name": "email_use_tls",
+          "type": "bool",
+          "title": "SMTP TLS",
+          "required": false,
+          "default": true
+        },
+        {
+          "name": "email_use_ssl",
+          "type": "bool",
+          "title": "SMTP SSL",
+          "required": false,
+          "default": false
+        }
+      ]
+    },
+    {
+      "title": "Helm · Traefik Configuration",
+      "name": "helm_traefik",
+      "items": [
+        {
+          "name": "helm_traefik_enabled",
+          "type": "bool",
+          "title": "Traefik",
+          "required": false,
+          "default": false
+        },
+        {
+          "name": "helm_traefik_host",
+          "type": "str",
+          "title": "Traefik hostname",
+          "required": true,
+          "config": {
+            "placeholder": "netbox.home.arpa"
+          },
+          "default": "netbox.home.arpa"
+        },
+        {
+          "name": "helm_traefik_tls_enabled",
+          "type": "bool",
+          "title": "TLS",
+          "required": false,
+          "default": false
+        },
+        {
+          "name": "traefik_tls_secret",
+          "type": "str",
+          "title": "TLS Secret",
+          "required": false,
+          "default": "netbox-tls",
+          "config": {
+            "placeholder": "netbox-tls"
+          }
+        },
+        {
+          "name": "traefik_tls_certmanager",
+          "type": "bool",
+          "title": "Cert Manager",
+          "required": false,
+          "default": false
+        },
+        {
+          "name": "certmanager_issuer",
+          "type": "str",
+          "title": "Issuer",
+          "required": false,
+          "default": "letsencrypt-prod",
+          "needs": [
+            "traefik_tls_certmanager=true"
+          ],
+          "config": {
+            "placeholder": "letsencrypt-prod"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Helm · Volume Configuration",
+      "name": "helm_volumes",
+      "items": [
+        {
+          "name": "volumes_mode",
+          "type": "enum",
+          "title": "Persistence mode",
+          "required": false,
+          "default": "chart-managed",
+          "config": {
+            "options": [
+              "chart-managed",
+              "existing-pvc"
+            ]
+          }
+        },
+        {
+          "name": "volumes_pvc_name",
+          "type": "str",
+          "title": "PVC Name",
+          "required": false,
+          "default": "netbox-data",
+          "needs": [
+            "volumes_mode=existing-pvc"
+          ],
+          "config": {
+            "placeholder": "netbox-data"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Helm · NetBox Configuration",
+      "name": "helm_netbox",
+      "items": [
+        {
+          "name": "netbox_superuser_name",
+          "type": "str",
+          "title": "Initial superuser username",
+          "required": false,
+          "default": "admin",
+          "config": {
+            "placeholder": "admin"
+          }
+        },
+        {
+          "name": "netbox_superuser_email",
+          "type": "str",
+          "title": "Initial superuser email",
+          "required": true,
+          "config": {
+            "placeholder": "admin@home.arpa"
+          },
+          "default": "admin@home.arpa"
+        },
+        {
+          "name": "netbox_allowed_hosts",
+          "type": "str",
+          "title": "Allowed Hosts",
+          "required": false,
+          "default": "*",
+          "description": "Allowed hosts (comma-separated)",
+          "config": {
+            "placeholder": "*"
+          }
+        },
+        {
+          "name": "netbox_cors_enabled",
+          "type": "bool",
+          "title": "CORS",
+          "required": false,
+          "default": false
+        },
+        {
+          "name": "netbox_cors_origins",
+          "type": "str",
+          "title": "Allowed CORS origins",
+          "required": false,
+          "default": "https://home.arpa",
+          "needs": [
+            "netbox_cors_enabled=true"
+          ],
+          "config": {
+            "placeholder": "https://home.arpa"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Terraform Vm · General",
+      "name": "tf_vm_general",
+      "items": [
+        {
+          "name": "resource_name",
+          "type": "str",
+          "title": "Resource Name",
+          "required": false,
+          "default": "vm",
+          "config": {
+            "placeholder": "vm"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Terraform Vm · Virtual Machine Configuration",
+      "name": "tf_vm_vm",
+      "items": [
+        {
+          "name": "vm_name",
+          "type": "str",
+          "title": "Virtual machine name",
+          "required": true,
+          "config": {
+            "placeholder": "servername"
+          }
+        },
+        {
+          "name": "cluster_name",
+          "type": "str",
+          "title": "Cluster name",
+          "required": true,
+          "default": "clustername",
+          "description": "Existing NetBox cluster name to resolve via data source.",
+          "config": {
+            "placeholder": "clustername"
+          }
+        },
+        {
+          "name": "status",
+          "type": "enum",
+          "title": "VM status",
+          "required": false,
+          "default": "active",
+          "config": {
+            "options": [
+              "active",
+              "planned",
+              "staged",
+              "offline",
+              "decommissioning"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "title": "Terraform Vm · Site Assignment",
+      "name": "tf_vm_site",
+      "items": [
+        {
+          "name": "site_name",
+          "type": "str",
+          "title": "Site Name",
+          "required": false,
+          "description": "Existing NetBox site name to resolve via data source (leave empty to skip)"
+        }
+      ]
+    },
+    {
+      "title": "Terraform Vm · Host Device",
+      "name": "tf_vm_device",
+      "items": [
+        {
+          "name": "device_name",
+          "type": "str",
+          "title": "Device Name",
+          "required": false,
+          "description": "Existing NetBox device name for host assignment (leave empty to skip)"
+        }
+      ]
+    },
+    {
+      "title": "Terraform Vm · IP Address Management",
+      "name": "tf_vm_ipam",
+      "items": [
+        {
+          "name": "ipam_enabled",
+          "type": "bool",
+          "title": "IPAM",
+          "required": false,
+          "default": false
+        },
+        {
+          "name": "interface_name",
+          "type": "str",
+          "title": "Network interface name",
+          "required": true,
+          "default": "eth0",
+          "config": {
+            "placeholder": "eth0"
+          }
+        },
+        {
+          "name": "primary_ip4",
+          "type": "str",
+          "title": "Primary IPv4",
+          "required": true,
+          "description": "Primary IPv4 address with CIDR notation"
+        },
+        {
+          "name": "dns_name",
+          "type": "str",
+          "title": "DNS Name",
+          "required": false,
+          "description": "DNS name for the IP address (leave empty to skip)"
+        }
+      ]
+    },
+    {
+      "title": "Terraform Vm · Resource Allocation",
+      "name": "tf_vm_resources",
+      "items": [
+        {
+          "name": "resources_enabled",
+          "type": "bool",
+          "title": "Resources",
+          "required": false,
+          "default": false
+        },
+        {
+          "name": "vcpus",
+          "type": "int",
+          "title": "vCPUs",
+          "required": false,
+          "default": 2,
+          "config": {
+            "slider": true,
+            "min": 1,
+            "max": 24,
+            "step": 1,
+            "placeholder": "2",
+            "unit": "vCPU"
+          }
+        },
+        {
+          "name": "memory_mb",
+          "type": "int",
+          "title": "Memory",
+          "required": false,
+          "default": 4096,
+          "config": {
+            "slider": true,
+            "min": 512,
+            "max": 24576,
+            "step": 512,
+            "placeholder": "4096",
+            "unit": "MB"
+          }
+        },
+        {
+          "name": "disk_gb",
+          "type": "int",
+          "title": "Disk Size",
+          "required": false,
+          "default": 50,
+          "config": {
+            "slider": true,
+            "min": 10,
+            "max": 1000,
+            "step": 10,
+            "placeholder": "50",
+            "unit": "GB"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Terraform Vm · Description",
+      "name": "tf_vm_description",
+      "items": [
+        {
+          "name": "description_enabled",
+          "type": "bool",
+          "title": "Description",
+          "required": false,
+          "default": false
+        },
+        {
+          "name": "description_text",
+          "type": "str",
+          "title": "VM description",
+          "required": false,
+          "config": {
+            "placeholder": "Add a description here...",
+            "textarea": true
+          }
+        }
+      ]
+    }
+  ]
+}

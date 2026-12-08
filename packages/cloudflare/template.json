@@ -1,0 +1,477 @@
+{
+  "schema": "boilerplates/template/v1",
+  "slug": "cloudflared-compose",
+  "metadata": {
+    "name": "Cloudflare",
+    "description": "Cloudflare Tunnel connector deployment and Terraform resources for DNS, tunnels, and Access.",
+    "tags": [],
+    "icon": {
+      "provider": "selfhst",
+      "id": "cloudflare-zero-trust",
+      "color": "orange"
+    },
+    "draft": false
+  },
+  "variables": [
+    {
+      "title": "Compose · General",
+      "name": "compose_general",
+      "items": [
+        {
+          "name": "service_name",
+          "type": "str",
+          "title": "Compose service name",
+          "required": true,
+          "default": "cloudflared",
+          "config": {
+            "placeholder": "cloudflared"
+          }
+        },
+        {
+          "name": "container_name",
+          "type": "str",
+          "title": "Container name",
+          "required": false,
+          "default": "cloudflared",
+          "config": {
+            "placeholder": "cloudflared"
+          }
+        },
+        {
+          "name": "restart_policy",
+          "type": "enum",
+          "title": "Container restart policy",
+          "required": true,
+          "default": "unless-stopped",
+          "config": {
+            "options": [
+              "unless-stopped",
+              "always",
+              "on-failure",
+              "no"
+            ]
+          }
+        },
+        {
+          "name": "tunnel_run_command",
+          "type": "str",
+          "title": "Command",
+          "required": false,
+          "default": "tunnel --no-autoupdate run",
+          "config": {
+            "placeholder": "tunnel --no-autoupdate run"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Compose · Network",
+      "name": "compose_network",
+      "items": [
+        {
+          "name": "network_name",
+          "type": "str",
+          "title": "Network Name",
+          "required": true,
+          "default": "proxy",
+          "description": "Docker network name for the tunnel container",
+          "config": {
+            "placeholder": "proxy"
+          }
+        },
+        {
+          "name": "network_external",
+          "type": "bool",
+          "title": "External Network",
+          "required": false,
+          "default": true
+        }
+      ]
+    },
+    {
+      "name": "tf_dns_record_terraform",
+      "title": "Terraform Dns Record · Terraform",
+      "items": [
+        {
+          "name": "tf_dns_record_resource_name",
+          "title": "Resource Name",
+          "type": "str",
+          "default": "dns_record",
+          "config": {
+            "placeholder": "dns_record"
+          }
+        }
+      ]
+    },
+    {
+      "name": "tf_dns_record_record",
+      "title": "Terraform Dns Record · DNS Record",
+      "items": [
+        {
+          "name": "tf_dns_record_cloudflare_zone_id",
+          "title": "Cloudflare Zone ID",
+          "type": "str",
+          "config": {
+            "placeholder": "123456789"
+          },
+          "required": true
+        },
+        {
+          "name": "name",
+          "title": "Record Name",
+          "description": "DNS record name (use @ for the root domain).",
+          "type": "str",
+          "default": "app",
+          "config": {
+            "placeholder": "app"
+          }
+        },
+        {
+          "name": "record_type",
+          "title": "DNS record type",
+          "type": "enum",
+          "default": "A",
+          "config": {
+            "options": [
+              "A",
+              "AAAA",
+              "CNAME",
+              "TXT",
+              "MX"
+            ]
+          }
+        },
+        {
+          "name": "ttl",
+          "title": "TTL",
+          "description": "Time to live (1 = automatic, or 60-86400 seconds)",
+          "type": "int",
+          "default": 1,
+          "config": {
+            "placeholder": "1",
+            "unit": "seconds"
+          }
+        },
+        {
+          "name": "ipv4_address",
+          "title": "IPv4 Address",
+          "description": "IPv4 address for an A record.",
+          "type": "str",
+          "required": true,
+          "needs": [
+            "record_type=A"
+          ],
+          "config": {
+            "placeholder": "192.0.2.1"
+          }
+        },
+        {
+          "name": "ipv6_address",
+          "title": "IPv6 Address",
+          "description": "IPv6 address for an AAAA record.",
+          "type": "str",
+          "required": true,
+          "needs": [
+            "record_type=AAAA"
+          ],
+          "config": {
+            "placeholder": "2001:db8::1"
+          }
+        },
+        {
+          "name": "target_hostname",
+          "title": "Target Hostname",
+          "description": "Canonical hostname target for a CNAME record.",
+          "type": "str",
+          "required": true,
+          "needs": [
+            "record_type=CNAME"
+          ],
+          "config": {
+            "placeholder": "origin.example.com"
+          }
+        },
+        {
+          "name": "text_value",
+          "title": "TXT Value",
+          "description": "Text value for a TXT record.",
+          "type": "str",
+          "required": true,
+          "needs": [
+            "record_type=TXT"
+          ],
+          "config": {
+            "placeholder": "v=spf1 include:_spf.example.com ~all",
+            "textarea": true
+          }
+        },
+        {
+          "name": "mail_server",
+          "title": "Mail Server",
+          "description": "Mail server hostname for an MX record.",
+          "type": "str",
+          "required": true,
+          "needs": [
+            "record_type=MX"
+          ],
+          "config": {
+            "placeholder": "mail.example.com"
+          }
+        },
+        {
+          "name": "priority",
+          "title": "Priority",
+          "description": "MX record priority (lower value = higher priority).",
+          "type": "int",
+          "default": 10,
+          "required": true,
+          "needs": [
+            "record_type=MX"
+          ],
+          "config": {
+            "placeholder": "10"
+          }
+        },
+        {
+          "name": "proxied",
+          "title": "Proxy",
+          "type": "bool",
+          "default": true,
+          "needs": [
+            "record_type=A,AAAA,CNAME"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Terraform Zero Trust Tunnel Config · General",
+      "name": "tf_zero_trust_tunnel_config_general",
+      "items": [
+        {
+          "name": "tf_zero_trust_tunnel_config_resource_name",
+          "type": "str",
+          "title": "Resource Name",
+          "required": false,
+          "default": "tunnel_config",
+          "config": {
+            "placeholder": "tunnel_config"
+          }
+        },
+        {
+          "name": "tf_zero_trust_tunnel_config_account_id_value",
+          "type": "str",
+          "title": "Cloudflare account ID",
+          "required": true
+        },
+        {
+          "name": "tunnel_id",
+          "type": "str",
+          "title": "Cloudflare tunnel ID",
+          "required": true,
+          "description": "Cloudflare tunnel identifier.",
+          "config": {
+            "placeholder": "Tunnel ID"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Terraform Zero Trust Tunnel Config · Ingress",
+      "name": "tf_zero_trust_tunnel_config_ingress",
+      "items": [
+        {
+          "name": "ingress_hostname",
+          "type": "str",
+          "title": "Hostname",
+          "required": true,
+          "description": "Public hostname routed through the tunnel",
+          "config": {
+            "placeholder": "app.home.arpa"
+          }
+        },
+        {
+          "name": "ingress_service",
+          "type": "str",
+          "title": "Service URL",
+          "required": true,
+          "description": "Backend service URL for the hostname",
+          "config": {
+            "placeholder": "https://app.internal"
+          }
+        },
+        {
+          "name": "fallback_service",
+          "type": "str",
+          "title": "Fallback Service",
+          "required": false,
+          "default": "http_status:404",
+          "description": "Fallback service for unmatched requests",
+          "config": {
+            "placeholder": "http_status:404"
+          }
+        }
+      ]
+    },
+    {
+      "name": "tf_zone_data_terraform",
+      "title": "Terraform Zone Data · Terraform",
+      "items": [
+        {
+          "name": "tf_zone_data_resource_name",
+          "title": "Resource Name",
+          "type": "str",
+          "required": true,
+          "config": {
+            "placeholder": "my_cloudflare_zone"
+          }
+        },
+        {
+          "name": "tf_zone_data_cloudflare_zone_id",
+          "title": "Cloudflare Zone ID",
+          "type": "str",
+          "config": {
+            "placeholder": "123456789"
+          },
+          "required": true
+        }
+      ]
+    },
+    {
+      "title": "Terraform Ztna Application · Application",
+      "name": "tf_ztna_application_application",
+      "items": [
+        {
+          "name": "app_name",
+          "type": "str",
+          "title": "Application name",
+          "required": false,
+          "default": "application",
+          "config": {
+            "placeholder": "application"
+          }
+        },
+        {
+          "name": "domain",
+          "type": "str",
+          "title": "Application domain",
+          "required": true,
+          "config": {
+            "placeholder": "app.home.arpa"
+          }
+        },
+        {
+          "name": "session_duration",
+          "type": "str",
+          "title": "Session Duration",
+          "required": false,
+          "default": "15m",
+          "description": "Session duration (e.g., 15m, 1h, 24h)",
+          "config": {
+            "placeholder": "15m"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Terraform Ztna Application · General",
+      "name": "tf_ztna_application_general",
+      "items": [
+        {
+          "name": "tf_ztna_application_account_id_value",
+          "type": "str",
+          "title": "Cloudflare Account ID",
+          "required": true
+        },
+        {
+          "name": "tf_ztna_application_resource_name",
+          "type": "str",
+          "title": "Resource Name",
+          "required": false,
+          "default": "ztna_app",
+          "config": {
+            "placeholder": "ztna_app"
+          }
+        },
+        {
+          "name": "zone_id_value",
+          "type": "str",
+          "title": "Cloudflare Zone ID",
+          "required": true
+        }
+      ]
+    },
+    {
+      "title": "Terraform Ztna Application · IP-Based Policy",
+      "name": "tf_ztna_application_ip-policy",
+      "items": [
+        {
+          "name": "ip_policy_enabled",
+          "type": "bool",
+          "title": "IP Policy",
+          "required": false,
+          "default": false
+        },
+        {
+          "name": "ip_policy_name",
+          "type": "str",
+          "title": "IP Policy Name",
+          "required": false,
+          "default": "ip_policy",
+          "description": "Policy name for IP-based access",
+          "config": {
+            "placeholder": "ip_policy"
+          }
+        },
+        {
+          "name": "ip_ranges",
+          "type": "str",
+          "title": "IP Ranges",
+          "required": false,
+          "default": "IP_RANGE",
+          "description": "Comma-separated list of IP ranges (CIDR notation)",
+          "needs": [
+            "ip_policy_enabled=true"
+          ],
+          "config": {
+            "placeholder": "IP_RANGE"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Terraform Ztna Application · Service Token Policy",
+      "name": "tf_ztna_application_service-token-policy",
+      "items": [
+        {
+          "name": "service_token_enabled",
+          "type": "bool",
+          "title": "Service Token",
+          "required": false,
+          "default": false
+        },
+        {
+          "name": "service_token_id",
+          "type": "str",
+          "title": "Service Token ID",
+          "required": false,
+          "needs": [
+            "service_token_enabled=true"
+          ]
+        },
+        {
+          "name": "service_token_policy_name",
+          "type": "str",
+          "title": "Service Token Name",
+          "required": false,
+          "default": "service_token_policy",
+          "needs": [
+            "service_token_enabled=true"
+          ],
+          "config": {
+            "placeholder": "service_token_policy"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,263 @@
+services:
+<%- if queue_enabled and not queue_redis_external -%>
+  redis:
+    image: redis:8-alpine
+    volumes:
+      - redis_data:/data
+    <%- if network_mode == 'bridge' -%>
+    networks:
+      - << network_name >>
+    <%- else -%>
+    network_mode: << network_mode >>
+    <%- endif -%>
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    deploy:
+      replicas: 1
+      placement:
+        constraints:
+          - node.role == manager
+
+  <%- endif -%>
+  << swarm_service_name >>:
+    image: n8nio/n8n:2.20.0
+    environment:
+      - N8N_LOG_LEVEL=<< swarm_container_loglevel >>
+      - GENERIC_TIMEZONE=<< container_timezone >>
+      - TZ=<< container_timezone >>
+      - N8N_ENFORCE_SETTINGS_FILE_PERMISSIONS=true
+      - N8N_RUNNERS_ENABLED=true
+      <%- if swarm_traefik_enabled -%>
+      - N8N_HOST=<< swarm_traefik_host >>.<< swarm_traefik_domain >>
+      <%- if swarm_traefik_tls_enabled -%>
+      - N8N_PROTOCOL=https
+      - N8N_EDITOR_BASE_URL=https://<< swarm_traefik_host >>.<< swarm_traefik_domain >>
+      <%- else -%>
+      - N8N_PROTOCOL=http
+      - N8N_EDITOR_BASE_URL=http://<< swarm_traefik_host >>.<< swarm_traefik_domain >>
+      <%- endif -%>
+      <%- endif -%>
+      - NODE_ENV=production
+      <%- if database_enabled -%>
+      <%- if swarm_database_type == 'postgres' -%>
+      - DB_TYPE=postgresdb
+      - DB_POSTGRESDB_HOST=<< swarm_database_host >>
+      - DB_POSTGRESDB_PORT=<< swarm_database_port >>
+      - DB_POSTGRESDB_DATABASE=<< swarm_database_name >>
+      - DB_POSTGRESDB_USER=<< swarm_database_user >>
+      - DB_POSTGRESDB_PASSWORD_FILE=/run/secrets/<< database_password_secret_name >>
+      <%- elif swarm_database_type == 'mysql' -%>
+      - DB_TYPE=mysqldb
+      - DB_MYSQLDB_HOST=<< swarm_database_host >>
+      - DB_MYSQLDB_PORT=<< swarm_database_port >>
+      - DB_MYSQLDB_DATABASE=<< swarm_database_name >>
+      - DB_MYSQLDB_USER=<< swarm_database_user >>
+      - DB_MYSQLDB_PASSWORD_FILE=/run/secrets/<< database_password_secret_name >>
+      <%- endif -%>
+      <%- endif -%>
+      - N8N_ENCRYPTION_KEY_FILE=/run/secrets/<< encryption_key_secret_name >>
+      <%- if webhook_url -%>
+      - WEBHOOK_URL=<< webhook_url >>
+      <%- endif -%>
+      - N8N_PROXY_HOPS=<< proxy_hops >>
+      <%- if metrics_enabled -%>
+      - N8N_METRICS=true
+      <%- if metrics_detailed -%>
+      - N8N_METRICS_INCLUDE_WORKFLOW_ID_LABELS=true
+      - N8N_METRICS_INCLUDE_NODE_TYPE_LABEL=true
+      - N8N_METRICS_INCLUDE_API_ENDPOINTS=true
+      - N8N_METRICS_INCLUDE_API_STATUS_CODE_LABELS=true
+      - N8N_METRICS_INCLUDE_CREDENTIAL_TYPE_LABEL=true
+      <%- endif -%>
+      <%- endif -%>
+      - EXECUTIONS_DATA_SAVE_ON_ERROR=<< execution_save_on_error >>
+      - EXECUTIONS_DATA_SAVE_ON_SUCCESS=<< execution_save_on_success >>
+      <%- if queue_enabled -%>
+      - EXECUTIONS_MODE=queue
+      - QUEUE_BULL_REDIS_HOST=<< queue_redis_host >>
+      - QUEUE_BULL_REDIS_PORT=<< queue_redis_port >>
+      - QUEUE_HEALTH_CHECK_ACTIVE=true
+      <%- if metrics_enabled -%>
+      - N8N_METRICS_INCLUDE_QUEUE_METRICS=true
+      <%- endif -%>
+      <%- endif -%>
+    volumes:
+      - /etc/localtime:/etc/localtime:ro
+      - data:/home/node/.n8n
+    <%- if network_mode == 'bridge' -%>
+    networks:
+      <%- if swarm_traefik_enabled -%>
+      - << swarm_traefik_network >>
+      <%- endif -%>
+      - << network_name >>
+    <%- else -%>
+    network_mode: << network_mode >>
+    <%- endif -%>
+    <%- if not swarm_traefik_enabled and network_mode == 'bridge' -%>
+    ports:
+      - target: 5678
+        published: << swarm_ports_http >>
+        protocol: tcp
+        mode: host
+    <%- endif -%>
+    <%- if queue_enabled and not queue_redis_external -%>
+    depends_on:
+      redis:
+        condition: service_healthy
+    <%- endif -%>
+    <%- if swarm_traefik_enabled -%>
+    labels:
+      - traefik.enable=true
+      <%- if network_mode == 'bridge' -%>
+      - traefik.docker.network=<< swarm_traefik_network >>
+      <%- endif -%>
+      <%- if traefik_webhook_host -%>
+      - traefik.http.routers.<< swarm_service_name >>.rule=Host(`<< swarm_traefik_host >>.<< swarm_traefik_domain >>`) || Host(`<< traefik_webhook_host >>`)
+      <%- else -%>
+      - traefik.http.routers.<< swarm_service_name >>.rule=Host(`<< swarm_traefik_host >>.<< swarm_traefik_domain >>`)
+      <%- endif -%>
+      <%- if swarm_traefik_tls_enabled -%>
+      - traefik.http.routers.<< swarm_service_name >>.entrypoints=<< swarm_traefik_tls_entrypoint >>
+      - traefik.http.routers.<< swarm_service_name >>.tls=true
+      - traefik.http.routers.<< swarm_service_name >>.tls.certresolver=<< swarm_traefik_tls_certresolver >>
+      <%- else -%>
+      - traefik.http.routers.<< swarm_service_name >>.entrypoints=<< swarm_traefik_entrypoint >>
+      <%- endif -%>
+      - traefik.http.services.<< swarm_service_name >>-web.loadbalancer.server.port=5678
+      - traefik.http.routers.<< swarm_service_name >>.service=<< swarm_service_name >>-web
+    <%- endif -%>
+    deploy:
+      replicas: << swarm_replicas >>
+      <%- if swarm_placement_host -%>
+      placement:
+        constraints:
+          - node.hostname == << swarm_placement_host >>
+      <%- endif -%>
+      <%- if swarm_traefik_enabled -%>
+      labels:
+        - traefik.enable=true
+        - traefik.docker.network=<< swarm_traefik_network >>
+        <%- if traefik_webhook_host -%>
+        - traefik.http.routers.<< swarm_service_name >>.rule=Host(`<< swarm_traefik_host >>.<< swarm_traefik_domain >>`) || Host(`<< traefik_webhook_host >>`)
+        <%- else -%>
+        - traefik.http.routers.<< swarm_service_name >>.rule=Host(`<< swarm_traefik_host >>.<< swarm_traefik_domain >>`)
+        <%- endif -%>
+        <%- if swarm_traefik_tls_enabled -%>
+        - traefik.http.routers.<< swarm_service_name >>.entrypoints=<< swarm_traefik_tls_entrypoint >>
+        - traefik.http.routers.<< swarm_service_name >>.tls=true
+        - traefik.http.routers.<< swarm_service_name >>.tls.certresolver=<< swarm_traefik_tls_certresolver >>
+        <%- else -%>
+        - traefik.http.routers.<< swarm_service_name >>.entrypoints=<< swarm_traefik_entrypoint >>
+        <%- endif -%>
+        - traefik.http.services.<< swarm_service_name >>-web.loadbalancer.server.port=5678
+        - traefik.http.routers.<< swarm_service_name >>.service=<< swarm_service_name >>-web
+      <%- endif -%>
+    secrets:
+      - << encryption_key_secret_name >>
+      <%- if database_enabled -%>
+      - << database_password_secret_name >>
+      <%- endif -%>
+<%- if queue_enabled and queue_embedded_worker -%>
+
+  << swarm_service_name >>-worker:
+    image: n8nio/n8n:2.20.0
+    command: worker
+    environment:
+      - N8N_LOG_LEVEL=<< swarm_container_loglevel >>
+      - GENERIC_TIMEZONE=<< container_timezone >>
+      - TZ=<< container_timezone >>
+      <%- if database_enabled -%>
+      <%- if swarm_database_type == 'postgres' -%>
+      - DB_TYPE=postgresdb
+      - DB_POSTGRESDB_HOST=<< swarm_database_host >>
+      - DB_POSTGRESDB_PORT=<< swarm_database_port >>
+      - DB_POSTGRESDB_DATABASE=<< swarm_database_name >>
+      - DB_POSTGRESDB_USER=<< swarm_database_user >>
+      - DB_POSTGRESDB_PASSWORD_FILE=/run/secrets/<< database_password_secret_name >>
+      <%- elif swarm_database_type == 'mysql' -%>
+      - DB_TYPE=mysqldb
+      - DB_MYSQLDB_HOST=<< swarm_database_host >>
+      - DB_MYSQLDB_PORT=<< swarm_database_port >>
+      - DB_MYSQLDB_DATABASE=<< swarm_database_name >>
+      - DB_MYSQLDB_USER=<< swarm_database_user >>
+      - DB_MYSQLDB_PASSWORD_FILE=/run/secrets/<< database_password_secret_name >>
+      <%- endif -%>
+      <%- endif -%>
+      - N8N_ENCRYPTION_KEY_FILE=/run/secrets/<< encryption_key_secret_name >>
+      - EXECUTIONS_MODE=queue
+      - QUEUE_BULL_REDIS_HOST=<< queue_redis_host >>
+      - QUEUE_BULL_REDIS_PORT=<< queue_redis_port >>
+      - QUEUE_HEALTH_CHECK_ACTIVE=true
+      <%- if metrics_enabled -%>
+      - N8N_METRICS=true
+      <%- if metrics_detailed -%>
+      - N8N_METRICS_INCLUDE_WORKFLOW_ID_LABELS=true
+      - N8N_METRICS_INCLUDE_NODE_TYPE_LABEL=true
+      <%- endif -%>
+      <%- endif -%>
+    volumes:
+      - /etc/localtime:/etc/localtime:ro
+      - data:/home/node/.n8n
+    <%- if network_mode == 'bridge' -%>
+    networks:
+      - << network_name >>
+    <%- else -%>
+    network_mode: << network_mode >>
+    <%- endif -%>
+    <%- if not queue_redis_external -%>
+    depends_on:
+      redis:
+        condition: service_healthy
+    <%- endif -%>
+    deploy:
+      replicas: 1
+      <%- if swarm_placement_host -%>
+      placement:
+        constraints:
+          - node.hostname == << swarm_placement_host >>
+      <%- endif -%>
+    secrets:
+      - << encryption_key_secret_name >>
+      <%- if database_enabled -%>
+      - << database_password_secret_name >>
+      <%- endif -%>
+<%- endif -%>
+
+volumes:
+  data:
+    driver: local
+<%- if queue_enabled and not queue_redis_external -%>
+  redis_data:
+    driver: local
+<%- endif -%>
+
+<%- if network_mode == 'bridge' -%>
+networks:
+  << network_name >>:
+  <%- if network_external -%>
+    external: true
+  <%- else -%>
+    driver: overlay
+    attachable: true
+  <%- endif -%>
+  <%- if swarm_traefik_enabled -%>
+  << swarm_traefik_network >>:
+  <%- if traefik_network_external -%>
+    external: true
+  <%- else -%>
+    driver: overlay
+    attachable: true
+  <%- endif -%>
+  <%- endif -%>
+<%- endif -%>
+
+secrets:
+  << encryption_key_secret_name >>:
+    external: true
+  <%- if database_enabled -%>
+  << database_password_secret_name >>:
+    external: true
+  <%- endif -%>

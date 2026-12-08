@@ -1,0 +1,22 @@
+---
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: << kubernetes_ingressroute_resource_name >>
+spec:
+  entryPoints:
+<%- if kubernetes_ingressroute_traefik_tls_enabled %>
+    - << traefik_tls_entrypoint >>
+<%- else %>
+    - << kubernetes_ingressroute_traefik_entrypoint >>
+<%- endif %>
+  routes:
+    - match: Host(`<< traefik_host >>`)
+      kind: Rule
+      services:
+        - name: << kubernetes_ingressroute_traefik_service_name >>
+          port: << kubernetes_ingressroute_traefik_service_port >>
+<%- if kubernetes_ingressroute_traefik_tls_enabled %>
+  tls:
+    certResolver: << kubernetes_ingressroute_traefik_tls_certresolver >>
+<%- endif %>

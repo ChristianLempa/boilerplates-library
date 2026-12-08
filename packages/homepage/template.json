@@ -1,0 +1,435 @@
+{
+  "schema": "boilerplates/template/v1",
+  "slug": "homepage-compose",
+  "metadata": {
+    "name": "Homepage",
+    "description": "Modern, fully static, fast application dashboard with integrations for over 100 services and translations into multiple languages.",
+    "tags": [
+      "traefik",
+      "volume_modes"
+    ],
+    "icon": {
+      "provider": "selfhst",
+      "id": "homepage",
+      "color": "blue"
+    },
+    "draft": false
+  },
+  "variables": [
+    {
+      "title": "Compose & Swarm · General",
+      "name": "shared_containers_general",
+      "items": [
+        {
+          "name": "service_name",
+          "type": "str",
+          "title": "The service name",
+          "required": true,
+          "default": "homepage",
+          "config": {
+            "placeholder": "homepage"
+          }
+        },
+        {
+          "name": "container_timezone",
+          "type": "str",
+          "title": "The container timezone",
+          "required": false,
+          "config": {
+            "placeholder": "Europe/Berlin"
+          }
+        },
+        {
+          "name": "container_loglevel",
+          "type": "enum",
+          "title": "Log Level",
+          "required": false,
+          "config": {
+            "options": [
+              "debug",
+              "info",
+              "warn",
+              "error"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "title": "Compose & Swarm · Ports",
+      "name": "shared_containers_ports",
+      "items": [
+        {
+          "name": "ports_http",
+          "type": "int",
+          "title": "The HTTP port",
+          "required": true,
+          "default": 3000,
+          "needs": [
+            "traefik_enabled=false"
+          ],
+          "config": {
+            "placeholder": "3000"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Compose & Swarm · Traefik",
+      "name": "shared_containers_traefik",
+      "toggle": "traefik_enabled",
+      "items": [
+        {
+          "name": "traefik_enabled",
+          "type": "bool",
+          "title": "Traefik",
+          "required": false,
+          "default": false
+        },
+        {
+          "name": "traefik_host",
+          "type": "str",
+          "title": "Host",
+          "required": true,
+          "config": {
+            "placeholder": "homepage"
+          }
+        },
+        {
+          "name": "traefik_domain",
+          "type": "str",
+          "title": "Domain",
+          "required": true,
+          "config": {
+            "placeholder": "home.arpa"
+          }
+        },
+        {
+          "name": "traefik_entrypoint",
+          "type": "str",
+          "title": "Entrypoint",
+          "required": true,
+          "default": "web",
+          "config": {
+            "placeholder": "web"
+          }
+        },
+        {
+          "name": "traefik_network",
+          "type": "str",
+          "title": "Network",
+          "required": true,
+          "default": "traefik",
+          "config": {
+            "placeholder": "traefik"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Compose & Swarm · Volume",
+      "name": "shared_containers_volume",
+      "items": [
+        {
+          "name": "volume_mode",
+          "type": "enum",
+          "title": "Volume Mode",
+          "required": true,
+          "default": "local",
+          "config": {
+            "options": [
+              "local",
+              "mount",
+              "nfs"
+            ]
+          }
+        },
+        {
+          "name": "volume_mount_path",
+          "type": "str",
+          "title": "Volume Mount Path",
+          "required": true,
+          "default": "/mnt/storage",
+          "needs": [
+            "volume_mode=mount"
+          ],
+          "config": {
+            "placeholder": "/mnt/storage"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Compose · General",
+      "name": "compose_general",
+      "items": [
+        {
+          "name": "container_name",
+          "type": "str",
+          "title": "The container name",
+          "required": false,
+          "default": "homepage",
+          "config": {
+            "placeholder": "homepage"
+          }
+        },
+        {
+          "name": "restart_policy",
+          "type": "enum",
+          "title": "Restart Policy",
+          "required": true,
+          "default": "unless-stopped",
+          "config": {
+            "options": [
+              "unless-stopped",
+              "always",
+              "on-failure",
+              "no"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "title": "Compose · Traefik",
+      "name": "compose_traefik",
+      "toggle": "traefik_enabled",
+      "items": [
+        {
+          "name": "traefik_tls_enabled",
+          "type": "bool",
+          "title": "TLS",
+          "required": false,
+          "default": false
+        },
+        {
+          "name": "traefik_tls_entrypoint",
+          "type": "str",
+          "title": "TLS Entrypoint",
+          "required": true,
+          "default": "websecure",
+          "config": {
+            "placeholder": "websecure"
+          },
+          "needs": [
+            "traefik_tls_enabled=true"
+          ]
+        },
+        {
+          "name": "traefik_tls_certresolver",
+          "type": "str",
+          "title": "Cert Resolver",
+          "required": true,
+          "default": "cloudflare",
+          "config": {
+            "placeholder": "cloudflare"
+          },
+          "needs": [
+            "traefik_tls_enabled=true"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Compose · Volume Names",
+      "name": "compose_volume_names",
+      "items": [
+        {
+          "name": "volume_config_name",
+          "type": "str",
+          "title": "Config Volume Name",
+          "required": false,
+          "default": "",
+          "config": {
+            "placeholder": "homepage_config"
+          }
+        },
+        {
+          "name": "volume_images_name",
+          "type": "str",
+          "title": "Images Volume Name",
+          "required": false,
+          "default": "",
+          "config": {
+            "placeholder": "homepage_images"
+          }
+        },
+        {
+          "name": "volume_icons_name",
+          "type": "str",
+          "title": "Icons Volume Name",
+          "required": false,
+          "default": "",
+          "config": {
+            "placeholder": "homepage_icons"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Compose · Volume",
+      "name": "compose_volume",
+      "items": [
+        {
+          "name": "volume_nfs_options",
+          "type": "str",
+          "title": "NFS Options",
+          "required": false,
+          "default": "nfsvers=4,soft,timeo=180,intr",
+          "config": {
+            "placeholder": "nfsvers=4,soft,timeo=180,intr"
+          }
+        },
+        {
+          "name": "volume_nfs_path",
+          "type": "str",
+          "title": "NFS Path",
+          "required": false,
+          "default": "",
+          "config": {
+            "placeholder": "/export/app"
+          }
+        },
+        {
+          "name": "volume_nfs_server",
+          "type": "str",
+          "title": "NFS Server",
+          "required": false,
+          "default": "",
+          "config": {
+            "placeholder": "nas.home.arpa"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Swarm · General",
+      "name": "swarm_general",
+      "items": [
+        {
+          "name": "swarm_placement_mode",
+          "type": "enum",
+          "title": "Swarm Placement Mode",
+          "required": true,
+          "default": "replicated",
+          "config": {
+            "options": [
+              "replicated",
+              "global"
+            ]
+          }
+        },
+        {
+          "name": "swarm_replicas",
+          "type": "int",
+          "title": "Swarm Replicas",
+          "required": false,
+          "default": 1,
+          "config": {
+            "slider": true,
+            "min": 1,
+            "max": 10,
+            "step": 1,
+            "placeholder": "1",
+            "unit": "replicas"
+          },
+          "needs": [
+            "swarm_placement_mode=replicated"
+          ]
+        },
+        {
+          "name": "swarm_placement_host",
+          "type": "str",
+          "title": "Swarm Placement Host",
+          "required": false,
+          "default": "",
+          "needs": [
+            "swarm_placement_mode=replicated"
+          ],
+          "config": {
+            "placeholder": "swarm-node-1"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Swarm · Traefik TLS",
+      "name": "swarm_traefik-tls",
+      "toggle": "swarm_traefik_tls_enabled",
+      "items": [
+        {
+          "name": "swarm_traefik_tls_enabled",
+          "type": "bool",
+          "title": "TLS",
+          "required": false,
+          "default": false
+        },
+        {
+          "name": "swarm_traefik_tls_entrypoint",
+          "type": "str",
+          "title": "TLS Entrypoint",
+          "required": true,
+          "default": "websecure",
+          "config": {
+            "placeholder": "websecure"
+          }
+        },
+        {
+          "name": "swarm_traefik_tls_certresolver",
+          "type": "str",
+          "title": "Cert Resolver",
+          "required": true,
+          "default": "cloudflare",
+          "config": {
+            "placeholder": "cloudflare"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Swarm · Volume",
+      "name": "swarm_volume",
+      "items": [
+        {
+          "name": "swarm_volume_nfs_options",
+          "type": "str",
+          "title": "NFS Options",
+          "required": false,
+          "default": "nfsvers=4,soft,timeo=180,intr",
+          "config": {
+            "placeholder": "nfsvers=4,soft,timeo=180,intr"
+          },
+          "needs": [
+            "volume_mode=nfs"
+          ]
+        },
+        {
+          "name": "swarm_volume_nfs_path",
+          "type": "str",
+          "title": "NFS Path",
+          "required": false,
+          "default": "",
+          "needs": [
+            "volume_mode=nfs"
+          ],
+          "config": {
+            "placeholder": "/path/to/export"
+          }
+        },
+        {
+          "name": "swarm_volume_nfs_server",
+          "type": "str",
+          "title": "NFS Server",
+          "required": false,
+          "default": "",
+          "needs": [
+            "volume_mode=nfs"
+          ],
+          "config": {
+            "placeholder": "192.0.2.1"
+          }
+        }
+      ]
+    }
+  ]
+}

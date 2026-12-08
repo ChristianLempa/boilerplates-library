@@ -1,0 +1,1449 @@
+{
+  "schema": "boilerplates/template/v1",
+  "slug": "gitlab-compose",
+  "metadata": {
+    "name": "GitLab",
+    "description": "GitLab and GitLab Runner deployments, plus Terraform configuration for groups and projects.",
+    "tags": [
+      "traefik",
+      "gitlab",
+      "terraform",
+      "provider"
+    ],
+    "icon": {
+      "provider": "selfhst",
+      "id": "gitlab",
+      "color": "orange"
+    },
+    "draft": false
+  },
+  "variables": [
+    {
+      "title": "Compose · General",
+      "name": "compose_general",
+      "items": [
+        {
+          "name": "service_name",
+          "type": "str",
+          "title": "Service Name",
+          "required": true,
+          "default": "gitlab",
+          "config": {
+            "placeholder": "gitlab"
+          }
+        },
+        {
+          "name": "external_url",
+          "type": "str",
+          "title": "External URL",
+          "required": false,
+          "default": "http://localhost",
+          "config": {
+            "placeholder": "http://localhost"
+          }
+        },
+        {
+          "name": "root_email",
+          "type": "str",
+          "title": "Root Email",
+          "required": true,
+          "description": "Initial root user email address",
+          "config": {
+            "placeholder": "admin@home.arpa"
+          }
+        },
+        {
+          "name": "default_theme",
+          "type": "int",
+          "title": "UI Theme",
+          "required": false,
+          "default": 2,
+          "description": "Default GitLab UI theme (2 = dark mode)",
+          "config": {
+            "placeholder": "2"
+          }
+        },
+        {
+          "name": "default_color_mode",
+          "type": "int",
+          "title": "Color Mode",
+          "required": false,
+          "default": 2,
+          "description": "Default color mode (2 = dark mode)",
+          "config": {
+            "placeholder": "2"
+          }
+        },
+        {
+          "name": "disable_usage_data",
+          "type": "bool",
+          "title": "Usage Data",
+          "required": false,
+          "default": true,
+          "description": "Disable product usage metrics upload to GitLab"
+        },
+        {
+          "name": "restart_policy",
+          "type": "enum",
+          "title": "Restart Policy",
+          "required": true,
+          "default": "unless-stopped",
+          "config": {
+            "options": [
+              "unless-stopped",
+              "always",
+              "on-failure",
+              "no"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "title": "Compose · Advanced Settings",
+      "name": "compose_advanced",
+      "items": [
+        {
+          "name": "performance_preset",
+          "type": "enum",
+          "title": "Performance optimization profile",
+          "required": false,
+          "default": "homelab",
+          "config": {
+            "options": [
+              "homelab",
+              "default"
+            ]
+          }
+        },
+        {
+          "name": "prometheus_enabled",
+          "type": "bool",
+          "title": "Prometheus",
+          "required": false,
+          "default": false
+        }
+      ]
+    },
+    {
+      "title": "Compose · Ports",
+      "name": "compose_ports",
+      "items": [
+        {
+          "name": "ports_http",
+          "type": "int",
+          "title": "HTTP Port",
+          "required": false,
+          "default": 80,
+          "config": {
+            "placeholder": "80"
+          }
+        },
+        {
+          "name": "ports_ssh",
+          "type": "int",
+          "title": "Ports Ssh",
+          "required": false,
+          "default": 2424,
+          "config": {
+            "placeholder": "2424"
+          }
+        },
+        {
+          "name": "ports_registry",
+          "type": "int",
+          "title": "Container Registry port",
+          "required": false,
+          "default": 5000,
+          "config": {
+            "placeholder": "5000"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Compose · Registry",
+      "toggle": "registry_enabled",
+      "name": "compose_registry",
+      "items": [
+        {
+          "name": "registry_enabled",
+          "type": "bool",
+          "title": "Registry",
+          "required": false,
+          "default": false
+        },
+        {
+          "name": "registry_external_url",
+          "type": "str",
+          "title": "Registry URL",
+          "required": false,
+          "default": "http://localhost:5000",
+          "description": "External URL for Container Registry",
+          "config": {
+            "placeholder": "http://localhost:5000"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Compose · Volume Names",
+      "name": "compose_volume_names",
+      "items": [
+        {
+          "name": "volume_config_name",
+          "type": "str",
+          "title": "Config Volume Name",
+          "required": false,
+          "default": "",
+          "config": {
+            "placeholder": "gitlab_config"
+          }
+        },
+        {
+          "name": "volume_logs_name",
+          "type": "str",
+          "title": "Logs Volume Name",
+          "required": false,
+          "default": "",
+          "config": {
+            "placeholder": "gitlab_logs"
+          }
+        },
+        {
+          "name": "volume_data_name",
+          "type": "str",
+          "title": "Data Volume Name",
+          "required": false,
+          "default": "",
+          "config": {
+            "placeholder": "gitlab_data"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Compose · Traefik",
+      "name": "compose_traefik",
+      "toggle": "traefik_enabled",
+      "items": [
+        {
+          "name": "traefik_enabled",
+          "type": "bool",
+          "title": "Traefik",
+          "required": false,
+          "default": false
+        },
+        {
+          "name": "traefik_host",
+          "type": "str",
+          "title": "Host",
+          "required": true,
+          "config": {
+            "placeholder": "gitlab"
+          }
+        },
+        {
+          "name": "traefik_registry_host",
+          "type": "str",
+          "title": "Registry Host",
+          "required": false,
+          "default": "registry.home.arpa",
+          "description": "Hostname for Container Registry in Traefik (if enabled)",
+          "needs": [
+            "registry_enabled=true"
+          ],
+          "config": {
+            "placeholder": "registry.home.arpa"
+          }
+        },
+        {
+          "name": "traefik_domain",
+          "type": "str",
+          "title": "Domain",
+          "required": true,
+          "config": {
+            "placeholder": "home.arpa"
+          }
+        },
+        {
+          "name": "traefik_entrypoint",
+          "type": "str",
+          "title": "Entrypoint",
+          "required": true,
+          "default": "web",
+          "config": {
+            "placeholder": "web"
+          }
+        },
+        {
+          "name": "traefik_network",
+          "type": "str",
+          "title": "Network",
+          "required": true,
+          "default": "traefik",
+          "config": {
+            "placeholder": "traefik"
+          }
+        },
+        {
+          "name": "traefik_tls_enabled",
+          "type": "bool",
+          "title": "TLS",
+          "required": false,
+          "default": false
+        },
+        {
+          "name": "traefik_tls_entrypoint",
+          "type": "str",
+          "title": "TLS Entrypoint",
+          "required": true,
+          "default": "websecure",
+          "config": {
+            "placeholder": "websecure"
+          },
+          "needs": [
+            "traefik_tls_enabled=true"
+          ]
+        },
+        {
+          "name": "traefik_tls_certresolver",
+          "type": "str",
+          "title": "Cert Resolver",
+          "required": true,
+          "default": "cloudflare",
+          "config": {
+            "placeholder": "cloudflare"
+          },
+          "needs": [
+            "traefik_tls_enabled=true"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Compose · Email",
+      "toggle": "email_enabled",
+      "name": "compose_email",
+      "items": [
+        {
+          "name": "email_enabled",
+          "type": "bool",
+          "title": "Email",
+          "required": false,
+          "default": false
+        },
+        {
+          "name": "email_host",
+          "type": "str",
+          "title": "SMTP server hostname",
+          "required": false,
+          "default": "",
+          "config": {
+            "placeholder": "smtp.home.arpa"
+          }
+        },
+        {
+          "name": "email_port",
+          "type": "int",
+          "title": "SMTP server port",
+          "required": false,
+          "default": 587,
+          "config": {
+            "placeholder": "587"
+          }
+        },
+        {
+          "name": "email_username",
+          "type": "str",
+          "title": "SMTP username",
+          "required": false,
+          "default": "",
+          "config": {
+            "placeholder": "user@example.com"
+          }
+        },
+        {
+          "name": "email_from",
+          "type": "str",
+          "title": "From email address",
+          "required": false,
+          "default": "",
+          "config": {
+            "placeholder": "noreply@example.com"
+          }
+        },
+        {
+          "name": "email_use_tls",
+          "type": "bool",
+          "title": "SMTP TLS",
+          "required": false,
+          "default": true
+        },
+        {
+          "name": "email_use_ssl",
+          "type": "bool",
+          "title": "SMTP SSL",
+          "required": false,
+          "default": false
+        }
+      ]
+    },
+    {
+      "title": "Compose · Authentik",
+      "toggle": "authentik_enabled",
+      "name": "compose_authentik",
+      "items": [
+        {
+          "name": "authentik_enabled",
+          "type": "bool",
+          "title": "Authentik SSO",
+          "required": false,
+          "default": false
+        },
+        {
+          "name": "authentik_url",
+          "type": "str",
+          "title": "Auth URL",
+          "required": false,
+          "default": "https://auth.home.arpa",
+          "description": "Authentik base URL (e.g., https://auth.home.arpa)",
+          "config": {
+            "placeholder": "https://auth.home.arpa"
+          }
+        },
+        {
+          "name": "authentik_slug",
+          "type": "str",
+          "title": "Authentik application slug",
+          "required": false,
+          "default": "gitlab",
+          "config": {
+            "placeholder": "gitlab"
+          }
+        },
+        {
+          "name": "authentik_client_id",
+          "type": "str",
+          "title": "Client ID",
+          "required": false,
+          "default": "",
+          "description": "OAuth client ID from Authentik provider"
+        }
+      ]
+    },
+    {
+      "title": "Runner · General",
+      "name": "runner_general",
+      "items": [
+        {
+          "name": "runner_service_name",
+          "type": "str",
+          "title": "Service Name",
+          "required": true,
+          "default": "gitlab-runner",
+          "config": {
+            "placeholder": "gitlab-runner"
+          }
+        },
+        {
+          "name": "container_name",
+          "type": "str",
+          "title": "Container Name",
+          "required": false,
+          "default": "gitlab-runner",
+          "config": {
+            "placeholder": "gitlab-runner"
+          }
+        },
+        {
+          "name": "runner_restart_policy",
+          "type": "enum",
+          "title": "Restart Policy",
+          "required": true,
+          "default": "unless-stopped",
+          "config": {
+            "options": [
+              "unless-stopped",
+              "always",
+              "on-failure",
+              "no"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "title": "Terraform Group · Terraform",
+      "name": "tf_group_terraform",
+      "items": [
+        {
+          "name": "tf_group_resource_name",
+          "type": "str",
+          "title": "Resource Name",
+          "required": false,
+          "default": "group",
+          "config": {
+            "placeholder": "group"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Terraform Group · Group Identity",
+      "name": "tf_group_identity",
+      "items": [
+        {
+          "name": "group_name",
+          "type": "str",
+          "title": "Group Name",
+          "required": true,
+          "config": {
+            "placeholder": "Platform Engineering"
+          }
+        },
+        {
+          "name": "tf_group_path",
+          "type": "str",
+          "title": "Group Path",
+          "required": true,
+          "config": {
+            "placeholder": "platform-engineering"
+          }
+        },
+        {
+          "name": "parent_id",
+          "type": "int",
+          "title": "Parent Group ID",
+          "required": false,
+          "description": "Numeric GitLab parent group ID for creating a subgroup.",
+          "config": {
+            "placeholder": "123456"
+          }
+        },
+        {
+          "name": "tf_group_description",
+          "type": "str",
+          "title": "Description",
+          "required": false,
+          "config": {
+            "placeholder": "Platform engineering projects",
+            "textarea": true
+          }
+        },
+        {
+          "name": "tf_group_visibility_level",
+          "type": "enum",
+          "title": "Visibility",
+          "required": false,
+          "default": "private",
+          "config": {
+            "options": [
+              "private",
+              "internal",
+              "public"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "title": "Terraform Group · Settings",
+      "name": "tf_group_settings",
+      "items": [
+        {
+          "name": "project_creation_level",
+          "type": "enum",
+          "title": "Project Creation Level",
+          "required": false,
+          "default": "maintainer",
+          "config": {
+            "options": [
+              "noone",
+              "maintainer",
+              "developer"
+            ]
+          }
+        },
+        {
+          "name": "subgroup_creation_level",
+          "type": "enum",
+          "title": "Subgroup Creation Level",
+          "required": false,
+          "default": "maintainer",
+          "config": {
+            "options": [
+              "owner",
+              "maintainer"
+            ]
+          }
+        },
+        {
+          "name": "tf_group_request_access_enabled",
+          "type": "bool",
+          "title": "Allow Access Requests",
+          "required": false,
+          "default": false
+        },
+        {
+          "name": "tf_group_lfs_enabled",
+          "type": "bool",
+          "title": "Git LFS",
+          "required": false,
+          "default": true
+        },
+        {
+          "name": "require_two_factor_authentication",
+          "type": "bool",
+          "title": "Require Two-Factor Authentication",
+          "required": false,
+          "default": false
+        },
+        {
+          "name": "two_factor_grace_period",
+          "type": "int",
+          "title": "Two-Factor Grace Period",
+          "required": false,
+          "default": 48,
+          "config": {
+            "placeholder": "48",
+            "unit": "hours"
+          }
+        },
+        {
+          "name": "permanently_remove_on_delete",
+          "type": "bool",
+          "title": "Permanently Remove On Delete",
+          "required": false,
+          "default": false
+        }
+      ]
+    },
+    {
+      "title": "Terraform Group Membership · Terraform",
+      "name": "tf_group_membership_terraform",
+      "items": [
+        {
+          "name": "tf_group_membership_resource_name",
+          "type": "str",
+          "title": "Resource Name",
+          "required": false,
+          "default": "membership",
+          "config": {
+            "placeholder": "membership"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Terraform Group Membership · Membership",
+      "name": "tf_group_membership_membership",
+      "items": [
+        {
+          "name": "group_id",
+          "type": "int",
+          "title": "Group ID",
+          "required": true,
+          "description": "Numeric GitLab group ID.",
+          "config": {
+            "placeholder": "123456"
+          },
+          "default": 123456
+        },
+        {
+          "name": "user_id",
+          "type": "int",
+          "title": "User ID",
+          "required": true,
+          "description": "Numeric GitLab user ID.",
+          "config": {
+            "placeholder": "42"
+          },
+          "default": 42
+        },
+        {
+          "name": "access_level",
+          "type": "enum",
+          "title": "Access Level",
+          "required": false,
+          "default": "developer",
+          "config": {
+            "options": [
+              "guest",
+              "reporter",
+              "developer",
+              "maintainer",
+              "owner"
+            ]
+          }
+        },
+        {
+          "name": "expires_at",
+          "type": "str",
+          "title": "Expires At",
+          "required": false,
+          "description": "Optional expiration date in YYYY-MM-DD format.",
+          "config": {
+            "placeholder": "2026-12-31"
+          }
+        },
+        {
+          "name": "skip_subresources_on_destroy",
+          "type": "bool",
+          "title": "Skip Subresources On Destroy",
+          "required": false,
+          "default": false
+        },
+        {
+          "name": "unassign_issuables_on_destroy",
+          "type": "bool",
+          "title": "Unassign Issuables On Destroy",
+          "required": false,
+          "default": false
+        }
+      ]
+    },
+    {
+      "title": "Terraform Group Variable · Terraform",
+      "name": "tf_group_variable_terraform",
+      "items": [
+        {
+          "name": "tf_group_variable_resource_name",
+          "type": "str",
+          "title": "Resource Name",
+          "required": false,
+          "default": "variable",
+          "config": {
+            "placeholder": "variable"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Terraform Group Variable · Variable",
+      "name": "tf_group_variable_variable",
+      "items": [
+        {
+          "name": "group",
+          "type": "str",
+          "title": "Group",
+          "required": true,
+          "description": "Group ID or full path, for example platform/team.",
+          "config": {
+            "placeholder": "platform/team"
+          }
+        },
+        {
+          "name": "tf_group_variable_key",
+          "type": "str",
+          "title": "Key",
+          "required": true,
+          "config": {
+            "placeholder": "DOCKER_REGISTRY"
+          }
+        },
+        {
+          "name": "tf_group_variable_description",
+          "type": "str",
+          "title": "Description",
+          "required": false,
+          "config": {
+            "placeholder": "Container registry hostname"
+          }
+        },
+        {
+          "name": "tf_group_variable_environment_scope",
+          "type": "str",
+          "title": "Environment Scope",
+          "required": false,
+          "default": "*",
+          "config": {
+            "placeholder": "*"
+          }
+        },
+        {
+          "name": "tf_group_variable_variable_type",
+          "type": "enum",
+          "title": "Variable Type",
+          "required": false,
+          "default": "env_var",
+          "config": {
+            "options": [
+              "env_var",
+              "file"
+            ]
+          }
+        },
+        {
+          "name": "tf_group_variable_protected",
+          "type": "bool",
+          "title": "Protected",
+          "required": false,
+          "default": false
+        },
+        {
+          "name": "tf_group_variable_masked",
+          "type": "bool",
+          "title": "Masked",
+          "required": false,
+          "default": false
+        },
+        {
+          "name": "tf_group_variable_hidden",
+          "type": "bool",
+          "title": "Hidden",
+          "required": false,
+          "default": false,
+          "needs": [
+            "tf_group_variable_masked=true"
+          ]
+        },
+        {
+          "name": "tf_group_variable_raw",
+          "type": "bool",
+          "title": "Raw",
+          "required": false,
+          "default": true
+        }
+      ]
+    },
+    {
+      "title": "Terraform Project · Terraform",
+      "name": "tf_project_terraform",
+      "items": [
+        {
+          "name": "tf_project_resource_name",
+          "type": "str",
+          "title": "Resource Name",
+          "required": false,
+          "default": "project",
+          "config": {
+            "placeholder": "project"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Terraform Project · Project Identity",
+      "name": "tf_project_identity",
+      "items": [
+        {
+          "name": "project_name",
+          "type": "str",
+          "title": "Project Name",
+          "required": true,
+          "config": {
+            "placeholder": "my-app"
+          }
+        },
+        {
+          "name": "tf_project_path",
+          "type": "str",
+          "title": "Project Path",
+          "required": false,
+          "config": {
+            "placeholder": "my-app"
+          }
+        },
+        {
+          "name": "namespace_id",
+          "type": "int",
+          "title": "Namespace ID",
+          "required": false,
+          "description": "Numeric GitLab group or namespace ID where the project should be created. Leave empty to resolve the namespace from a group full path or user username below.",
+          "config": {
+            "placeholder": "123456"
+          }
+        },
+        {
+          "name": "namespace_group_full_path",
+          "type": "str",
+          "title": "Namespace Group Full Path",
+          "required": false,
+          "description": "Optional GitLab group full path used to look up namespace_id, for example platform/team.",
+          "config": {
+            "placeholder": "platform/team"
+          }
+        },
+        {
+          "name": "namespace_user_username",
+          "type": "str",
+          "title": "Namespace User Username",
+          "required": false,
+          "description": "Optional GitLab username used to look up the user's namespace_id.",
+          "config": {
+            "placeholder": "octocat"
+          }
+        },
+        {
+          "name": "tf_project_description",
+          "type": "str",
+          "title": "Description",
+          "required": false,
+          "config": {
+            "placeholder": "Application repository",
+            "textarea": true
+          }
+        },
+        {
+          "name": "tf_project_visibility_level",
+          "type": "enum",
+          "title": "Visibility",
+          "required": false,
+          "default": "private",
+          "config": {
+            "options": [
+              "private",
+              "internal",
+              "public"
+            ]
+          }
+        },
+        {
+          "name": "topics",
+          "type": "str",
+          "title": "Topics",
+          "required": false,
+          "description": "Comma-separated project topics.",
+          "config": {
+            "placeholder": "terraform,homelab,app"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Terraform Project · Repository",
+      "name": "tf_project_repository",
+      "items": [
+        {
+          "name": "default_branch",
+          "type": "str",
+          "title": "Default Branch",
+          "required": false,
+          "default": "main",
+          "config": {
+            "placeholder": "main"
+          }
+        },
+        {
+          "name": "initialize_with_readme",
+          "type": "bool",
+          "title": "Initialize With README",
+          "required": false,
+          "default": true
+        },
+        {
+          "name": "tf_project_lfs_enabled",
+          "type": "bool",
+          "title": "Git LFS",
+          "required": false,
+          "default": true
+        },
+        {
+          "name": "tf_project_request_access_enabled",
+          "type": "bool",
+          "title": "Allow Access Requests",
+          "required": false,
+          "default": false
+        },
+        {
+          "name": "shared_runners_enabled",
+          "type": "bool",
+          "title": "Shared Runners",
+          "required": false,
+          "default": true
+        }
+      ]
+    },
+    {
+      "title": "Terraform Project Environment · Terraform",
+      "name": "tf_project_environment_terraform",
+      "items": [
+        {
+          "name": "tf_project_environment_resource_name",
+          "type": "str",
+          "title": "Resource Name",
+          "required": false,
+          "default": "environment",
+          "config": {
+            "placeholder": "environment"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Terraform Project Environment · Environment",
+      "name": "tf_project_environment_environment",
+      "items": [
+        {
+          "name": "tf_project_environment_project",
+          "type": "str",
+          "title": "Project",
+          "required": true,
+          "description": "Project ID or full path, for example group/project.",
+          "config": {
+            "placeholder": "group/project"
+          }
+        },
+        {
+          "name": "tf_project_environment_name",
+          "type": "str",
+          "title": "Environment Name",
+          "required": true,
+          "default": "production",
+          "config": {
+            "placeholder": "production"
+          }
+        },
+        {
+          "name": "tf_project_environment_description",
+          "type": "str",
+          "title": "Description",
+          "required": false,
+          "config": {
+            "placeholder": "Production environment"
+          }
+        },
+        {
+          "name": "tf_project_environment_external_url",
+          "type": "str",
+          "title": "External URL",
+          "required": false,
+          "config": {
+            "placeholder": "https://app.example.com"
+          }
+        },
+        {
+          "name": "tier",
+          "type": "enum",
+          "title": "Tier",
+          "required": false,
+          "default": "production",
+          "config": {
+            "options": [
+              "production",
+              "staging",
+              "testing",
+              "development",
+              "other"
+            ]
+          }
+        },
+        {
+          "name": "kubernetes_namespace",
+          "type": "str",
+          "title": "Kubernetes Namespace",
+          "required": false,
+          "config": {
+            "placeholder": "production"
+          }
+        },
+        {
+          "name": "stop_before_destroy",
+          "type": "bool",
+          "title": "Stop Before Destroy",
+          "required": false,
+          "default": true
+        }
+      ]
+    },
+    {
+      "title": "Terraform Project Hook · Terraform",
+      "name": "tf_project_hook_terraform",
+      "items": [
+        {
+          "name": "tf_project_hook_resource_name",
+          "type": "str",
+          "title": "Resource Name",
+          "required": false,
+          "default": "hook",
+          "config": {
+            "placeholder": "hook"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Terraform Project Hook · Hook",
+      "name": "tf_project_hook_hook",
+      "items": [
+        {
+          "name": "tf_project_hook_project",
+          "type": "str",
+          "title": "Project",
+          "required": true,
+          "description": "Project ID or full path, for example group/project.",
+          "config": {
+            "placeholder": "group/project"
+          }
+        },
+        {
+          "name": "url",
+          "type": "str",
+          "title": "Webhook URL",
+          "required": true,
+          "config": {
+            "placeholder": "https://example.com/gitlab-webhook"
+          }
+        },
+        {
+          "name": "tf_project_hook_name",
+          "type": "str",
+          "title": "Name",
+          "required": false,
+          "config": {
+            "placeholder": "Deployment webhook"
+          }
+        },
+        {
+          "name": "tf_project_hook_description",
+          "type": "str",
+          "title": "Description",
+          "required": false,
+          "config": {
+            "placeholder": "Notify deployment system"
+          }
+        },
+        {
+          "name": "enable_ssl_verification",
+          "type": "bool",
+          "title": "Verify SSL",
+          "required": false,
+          "default": true
+        },
+        {
+          "name": "push_events_branch_filter",
+          "type": "str",
+          "title": "Push Branch Filter",
+          "required": false,
+          "config": {
+            "placeholder": "main"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Terraform Project Hook · Events",
+      "name": "tf_project_hook_events",
+      "items": [
+        {
+          "name": "push_events",
+          "type": "bool",
+          "title": "Push Events",
+          "required": false,
+          "default": true
+        },
+        {
+          "name": "merge_requests_events",
+          "type": "bool",
+          "title": "Merge Request Events",
+          "required": false,
+          "default": true
+        },
+        {
+          "name": "pipeline_events",
+          "type": "bool",
+          "title": "Pipeline Events",
+          "required": false,
+          "default": true
+        },
+        {
+          "name": "job_events",
+          "type": "bool",
+          "title": "Job Events",
+          "required": false,
+          "default": false
+        },
+        {
+          "name": "tag_push_events",
+          "type": "bool",
+          "title": "Tag Push Events",
+          "required": false,
+          "default": false
+        },
+        {
+          "name": "releases_events",
+          "type": "bool",
+          "title": "Release Events",
+          "required": false,
+          "default": false
+        },
+        {
+          "name": "deployment_events",
+          "type": "bool",
+          "title": "Deployment Events",
+          "required": false,
+          "default": false
+        },
+        {
+          "name": "issues_events",
+          "type": "bool",
+          "title": "Issue Events",
+          "required": false,
+          "default": false
+        },
+        {
+          "name": "note_events",
+          "type": "bool",
+          "title": "Note Events",
+          "required": false,
+          "default": false
+        },
+        {
+          "name": "wiki_page_events",
+          "type": "bool",
+          "title": "Wiki Page Events",
+          "required": false,
+          "default": false
+        }
+      ]
+    },
+    {
+      "title": "Terraform Project Milestone · Terraform",
+      "name": "tf_project_milestone_terraform",
+      "items": [
+        {
+          "name": "tf_project_milestone_resource_name",
+          "type": "str",
+          "title": "Resource Name",
+          "required": false,
+          "default": "milestone",
+          "config": {
+            "placeholder": "milestone"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Terraform Project Milestone · Milestone",
+      "name": "tf_project_milestone_milestone",
+      "items": [
+        {
+          "name": "tf_project_milestone_project",
+          "type": "str",
+          "title": "Project",
+          "required": true,
+          "description": "Project ID or full path, for example group/project.",
+          "config": {
+            "placeholder": "group/project"
+          }
+        },
+        {
+          "name": "title",
+          "type": "str",
+          "title": "Title",
+          "required": true,
+          "config": {
+            "placeholder": "v1.0"
+          }
+        },
+        {
+          "name": "tf_project_milestone_description",
+          "type": "str",
+          "title": "Description",
+          "required": false,
+          "config": {
+            "placeholder": "First stable release",
+            "textarea": true
+          }
+        },
+        {
+          "name": "start_date",
+          "type": "str",
+          "title": "Start Date",
+          "required": false,
+          "description": "Date in YYYY-MM-DD format.",
+          "config": {
+            "placeholder": "2026-01-01"
+          }
+        },
+        {
+          "name": "due_date",
+          "type": "str",
+          "title": "Due Date",
+          "required": false,
+          "description": "Date in YYYY-MM-DD format.",
+          "config": {
+            "placeholder": "2026-03-31"
+          }
+        },
+        {
+          "name": "state",
+          "type": "enum",
+          "title": "State",
+          "required": false,
+          "default": "active",
+          "config": {
+            "options": [
+              "active",
+              "closed"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "title": "Terraform Project Variable · Terraform",
+      "name": "tf_project_variable_terraform",
+      "items": [
+        {
+          "name": "tf_project_variable_resource_name",
+          "type": "str",
+          "title": "Resource Name",
+          "required": false,
+          "default": "variable",
+          "config": {
+            "placeholder": "variable"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Terraform Project Variable · Variable",
+      "name": "tf_project_variable_variable",
+      "items": [
+        {
+          "name": "tf_project_variable_project",
+          "type": "str",
+          "title": "Project",
+          "required": true,
+          "description": "Project ID or full path, for example group/project.",
+          "config": {
+            "placeholder": "group/project"
+          }
+        },
+        {
+          "name": "tf_project_variable_key",
+          "type": "str",
+          "title": "Key",
+          "required": true,
+          "config": {
+            "placeholder": "DOCKER_REGISTRY"
+          }
+        },
+        {
+          "name": "tf_project_variable_description",
+          "type": "str",
+          "title": "Description",
+          "required": false,
+          "config": {
+            "placeholder": "Container registry hostname"
+          }
+        },
+        {
+          "name": "tf_project_variable_environment_scope",
+          "type": "str",
+          "title": "Environment Scope",
+          "required": false,
+          "default": "*",
+          "config": {
+            "placeholder": "*"
+          }
+        },
+        {
+          "name": "tf_project_variable_variable_type",
+          "type": "enum",
+          "title": "Variable Type",
+          "required": false,
+          "default": "env_var",
+          "config": {
+            "options": [
+              "env_var",
+              "file"
+            ]
+          }
+        },
+        {
+          "name": "tf_project_variable_protected",
+          "type": "bool",
+          "title": "Protected",
+          "required": false,
+          "default": false
+        },
+        {
+          "name": "tf_project_variable_masked",
+          "type": "bool",
+          "title": "Masked",
+          "required": false,
+          "default": false
+        },
+        {
+          "name": "tf_project_variable_hidden",
+          "type": "bool",
+          "title": "Hidden",
+          "required": false,
+          "default": false,
+          "needs": [
+            "tf_project_variable_masked=true"
+          ]
+        },
+        {
+          "name": "tf_project_variable_raw",
+          "type": "bool",
+          "title": "Raw",
+          "required": false,
+          "default": true
+        }
+      ]
+    },
+    {
+      "title": "Terraform Provider · Terraform",
+      "name": "tf_provider_terraform",
+      "items": [
+        {
+          "name": "terraform_required_version",
+          "type": "str",
+          "title": "Required Terraform Version",
+          "required": false,
+          "default": ">= 1.6.0",
+          "config": {
+            "placeholder": ">= 1.6.0"
+          }
+        },
+        {
+          "name": "gitlab_provider_version",
+          "type": "str",
+          "title": "GitLab Provider Version",
+          "required": false,
+          "default": "~> 19.1",
+          "config": {
+            "placeholder": "~> 19.1"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Terraform Provider · Provider",
+      "name": "tf_provider_provider",
+      "items": [
+        {
+          "name": "gitlab_base_url",
+          "type": "str",
+          "title": "GitLab API Base URL",
+          "required": false,
+          "default": "https://gitlab.com/api/v4/",
+          "config": {
+            "placeholder": "https://gitlab.example.com/api/v4/"
+          }
+        },
+        {
+          "name": "gitlab_cacert_file",
+          "type": "str",
+          "title": "Custom CA Certificate File",
+          "required": false,
+          "config": {
+            "placeholder": "/etc/ssl/certs/gitlab-ca.pem"
+          }
+        },
+        {
+          "name": "gitlab_skip_tls_verify",
+          "type": "bool",
+          "title": "Skip TLS Verification",
+          "required": false,
+          "default": false,
+          "description": "Disable TLS certificate verification. Use only for self-signed lab endpoints when a CA bundle is not available."
+        }
+      ]
+    }
+  ]
+}

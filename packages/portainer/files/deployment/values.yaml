@@ -1,0 +1,33 @@
+---
+# Helm chart: portainer
+# Helm repository: https://portainer.github.io/k8s/
+# Helm chart version: 239.4.0
+
+image:
+  repository: portainer/portainer-ce
+  tag: 2.41.0
+  pullPolicy: IfNotPresent
+
+service:
+  type: << network_mode >>
+<%- if helm_traefik_enabled %>
+
+ingress:
+  enabled: true
+  hosts:
+    - host: << helm_traefik_host >>
+      paths:
+        - path: /
+          port: "9000"
+<%- if helm_traefik_tls_enabled %>
+  tls:
+    - secretName: << traefik_tls_secret >>
+      hosts:
+        - << helm_traefik_host >>
+<%- endif %>
+<%- endif %>
+<%- if volumes_mode == 'existing-pvc' %>
+
+persistence:
+  existingClaim: << volumes_pvc_name >>
+<%- endif %>

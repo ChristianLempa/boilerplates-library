@@ -1,0 +1,318 @@
+{
+  "schema": "boilerplates/template/v1",
+  "slug": "checkmk-compose",
+  "metadata": {
+    "name": "Checkmk",
+    "description": "Checkmk deployment, agent installation, and host registration.",
+    "tags": [
+      "traefik"
+    ],
+    "icon": {
+      "provider": "selfhst",
+      "id": "checkmk",
+      "color": "emerald"
+    },
+    "draft": false
+  },
+  "variables": [
+    {
+      "title": "Shared Ansible Checkmk · Checkmk Configuration",
+      "name": "shared_monitoring_checkmk",
+      "items": [
+        {
+          "name": "checkmk_server",
+          "type": "str",
+          "title": "Checkmk Server",
+          "required": true
+        },
+        {
+          "name": "checkmk_protocol",
+          "type": "str",
+          "title": "Protocol",
+          "required": true,
+          "default": "https",
+          "config": {
+            "placeholder": "https"
+          }
+        },
+        {
+          "name": "checkmk_site",
+          "type": "str",
+          "title": "Checkmk Site",
+          "required": true,
+          "default": "cmk",
+          "config": {
+            "placeholder": "cmk"
+          }
+        },
+        {
+          "name": "checkmk_user",
+          "type": "str",
+          "title": "Checkmk Automation User",
+          "required": true
+        }
+      ]
+    },
+    {
+      "title": "Compose · General",
+      "name": "compose_general",
+      "items": [
+        {
+          "name": "service_name",
+          "type": "str",
+          "title": "Service Name",
+          "required": true,
+          "default": "checkmk",
+          "config": {
+            "placeholder": "checkmk"
+          }
+        },
+        {
+          "name": "container_timezone",
+          "type": "str",
+          "title": "Container Timezone",
+          "required": false,
+          "config": {
+            "placeholder": "Europe/Berlin"
+          }
+        },
+        {
+          "name": "user_uid",
+          "type": "int",
+          "title": "User Uid",
+          "required": false,
+          "default": 1000,
+          "config": {
+            "placeholder": "1000"
+          }
+        },
+        {
+          "name": "user_gid",
+          "type": "int",
+          "title": "User Gid",
+          "required": false,
+          "default": 1000,
+          "config": {
+            "placeholder": "1000"
+          }
+        },
+        {
+          "name": "restart_policy",
+          "type": "enum",
+          "title": "Restart Policy",
+          "required": true,
+          "default": "unless-stopped",
+          "config": {
+            "options": [
+              "unless-stopped",
+              "always",
+              "on-failure",
+              "no"
+            ]
+          }
+        },
+        {
+          "name": "cmk_site_id",
+          "type": "str",
+          "title": "CheckMK site ID",
+          "required": true,
+          "default": "cmk",
+          "config": {
+            "placeholder": "cmk"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Compose · Volume Names",
+      "name": "compose_volume_names",
+      "items": [
+        {
+          "name": "volume_data_name",
+          "type": "str",
+          "title": "Data Volume Name",
+          "required": false,
+          "default": "",
+          "config": {
+            "placeholder": "checkmk_data"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Compose · Traefik",
+      "name": "compose_traefik",
+      "toggle": "traefik_enabled",
+      "items": [
+        {
+          "name": "traefik_enabled",
+          "type": "bool",
+          "title": "Traefik",
+          "required": false,
+          "default": false
+        },
+        {
+          "name": "traefik_host",
+          "type": "str",
+          "title": "Host",
+          "required": true,
+          "config": {
+            "placeholder": "checkmk"
+          }
+        },
+        {
+          "name": "traefik_domain",
+          "type": "str",
+          "title": "Domain",
+          "required": true,
+          "config": {
+            "placeholder": "home.arpa"
+          }
+        },
+        {
+          "name": "traefik_entrypoint",
+          "type": "str",
+          "title": "Entrypoint",
+          "required": true,
+          "default": "web",
+          "config": {
+            "placeholder": "web"
+          }
+        },
+        {
+          "name": "traefik_network",
+          "type": "str",
+          "title": "Network",
+          "required": true,
+          "default": "traefik",
+          "config": {
+            "placeholder": "traefik"
+          }
+        },
+        {
+          "name": "traefik_tls_enabled",
+          "type": "bool",
+          "title": "TLS",
+          "required": false,
+          "default": false
+        },
+        {
+          "name": "traefik_tls_entrypoint",
+          "type": "str",
+          "title": "TLS Entrypoint",
+          "required": true,
+          "default": "websecure",
+          "config": {
+            "placeholder": "websecure"
+          },
+          "needs": [
+            "traefik_tls_enabled=true"
+          ]
+        },
+        {
+          "name": "traefik_tls_certresolver",
+          "type": "str",
+          "title": "Cert Resolver",
+          "required": true,
+          "default": "cloudflare",
+          "config": {
+            "placeholder": "cloudflare"
+          },
+          "needs": [
+            "traefik_tls_enabled=true"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Compose · Ports",
+      "name": "compose_ports",
+      "items": [
+        {
+          "name": "ports_http",
+          "type": "int",
+          "title": "HTTP Port",
+          "required": false,
+          "default": 5000,
+          "config": {
+            "placeholder": "5000"
+          }
+        },
+        {
+          "name": "ports_agent",
+          "type": "int",
+          "title": "Agent port",
+          "required": true,
+          "default": 8000,
+          "config": {
+            "placeholder": "8000"
+          }
+        },
+        {
+          "name": "ports_snmp",
+          "type": "int",
+          "title": "SNMP trap port",
+          "required": true,
+          "default": 162,
+          "config": {
+            "placeholder": "162"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Ansible Install Agent · Checkmk Configuration",
+      "name": "install_agent_checkmk",
+      "items": [
+        {
+          "name": "checkmk_auto_activate",
+          "type": "bool",
+          "title": "Auto Activate Agent",
+          "required": false
+        },
+        {
+          "name": "checkmk_tls",
+          "type": "bool",
+          "title": "TLS",
+          "required": false
+        },
+        {
+          "name": "checkmk_host",
+          "type": "str",
+          "title": "Checkmk Host Name",
+          "required": true
+        }
+      ]
+    },
+    {
+      "title": "Ansible Manage Host · Host Configuration",
+      "name": "manage_host_host",
+      "items": [
+        {
+          "name": "host_name",
+          "type": "str",
+          "title": "Host Name",
+          "required": true,
+          "description": "Hostname to add to Checkmk"
+        },
+        {
+          "name": "host_ip",
+          "type": "str",
+          "title": "Host IP",
+          "required": true,
+          "description": "IP address of the host"
+        },
+        {
+          "name": "host_folder",
+          "type": "str",
+          "title": "Folder Path",
+          "required": true,
+          "default": "/",
+          "config": {
+            "placeholder": "/"
+          }
+        }
+      ]
+    }
+  ]
+}

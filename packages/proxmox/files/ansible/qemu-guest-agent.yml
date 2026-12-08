@@ -1,0 +1,36 @@
+---
+- name: Set up QEMU Guest Agent on Proxmox VMs
+  hosts: proxmox_guests
+  become: true
+  gather_facts: true
+
+  tasks:
+    - name: Require a supported guest OS
+      ansible.builtin.assert:
+        that:
+          - ansible_facts['distribution'] in ['Debian', 'Ubuntu']
+        fail_msg: This playbook supports Debian and Ubuntu guests only.
+
+    - name: Check that the host exposed the guest-agent channel
+      ansible.builtin.stat:
+        path: /dev/virtio-ports/org.qemu.guest_agent.0
+        follow: true
+      register: guest_agent_channel
+
+    - name: Require the guest-agent channel before installing
+      ansible.builtin.assert:
+        that:
+          - guest_agent_channel.stat.ischr | default(false)
+        fail_msg: Enable QEMU Guest Agent in the Proxmox VM options and stop and start the VM before retrying.
+
+    - name: Install QEMU Guest Agent
+      ansible.builtin.apt:
+        name: qemu-guest-agent
+        state: present
+        update_cache: true
+        cache_valid_time: 3600
+
+    - name: Start QEMU Guest Agent
+      ansible.builtin.systemd_service:
+        name: qemu-guest-agent.service
+        state: started

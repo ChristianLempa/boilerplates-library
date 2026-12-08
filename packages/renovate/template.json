@@ -1,0 +1,351 @@
+{
+  "schema": "boilerplates/template/v1",
+  "slug": "renovate-compose",
+  "metadata": {
+    "name": "Renovate",
+    "description": "Self-hosted Mend Renovate CE worker for GitLab that scans repositories and opens dependency update merge requests.",
+    "tags": [
+      "traefik"
+    ],
+    "icon": {
+      "provider": "selfhst",
+      "id": "mend-renovate",
+      "color": "blue"
+    },
+    "draft": false
+  },
+  "variables": [
+    {
+      "title": "Compose & Swarm · General",
+      "name": "shared_containers_general",
+      "items": [
+        {
+          "name": "container_hostname",
+          "type": "str",
+          "title": "Container Hostname",
+          "required": false,
+          "default": "renovate",
+          "config": {
+            "placeholder": "renovate"
+          }
+        },
+        {
+          "name": "container_timezone",
+          "type": "str",
+          "title": "Container Timezone",
+          "required": false,
+          "default": "UTC",
+          "config": {
+            "placeholder": "UTC"
+          }
+        },
+        {
+          "name": "container_loglevel",
+          "type": "enum",
+          "title": "Log Level",
+          "required": false,
+          "config": {
+            "options": [
+              "debug",
+              "info",
+              "warn",
+              "error"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "title": "Compose & Swarm · Traefik",
+      "name": "shared_containers_traefik",
+      "toggle": "traefik_enabled",
+      "items": [
+        {
+          "name": "traefik_enabled",
+          "type": "bool",
+          "title": "Traefik Enabled",
+          "required": false,
+          "default": false
+        },
+        {
+          "name": "traefik_host",
+          "type": "str",
+          "title": "Host",
+          "required": true,
+          "config": {
+            "placeholder": "renovate"
+          }
+        },
+        {
+          "name": "traefik_domain",
+          "type": "str",
+          "title": "Domain",
+          "required": true,
+          "config": {
+            "placeholder": "home.arpa"
+          }
+        },
+        {
+          "name": "traefik_entrypoint",
+          "type": "str",
+          "title": "Traefik Entrypoint",
+          "required": false,
+          "default": "web",
+          "config": {
+            "placeholder": "web"
+          }
+        },
+        {
+          "name": "traefik_network",
+          "type": "str",
+          "title": "Network",
+          "required": false,
+          "default": "traefik",
+          "config": {
+            "placeholder": "traefik"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Compose & Swarm · Renovate Settings",
+      "name": "shared_containers_renovate-settings",
+      "items": [
+        {
+          "name": "renovate_platform",
+          "type": "enum",
+          "title": "Git Platform",
+          "required": false,
+          "default": "gitlab",
+          "config": {
+            "options": [
+              "gitlab"
+            ]
+          }
+        },
+        {
+          "name": "renovate_endpoint",
+          "type": "str",
+          "title": "Git Endpoint",
+          "required": false,
+          "default": "https://gitlab.com/api/v4/",
+          "config": {
+            "placeholder": "https://gitlab.com/api/v4/"
+          }
+        },
+        {
+          "name": "renovate_autodiscover",
+          "type": "bool",
+          "title": "Auto-discover repositories",
+          "required": false,
+          "default": false
+        }
+      ]
+    },
+    {
+      "title": "Compose & Swarm · Ports",
+      "name": "shared_containers_ports",
+      "items": [
+        {
+          "name": "ports_http",
+          "type": "int",
+          "title": "HTTP Port",
+          "required": false,
+          "default": 8080,
+          "config": {
+            "placeholder": "8080"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Compose · General",
+      "name": "compose_general",
+      "items": [
+        {
+          "name": "service_name",
+          "type": "str",
+          "title": "Service Name",
+          "required": true,
+          "default": "renovate",
+          "config": {
+            "placeholder": "renovate"
+          }
+        },
+        {
+          "name": "restart_policy",
+          "type": "enum",
+          "title": "Restart Policy",
+          "required": false,
+          "default": "unless-stopped",
+          "config": {
+            "options": [
+              "unless-stopped",
+              "always",
+              "on-failure",
+              "no"
+            ]
+          }
+        },
+        {
+          "name": "container_name",
+          "type": "str",
+          "title": "Container Name",
+          "required": false,
+          "default": "renovate",
+          "config": {
+            "placeholder": "renovate"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Compose · Traefik",
+      "name": "compose_traefik",
+      "toggle": "traefik_enabled",
+      "items": [
+        {
+          "name": "traefik_tls_enabled",
+          "type": "bool",
+          "title": "TLS",
+          "required": false,
+          "default": false
+        },
+        {
+          "name": "traefik_tls_entrypoint",
+          "type": "str",
+          "title": "Traefik Tls Entrypoint",
+          "required": false,
+          "default": "websecure",
+          "needs": [
+            "traefik_tls_enabled=true"
+          ],
+          "config": {
+            "placeholder": "websecure"
+          }
+        },
+        {
+          "name": "traefik_tls_certresolver",
+          "type": "str",
+          "title": "Cert Resolver",
+          "required": false,
+          "default": "",
+          "needs": [
+            "traefik_tls_enabled=true"
+          ],
+          "config": {
+            "placeholder": "cloudflare"
+          }
+        }
+      ]
+    },
+    {
+      "title": "Swarm · General",
+      "name": "swarm_general",
+      "items": [
+        {
+          "name": "swarm_service_name",
+          "type": "str",
+          "title": "Service Name",
+          "required": false,
+          "default": "renovate",
+          "config": {
+            "placeholder": "renovate"
+          }
+        },
+        {
+          "name": "swarm_traefik_tls_certresolver",
+          "type": "str",
+          "title": "Cert Resolver",
+          "required": false,
+          "default": "",
+          "config": {
+            "placeholder": "cloudflare"
+          },
+          "needs": [
+            "traefik_enabled=true",
+            "swarm_traefik_tls_enabled=true"
+          ]
+        },
+        {
+          "name": "swarm_traefik_tls_entrypoint",
+          "type": "str",
+          "title": "Traefik Tls Entrypoint",
+          "required": false,
+          "default": "",
+          "config": {
+            "placeholder": "websecure"
+          },
+          "needs": [
+            "traefik_enabled=true",
+            "swarm_traefik_tls_enabled=true"
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Swarm · Traefik TLS",
+      "toggle": "swarm_traefik_tls_enabled",
+      "name": "swarm_traefik-tls",
+      "items": [
+        {
+          "name": "swarm_traefik_tls_enabled",
+          "type": "bool",
+          "title": "TLS",
+          "required": false,
+          "default": false
+        }
+      ]
+    },
+    {
+      "title": "Swarm · Swarm",
+      "name": "swarm_swarm",
+      "items": [
+        {
+          "name": "swarm_placement_mode",
+          "type": "enum",
+          "title": "Swarm Placement Mode",
+          "required": false,
+          "default": "replicated",
+          "config": {
+            "options": [
+              "replicated",
+              "global"
+            ]
+          }
+        },
+        {
+          "name": "swarm_replicas",
+          "type": "int",
+          "title": "Swarm Replicas",
+          "required": false,
+          "default": 1,
+          "needs": [
+            "swarm_placement_mode=replicated"
+          ],
+          "config": {
+            "slider": true,
+            "min": 1,
+            "max": 10,
+            "step": 1,
+            "placeholder": "1",
+            "unit": "replicas"
+          }
+        },
+        {
+          "name": "swarm_placement_host",
+          "type": "str",
+          "title": "Swarm Placement Host",
+          "required": false,
+          "default": "",
+          "needs": [
+            "swarm_placement_mode=replicated"
+          ],
+          "config": {
+            "placeholder": "swarm-node-1"
+          }
+        }
+      ]
+    }
+  ]
+}

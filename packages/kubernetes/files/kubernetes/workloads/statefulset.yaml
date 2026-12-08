@@ -1,0 +1,75 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: << statefulset_resource_name >>
+spec:
+  serviceName: << service_name >>
+  replicas: << statefulset_replicas >>
+  podManagementPolicy: << pod_management_policy >>
+  updateStrategy:
+    type: << statefulset_update_strategy >>
+  selector:
+    matchLabels:
+      app: << statefulset_app_label >>
+  template:
+    metadata:
+      labels:
+        app: << statefulset_app_label >>
+    spec:
+<%- if statefulset_service_account_name %>
+      serviceAccountName: << statefulset_service_account_name >>
+<%- endif %>
+      containers:
+        - name: << statefulset_container_name >>
+          image: << statefulset_image >>
+          imagePullPolicy: << statefulset_image_pull_policy >>
+<%- if statefulset_ports_enabled %>
+          ports:
+            - containerPort: << statefulset_container_port >>
+              protocol: << statefulset_container_port_protocol >>
+<%- if statefulset_container_port_name %>
+              name: << statefulset_container_port_name >>
+<%- endif %>
+<%- endif %>
+<%- if statefulset_env_literal_enabled or statefulset_env_secret_enabled %>
+          env:
+<%- if statefulset_env_literal_enabled %>
+            - name: << statefulset_env_literal_name >>
+              value: "<< statefulset_env_literal_value >>"
+<%- endif %>
+<%- if statefulset_env_secret_enabled %>
+            - name: << statefulset_env_secret_name >>
+              valueFrom:
+                secretKeyRef:
+                  name: << statefulset_env_secret_secret_name >>
+                  key: << statefulset_env_secret_secret_key >>
+<%- endif %>
+<%- endif %>
+<%- if persistence_enabled %>
+          volumeMounts:
+            - name: << volume_claim_name >>
+              mountPath: << statefulset_mount_path >>
+<%- endif %>
+<%- if statefulset_resources_enabled %>
+          resources:
+            limits:
+              cpu: << statefulset_resources_cpu_limit >>
+              memory: << statefulset_resources_memory_limit >>
+            requests:
+              cpu: << statefulset_resources_cpu_request >>
+              memory: << statefulset_resources_memory_request >>
+<%- endif %>
+<%- if persistence_enabled %>
+  volumeClaimTemplates:
+    - metadata:
+        name: << volume_claim_name >>
+      spec:
+<%- if storage_class %>
+        storageClassName: << storage_class >>
+<%- endif %>
+        accessModes:
+          - << access_mode >>
+        resources:
+          requests:
+            storage: << storage_size >>
+<%- endif %>

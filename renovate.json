@@ -60,9 +60,9 @@
         "custom.regex"
       ],
       "matchFileNames": [
-        "compose/mariadb/**",
-        "compose/postgres/**",
-        "swarm/postgres/**"
+        "packages/mariadb/files/deployment/compose.yaml",
+        "packages/postgres/files/deployment/compose.yaml",
+        "packages/postgres/files/deployment/swarm.compose.yaml"
       ],
       "matchUpdateTypes": [
         "major",
@@ -79,7 +79,8 @@
         "custom.regex"
       ],
       "matchFileNames": [
-        "compose/**"
+        "packages/*/files/deployment/compose.yaml",
+        "packages/*/files/deployment/*.compose.yaml"
       ],
       "additionalBranchPrefix": "compose-"
     },
@@ -89,7 +90,7 @@
         "custom.regex"
       ],
       "matchFileNames": [
-        "swarm/**"
+        "packages/*/files/deployment/swarm.compose.yaml"
       ],
       "additionalBranchPrefix": "swarm-"
     },
@@ -99,7 +100,8 @@
         "custom.regex"
       ],
       "matchFileNames": [
-        "helm/**"
+        "packages/*/files/deployment/values.yaml",
+        "packages/*/files/deployment/*.values.yaml"
       ],
       "additionalBranchPrefix": "helm-"
     },
@@ -109,7 +111,7 @@
         "custom.regex"
       ],
       "matchFileNames": [
-        "kubernetes/**"
+        "packages/*/files/kubernetes/**"
       ],
       "additionalBranchPrefix": "kubernetes-"
     },
@@ -169,7 +171,7 @@
       "customType": "regex",
       "description": "Update Helm chart versions in values-only template headers",
       "fileMatch": [
-        "^helm/.+/files/values\\.ya?ml$"
+        "^packages/[^/]+/files/deployment/(?:[^/]+\\.)?values\\.ya?ml$"
       ],
       "matchStrings": [
         "# Helm chart: (?<depName>[^\\s]+)\\r?\\n# Helm repository: (?<registryUrl>https?://[^\\s]+)\\r?\\n# Helm chart version: (?<currentValue>[^\\s]+)"
@@ -180,7 +182,7 @@
       "customType": "regex",
       "description": "Update Docker images in Compose and Swarm templates",
       "fileMatch": [
-        "^(compose|swarm)\/.+\/files\/.+\\.ya?ml$"
+        "^packages/[^/]+/files/deployment/(?:[^/]+\\.)?compose\\.ya?ml$"
       ],
       "matchStrings": [
         "image:\\s*(?<depName>[^:\\s]+):(?<currentValue>[^\\s\\n<]+)"
@@ -191,8 +193,8 @@
       "customType": "regex",
       "description": "Update Docker images in Helm and Kubernetes repository/tag templates",
       "fileMatch": [
-        "^helm\/.+\/files\/values\\.ya?ml$",
-        "^kubernetes\/.+\/files\/.+\\.ya?ml$"
+        "^packages/[^/]+/files/deployment/(?:[^/]+\\.)?values\\.ya?ml$",
+        "^packages/[^/]+/files/kubernetes/.+\\.ya?ml$"
       ],
       "matchStrings": [
         "repository:\\s*[\"']?(?<depName>[^:\\s\"']+)[\"']?\\s*\\n\\s*tag:\\s*[\"']?(?<currentValue>[^\\s\"']+)[\"']?"
@@ -203,7 +205,7 @@
       "customType": "regex",
       "description": "Update Terraform/OpenTofu providers and modules in templates",
       "fileMatch": [
-        "^terraform\/.+\/files\/.+\\.tf$"
+        "^packages/[^/]+/files/terraform/.+\\.tf$"
       ],
       "matchStrings": [
         "(?:source|module)\\s*=\\s*[\"'](?<depName>[^\"']+)[\"'](?:[\\s\\S]*?)version\\s*=\\s*[\"'](?<currentValue>[^\"']+)[\"']"
