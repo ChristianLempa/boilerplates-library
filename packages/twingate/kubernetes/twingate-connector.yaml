@@ -1,0 +1,14 @@
+---
+apiVersion: twingate.com/v1beta
+kind: TwingateConnector
+metadata:
+  <## Kubernetes object name for the TwingateConnector resource. ##>
+  name: << resource_name | default("twingate-connector") >>
+spec:
+  image:
+    repository: twingate/connector
+    tag: 1.88.0
+  <## Name to show for the operator-managed connector in Twingate. ##>
+  name: << connector_name >>
+  <## Notify administrators when the Kubernetes connector changes status. ##>
+  hasStatusNotificationsEnabled: << bool(status_notifications) | default(true) | lower >>

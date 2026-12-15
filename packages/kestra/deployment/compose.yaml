@@ -1,0 +1,65 @@
+services:
+  << service_name | default("kestra") >>:
+    image: kestra/kestra:v1.3.15
+    container_name: << container_name | default("kestra") >>
+    environment:
+      DATASOURCES_POSTGRES_PASSWORD: "${DATASOURCES_POSTGRES_PASSWORD:?Set DATASOURCES_POSTGRES_PASSWORD}"
+    entrypoint: /bin/bash
+    user: "<< container_user | default("root") >>"
+    command:
+      - -c
+      - /app/kestra server standalone --worker-thread=<< worker_threads: range(4, 256, 4) | default(128) >> -c config.yaml
+    volumes:
+<## Allow Kestra tasks to control the host Docker daemon through its socket. ##>
+<%- if docker_socket_enabled | default(true) %>
+      - /var/run/docker.sock:/var/run/docker.sock
+<%- endif %>
+<## Host directory for temporary task files. ##>
+      - << tmp_workdir_host | default("/tmp/kestra-wd") >>:/tmp/kestra-wd
+<## Named volume for persistent Kestra storage. ##>
+      - << storage_volume_name | default("kestra-data") >>:/app/storage
+      - ./config/config.yaml:/app/config.yaml:ro
+    networks:
+      - << network_name | default("proxy") >>
+<## @traefik Route the Kestra web interface through Traefik on the shared network. ##>
+<% input traefik.enabled | default(false) %>
+<% input traefik.host | default("kestra.home.arpa") %>
+<## Leave blank to route only the primary hostname.
+@example kp1web.home.arpa
+##>
+<% input traefik.secondary_hostname | default("") %>
+<## Optional middleware reference including its provider.
+@example authentik@file
+##>
+<% input traefik.middleware | default("") %>
+<%- if traefik.enabled %>
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.<< service_name >>.rule=Host(`<< traefik.host >>`)<% if traefik.secondary_hostname != "" %> || Host(`<< traefik.secondary_hostname >>`)<% endif %>
+<%- if traefik.tls_enabled | default(false) %>
+      - traefik.http.routers.<< service_name >>.entrypoints=<< traefik.tls_entrypoint | default("websecure") >>
+      - traefik.http.routers.<< service_name >>.tls=true
+      - traefik.http.routers.<< service_name >>.tls.certresolver=<< traefik.tls_certresolver | default("cloudflare") >>
+<%- else %>
+      - traefik.http.routers.<< service_name >>.entrypoints=<< traefik.entrypoint | default("web") >>
+<%- endif %>
+<%- if traefik.middleware != "" %>
+      - traefik.http.routers.<< service_name >>.middlewares=<< traefik.middleware >>
+<%- endif %>
+      - traefik.http.routers.<< service_name >>.service=<< service_name >>
+      - traefik.http.services.<< service_name >>.loadBalancer.server.port=8080
+<%- endif %>
+    restart: "<< restart_policy: ["unless-stopped", "always", "on-failure", "no"] | default("unless-stopped") >>"
+
+volumes:
+  << storage_volume_name >>:
+    driver: local
+
+networks:
+  << network_name >>:
+<## Use an existing Docker network instead of creating a project bridge. ##>
+<%- if network_external | default(true) %>
+    external: true
+<%- else %>
+    driver: bridge
+<%- endif %>

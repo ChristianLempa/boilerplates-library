@@ -1,0 +1,93 @@
+services:
+  << service_name | default("crowdsec") >>:
+    image: crowdsecurity/crowdsec:<< image_tag | default("v1.7.6") >>
+    container_name: << container_name | default("crowdsec") >>
+    environment:
+      - TZ=<< container_timezone | default("UTC") >>
+      <## Space-separated collections to install at startup. AppSec adds its own collections automatically. ##>
+      <% input collections | default("crowdsecurity/linux crowdsecurity/sshd crowdsecurity/traefik") %>
+      <## @appsec Inspect requests forwarded by a compatible remediation component.
+      @label AppSec
+      ##>
+      <% input appsec.enabled | default(false) %>
+      - COLLECTIONS=<< collections >><%- if appsec.enabled %> crowdsecurity/appsec-virtual-patching crowdsecurity/appsec-generic-rules<%- endif %>
+      <## @docker_logs Read matching containers' logs through the host Docker socket. ##>
+      <%- if docker_logs.enabled | default(false) %>
+      <## Set the group ID that owns the Docker socket on this host. ##>
+      - GID=<< docker_logs.group_id | default(998) >>
+      <%- endif %>
+      <## @console Enroll the engine in CrowdSec Console using ENROLL_KEY at deployment. ##>
+      <%- if console.enabled | default(false) %>
+      - ENROLL_KEY=${ENROLL_KEY:?Set ENROLL_KEY}
+      - ENROLL_INSTANCE_NAME=<< console.instance_name | default("crowdsec-homelab") >>
+      <## Comma-separated enrollment tags. Leave empty to omit them. ##>
+      <% input console.tags | default("homelab,edge") %>
+      <%- if console.tags != "" %>
+      - ENROLL_TAGS=<< console.tags >>
+      <%- endif %>
+      <%- endif %>
+      <## Register a Traefik bouncer using BOUNCER_KEY_TRAEFIK at deployment. ##>
+      <%- if traefik.bouncer | default(false) %>
+      - BOUNCER_KEY_TRAEFIK=${BOUNCER_KEY_TRAEFIK:?Set BOUNCER_KEY_TRAEFIK}
+      <%- endif %>
+    volumes:
+      - ./config/acquis.yaml:/etc/crowdsec/acquis.yaml:ro
+      - ./config/acquis.d:/etc/crowdsec/acquis.d:ro
+      <## Leave blank to use crowdsec_data for the engine's persistent data.
+      @example crowdsec_data
+      ##>
+      <% input volume_data_name | default("") %>
+      - << volume_data_name if volume_data_name != '' else 'crowdsec_data' >>:/var/lib/crowdsec/data
+      - /var/log:/var/log-host:ro
+      <%- if docker_logs.enabled %>
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      <%- endif %>
+      <## Read Traefik access logs from a mounted host directory. ##>
+      <%- if traefik.accesslog_enabled | default(false) %>
+      <## Host directory containing the Traefik access log. ##>
+      - << traefik.accesslog_mount_path | default("/var/log/traefik") >>:/var/log/traefik:ro
+      <%- endif %>
+    <## @lapi Publish the Local API on the Docker host.
+    @label Local API
+    ##>
+    <% input lapi.enabled | default(false) %>
+    <## Publish the AppSec listener on the Docker host. ##>
+    <% input appsec.expose | default(false) %>
+    <%- if lapi.enabled or (appsec.enabled and appsec.expose) %>
+    ports:
+      <%- if lapi.enabled %>
+      <## Host port mapped to the Local API. ##>
+      <% input int(lapi.port) | min(1) | max(65535) | default(8080) %>
+      - "<< lapi.bind_address | default("127.0.0.1") >>:<< lapi.port >>:8080"
+      <%- endif %>
+      <%- if appsec.enabled and appsec.expose %>
+      <## Host port mapped to the AppSec listener. ##>
+      <% input int(appsec.port) | min(1) | max(65535) | default(7422) %>
+      - "<< appsec.bind_address | default("127.0.0.1") >>:<< appsec.port >>:7422"
+      <%- endif %>
+    <%- endif %>
+    restart: '<< restart_policy: ["unless-stopped", "always", "on-failure", "no"] | default("unless-stopped") >>'
+    networks:
+      - crowdsec
+      <## Attach CrowdSec to a network shared with Traefik or another bouncer. ##>
+      <%- if traefik.network_enabled | default(false) %>
+      - << traefik.network | default("traefik") >>
+      <%- endif %>
+
+networks:
+  crowdsec:
+    driver: bridge
+  <%- if traefik.network_enabled %>
+  << traefik.network >>:
+    <## Reuse an existing Docker network rather than creating a named bridge. ##>
+    <%- if traefik.network_external | default(true) %>
+    external: true
+    <%- else %>
+    driver: bridge
+    name: << traefik.network >>
+    <%- endif %>
+  <%- endif %>
+
+volumes:
+  << volume_data_name if volume_data_name != '' else 'crowdsec_data' >>:
+    driver: local

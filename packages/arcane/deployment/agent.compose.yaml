@@ -1,0 +1,69 @@
+---
+services:
+  <## @agent Settings for the remote Docker host, independent of the manager. ##>
+  << agent.service_name | default("arcane-agent") >>:
+    image: ghcr.io/getarcaneapp/agent:v2.1.0
+    restart: "<< restart_policy >>"
+    <## Leave blank for Compose to generate a container name. ##>
+    <% input agent.container_name | default("") %>
+    <%- if agent.container_name and (agent.container_name | lower) not in ['true', 'false'] %>
+    container_name: << agent.container_name >>
+    <%- endif %>
+    environment:
+      <## Direct accepts connections from the manager. Edge connects outbound. ##>
+      <% input agent.connection_mode: ["direct", "edge"] | default("direct") %>
+      <%- if agent.connection_mode == 'direct' %>
+      AGENT_MODE: "true"
+      <%- elif agent.connection_mode == 'edge' %>
+      EDGE_AGENT: "true"
+      <%- endif %>
+      <## In edge mode, auto keeps a tunnel open when possible; poll checks periodically. ##>
+      EDGE_TRANSPORT: "<< agent.edge_transport: ["poll", "auto"] | default("poll") >>"
+      AGENT_TOKEN: "${ARCANE_AGENT_TOKEN:?Set ARCANE_AGENT_TOKEN}"
+      <## Arcane manager URL reachable from this agent.
+      @example https://arcane.example.com
+      ##>
+      MANAGER_API_URL: "<< url(agent.manager_api_url) | default("http://arcane:3552") >>"
+      TZ: "<< container_timezone >>"
+    volumes:
+      - << agent.docker_socket_path | default("/var/run/docker.sock") >>:/var/run/docker.sock
+      <% input agent.volume_mode: ["local", "mount", "nfs"] | default("local") %>
+      <## Host directory for agent data. Leave blank to use a local named volume.
+      @example /opt/arcane-agent/data
+      ##>
+      <% input agent.volume_mount_path | default("") %>
+      <## Leave blank to use the agent service name followed by -data. ##>
+      <% input agent.volume_data_name | default("") %>
+      <%- if agent.volume_mode == 'mount' and agent.volume_mount_path %>
+      - << agent.volume_mount_path >>:/app/data
+      <%- else %>
+      - << agent.volume_data_name if agent.volume_data_name else agent.service_name ~ "-data" >>:/app/data
+      <%- endif %>
+      <## Optional host directory for projects this agent manages under /app/data/projects. ##>
+      <%- if agent.project_mount_path | default("") %>
+      - << agent.project_mount_path >>:/app/data/projects
+      <%- endif %>
+    <%- if agent.connection_mode == 'direct' %>
+    ports:
+      - "<< int(agent.port) | default(3553) >>:3553"
+    <%- endif %>
+
+<%- if agent.volume_mode == 'local' or (agent.volume_mode == 'mount' and not agent.volume_mount_path) %>
+volumes:
+  << agent.volume_data_name if agent.volume_data_name else agent.service_name ~ "-data" >>:
+    driver: local
+<%- elif agent.volume_mode == 'nfs' %>
+volumes:
+  << agent.volume_data_name if agent.volume_data_name else agent.service_name ~ "-data" >>:
+    driver: local
+    driver_opts:
+      type: nfs
+      <## @agent.volume_nfs_server NFS server reachable from the agent host.
+      @example nas.home.arpa
+      ##>
+      o: addr=<< agent.volume_nfs_server | default("") >>,nfsvers=4,<< agent.volume_nfs_options | default("rw") >>
+      <## Export path for the agent's data.
+      @example /export/arcane-agent
+      ##>
+      device: ":<< agent.volume_nfs_path | default("") >>"
+<%- endif %>

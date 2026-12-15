@@ -1,0 +1,173 @@
+---
+services:
+  << service_name | default("pihole") >>:
+    image: docker.io/pihole/pihole:2026.04.1
+
+    <% input restart_policy: ["unless-stopped", "always", "on-failure", "no"] | default("unless-stopped") %>
+    restart: "<< restart_policy >>"
+    <% input container_name | default("pihole") %>
+    <%- if container_name != '' %>
+    container_name: << container_name >>
+    <%- endif %>
+
+    <## Leave blank to let Docker assign the hostname. ##>
+    <% input container_hostname | default("") %>
+    <%- if container_hostname != '' %>
+    hostname: << container_hostname >>
+    <%- endif %>
+
+    environment:
+      <## @container_timezone Time zone for the Compose container.
+      @example Europe/Berlin
+      ##>
+      - TZ=<< container_timezone | default("") >>
+      - PIHOLE_UID=<< user_uid | default(1000) >>
+      - PIHOLE_GID=<< user_gid | default(1000) >>
+      - FTLCONF_webserver_api_password=${WEBPASSWORD:?Set WEBPASSWORD}
+      <## Leave blank for Compose's default network, or choose bridge, host or macvlan.
+      @example bridge
+      ##>
+      <% input network_mode | default("") %>
+      <%- if network_mode == 'bridge' %>
+      - FTLCONF_dns_listeningMode=all
+      <%- endif %>
+
+    <## @traefik Route the web interface through Traefik instead of publishing its ports. ##>
+    <% input traefik.enabled | default(false) %>
+    <%- if network_mode == 'host' %>
+    network_mode: host
+    <%- elif network_mode == 'bridge' or network_mode == 'macvlan' or traefik.enabled %>
+    networks:
+      <%- if traefik.enabled %>
+      <## @traefik.network Existing Docker network shared with Traefik. ##>
+      << traefik.network | default("traefik") >>:
+      <%- endif %>
+      <%- if network_mode == 'macvlan' %>
+      << network_name | default("pihole_network") >>:
+        <## Reserve an unused IPv4 address on the macvlan subnet. ##>
+        ipv4_address: << network_macvlan_ipv4_address | default("IP_ADDRESS") >>
+      <%- elif network_mode == 'bridge' %>
+      << network_name >>:
+      <%- endif %>
+    <%- endif %>
+
+    <%- if network_mode == '' or network_mode == 'bridge' or traefik.enabled %>
+    ports:
+      <%- if not traefik.enabled %>
+      - "<< ports_http | default(80) >>:80/tcp"
+      - "<< ports_https | default(443) >>:443/tcp"
+      <%- endif %>
+      - "<< ports_dns | default(53) >>:53/tcp"
+      - "<< ports_dns >>:53/udp"
+      - "<< ports_ntp | default(123) >>:123/udp"
+    <%- endif %>
+
+    volumes:
+      <## @volume_mode Use a local Docker volume, a bind mount on the host or an NFS export. ##>
+      <% input volume_mode: ["local", "mount", "nfs"] | default("local") %>
+      <%- if volume_mode == 'mount' %>
+      - << volume_mount_path | default("/data") >>/dnsmasq:/etc/dnsmasq.d:rw
+      - << volume_mount_path >>/pihole:/etc/pihole:rw
+      <%- else %>
+      <## @volume_dnsmasq_name Leave blank to derive the volume name from the service name. Applies only to Compose.
+      @example pihole-dnsmasq
+      ##>
+      <% input volume_dnsmasq_name | default("") %>
+      - << volume_dnsmasq_name if volume_dnsmasq_name != '' else service_name ~ "-dnsmasq" >>:/etc/dnsmasq.d
+      <## @volume_pihole_name Leave blank to derive the volume name from the service name. Applies only to Compose.
+      @example pihole-pihole
+      ##>
+      <% input volume_pihole_name | default("") %>
+      - << volume_pihole_name if volume_pihole_name != '' else service_name ~ "-pihole" >>:/etc/pihole
+      <%- endif %>
+
+    cap_add:
+      - NET_ADMIN
+      - SYS_TIME
+
+    <%- if traefik.enabled %>
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=<< traefik.network >>
+      - traefik.http.services.<< service_name >>-web.loadBalancer.server.port=80
+      - traefik.http.routers.<< service_name >>-http.service=<< service_name >>-web
+      <## @traefik.hostname DNS name matched by the Traefik routers, without a scheme or path.
+      @example pihole.home.arpa
+      ##>
+      - traefik.http.routers.<< service_name >>-http.rule=Host(`<< traefik.hostname >>`)
+      <## @traefik.entrypoint Entrypoint name configured in Traefik.
+      @label HTTP entrypoint (Compose)
+      ##>
+      - traefik.http.routers.<< service_name >>-http.entrypoints=<< traefik.entrypoint | default("web") >>
+      <## @traefik.tls_enabled Add an HTTPS router alongside the HTTP router.
+      @label TLS
+      ##>
+      <%- if traefik.tls_enabled | default(false) %>
+      - traefik.http.routers.<< service_name >>-https.service=<< service_name >>-web
+      - traefik.http.routers.<< service_name >>-https.rule=Host(`<< traefik.hostname >>`)
+      <## @traefik.tls_entrypoint Entrypoint name configured in Traefik.
+      @label TLS entrypoint (Compose)
+      ##>
+      - traefik.http.routers.<< service_name >>-https.entrypoints=<< traefik.tls_entrypoint | default("websecure") >>
+      - traefik.http.routers.<< service_name >>-https.tls=true
+      <## @traefik.tls_certresolver Certificate resolver configured in Traefik.
+      @label Certificate resolver
+      ##>
+      - traefik.http.routers.<< service_name >>-https.tls.certresolver=<< traefik.tls_certresolver | default("cloudflare") >>
+      <%- endif %>
+    <%- endif %>
+
+
+<%- if volume_mode == 'local' %>
+volumes:
+  << volume_dnsmasq_name if volume_dnsmasq_name != '' else service_name ~ "-dnsmasq" >>:
+    driver: local
+  << volume_pihole_name if volume_pihole_name != '' else service_name ~ "-pihole" >>:
+    driver: local
+<%- elif volume_mode == 'nfs' %>
+volumes:
+  << volume_dnsmasq_name if volume_dnsmasq_name != '' else service_name ~ "-dnsmasq" >>:
+    driver: local
+    driver_opts:
+      type: nfs
+      <## @volume_nfs_server Address of the NFS server reachable from the Docker host. ##>
+      o: addr=<< volume_nfs_server | default("NFS_SERVER") >>,<< volume_nfs_options | default("rw,nolock,soft") >>
+      <## @volume_nfs_path Base export path, without the dnsmasq and pihole subdirectories. ##>
+      device: ":<< volume_nfs_path | default("/export") >>/dnsmasq"
+  << volume_pihole_name if volume_pihole_name != '' else service_name ~ "-pihole" >>:
+    driver: local
+    driver_opts:
+      type: nfs
+      o: addr=<< volume_nfs_server >>,<< volume_nfs_options >>
+      device: ":<< volume_nfs_path >>/pihole"
+<%- endif %>
+
+
+<%- if network_mode == 'bridge' or network_mode == 'macvlan' or traefik.enabled %>
+networks:
+  <%- if network_mode == 'bridge' or network_mode == 'macvlan' %>
+  << network_name >>:
+    <## @network_external Use an existing Docker network instead of creating one. ##>
+    <%- if network_external | default(false) %>
+    external: true
+    <%- else %>
+    <%- if network_mode == 'macvlan' %>
+    driver: macvlan
+    driver_opts:
+      <## Host interface connected to the LAN used by Pi-hole. ##>
+      parent: << network_macvlan_parent_interface | default("eth0") >>
+    ipam:
+      config:
+        - subnet: << network_macvlan_subnet | default("IP_RANGE") >>
+          gateway: << network_macvlan_gateway | default("GATEWAY") >>
+    name: << network_name >>
+    <%- else %>
+    driver: bridge
+    <%- endif %>
+    <%- endif %>
+  <%- endif %>
+  <%- if traefik.enabled %>
+  << traefik.network >>:
+    external: true
+  <%- endif %>
+<%- endif %>

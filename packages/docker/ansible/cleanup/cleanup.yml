@@ -1,0 +1,26 @@
+---
+- name: Docker prune safe
+  hosts: all
+  become: true
+  gather_facts: false
+
+  tasks:
+    - name: Prune Docker resources with safe defaults
+      community.docker.docker_prune:
+        <## @prune Remove unused Docker resources. Dangling images are always pruned. ##>
+        containers: << prune.stopped_containers | default(false) >>
+        images: true
+        images_filters:
+          <## Also remove tagged images not referenced by any container. ##>
+          <% input prune.include_unused_tagged_images | default(false) %>
+          dangling: << not prune.include_unused_tagged_images >>
+        networks: << prune.unused_networks | default(false) >>
+        <## Removing unused volumes can permanently delete application data. ##>
+        volumes: << prune.unused_volumes | default(false) >>
+        builder_cache: << prune.builder_cache | default(false) >>
+        <## Minimum build cache storage to retain when pruning.
+        @label Keep storage
+        @unit MB
+        ##>
+        builder_cache_keep_storage: "<< prune.keep_storage_mb: range(256, 102400, 256) | default(1024) >>M"
+        timeout: 300

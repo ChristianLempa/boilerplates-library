@@ -1,0 +1,23 @@
+---
+- name: Manage Checkmk host
+  hosts: all
+  gather_facts: false
+  tasks:
+    - name: "Create or update host in Checkmk"
+      checkmk.general.host:
+        server_url: "<< checkmk_protocol >>://<< checkmk_server >>"
+        site: << checkmk_site >>
+        automation_user: << checkmk_user >>
+        automation_secret: "{{ lookup('ansible.builtin.env', 'CHECKMK_PASSWORD', default=undef()) }}"
+        name: << host_name >>
+        attributes:
+          <## IP address Checkmk should use to reach the monitored host.
+          @example 192.0.2.10
+          ##>
+          ipaddress: << host_ip >>
+        <## Path to an existing folder in Checkmk. Use / for the root folder. ##>
+        folder: << host_folder | default("/") >>
+        state: "present"
+      no_log: true
+      delegate_to: localhost
+      run_once: true

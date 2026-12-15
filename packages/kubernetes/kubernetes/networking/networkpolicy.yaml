@@ -1,0 +1,112 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: << networking.networkpolicy_name | default("app-networkpolicy") >>
+spec:
+<## @networking.apply_to_all_pods Target all Pods in the namespace instead of a specific label selector. ##>
+<%- if networking.apply_to_all_pods | default(false) %>
+  podSelector: {}
+<%- else %>
+  podSelector:
+    matchLabels:
+      <## @networking.pod_selector_label_key Label key used to select target Pods. ##>
+      <## @networking.pod_selector_label_value Match the label value on the Pods this policy should protect. ##>
+      << networking.pod_selector_label_key | default("app") >>: << networking.pod_selector_label_value | default("app") >>
+<%- endif %>
+<## @ingress_policy.enabled Apply ingress isolation to selected Pods. With no allow rules, all ingress is denied. ##>
+<% input ingress_policy.enabled | default(true) %>
+<## @egress_policy.enabled Apply egress isolation to selected Pods. With no allow rules, even DNS queries are denied. ##>
+<% input egress_policy.enabled | default(false) %>
+<%- if ingress_policy.enabled or egress_policy.enabled %>
+  policyTypes:
+<%- if ingress_policy.enabled %>
+    - Ingress
+<%- endif %>
+<%- if egress_policy.enabled %>
+    - Egress
+<%- endif %>
+<%- endif %>
+<%- if ingress_policy.enabled %>
+<## @ingress_policy.allow_same_namespace Allow ingress from any Pod in the same namespace. ##>
+<% input ingress_policy.allow_same_namespace | default(true) %>
+<## @ingress_policy.namespace_enabled Allow ingress from namespaces matching one label selector. ##>
+<% input ingress_policy.namespace_enabled | default(false) %>
+<## @ingress_policy.ip_block_enabled Allow ingress from one CIDR block. ##>
+<% input ingress_policy.ip_block_enabled | default(false) %>
+<## @ingress_policy.port_enabled Limit the rule to one port. With no source selected, traffic on that port is allowed from anywhere. ##>
+<% input ingress_policy.port_enabled | default(false) %>
+<%- if ingress_policy.allow_same_namespace or ingress_policy.namespace_enabled or ingress_policy.ip_block_enabled or ingress_policy.port_enabled %>
+  ingress:
+    -
+<%- if ingress_policy.allow_same_namespace or ingress_policy.namespace_enabled or ingress_policy.ip_block_enabled %>
+      from:
+<%- if ingress_policy.allow_same_namespace %>
+        - podSelector: {}
+<%- endif %>
+<%- if ingress_policy.namespace_enabled %>
+        - namespaceSelector:
+            matchLabels:
+              <## @ingress_policy.namespace_label_key Namespace label key used for the ingress namespace selector. ##>
+              <## @ingress_policy.namespace_label_value Match the source namespace's label value. With the default key, use its name. ##>
+              << ingress_policy.namespace_label_key | default("kubernetes.io/metadata.name") >>: << ingress_policy.namespace_label_value | default("ingress") >>
+<%- endif %>
+<%- if ingress_policy.ip_block_enabled %>
+        - ipBlock:
+            <## @ingress_policy.ip_block_cidr CIDR block allowed for ingress traffic. ##>
+            cidr: << ingress_policy.ip_block_cidr | default("10.0.0.0/8") >>
+<%- endif %>
+<%- endif %>
+<%- if ingress_policy.port_enabled %>
+      ports:
+        <## @ingress_policy.port Port allowed for ingress traffic.
+        @example 80
+        ##>
+        - port: << int(ingress_policy.port) | default(80) >>
+          protocol: << ingress_policy.port_protocol: ["TCP", "UDP", "SCTP"] | default("TCP") >>
+<%- endif %>
+<%- else %>
+  ingress: []
+<%- endif %>
+<%- endif %>
+<%- if egress_policy.enabled %>
+<## @egress_policy.allow_same_namespace Allow egress to any Pod in the same namespace. ##>
+<% input egress_policy.allow_same_namespace | default(false) %>
+<## @egress_policy.namespace_enabled Allow egress to namespaces matching one label selector. ##>
+<% input egress_policy.namespace_enabled | default(false) %>
+<## @egress_policy.ip_block_enabled Allow egress to one CIDR block. ##>
+<% input egress_policy.ip_block_enabled | default(false) %>
+<## @egress_policy.port_enabled Limit the rule to one port. With no destination selected, traffic on that port is allowed to anywhere. ##>
+<% input egress_policy.port_enabled | default(false) %>
+<%- if egress_policy.allow_same_namespace or egress_policy.namespace_enabled or egress_policy.ip_block_enabled or egress_policy.port_enabled %>
+  egress:
+    -
+<%- if egress_policy.allow_same_namespace or egress_policy.namespace_enabled or egress_policy.ip_block_enabled %>
+      to:
+<%- if egress_policy.allow_same_namespace %>
+        - podSelector: {}
+<%- endif %>
+<%- if egress_policy.namespace_enabled %>
+        - namespaceSelector:
+            matchLabels:
+              <## @egress_policy.namespace_label_key Namespace label key used for the egress namespace selector. ##>
+              <## @egress_policy.namespace_label_value Match the destination namespace's label value. With the default key, use its name. ##>
+              << egress_policy.namespace_label_key | default("kubernetes.io/metadata.name") >>: << egress_policy.namespace_label_value | default("database") >>
+<%- endif %>
+<%- if egress_policy.ip_block_enabled %>
+        - ipBlock:
+            <## @egress_policy.ip_block_cidr CIDR block allowed for egress traffic. ##>
+            cidr: << egress_policy.ip_block_cidr | default("0.0.0.0/0") >>
+<%- endif %>
+<%- endif %>
+<%- if egress_policy.port_enabled %>
+      ports:
+        <## @egress_policy.port Port allowed for egress traffic.
+        @example 443
+        ##>
+        - port: << int(egress_policy.port) | default(443) >>
+          protocol: << egress_policy.port_protocol: ["TCP", "UDP", "SCTP"] | default("TCP") >>
+<%- endif %>
+<%- else %>
+  egress: []
+<%- endif %>
+<%- endif %>

@@ -1,0 +1,179 @@
+---
+services:
+  traefik:
+    image: docker.io/library/traefik:v3.6.15
+    security_opt:
+      - no-new-privileges:true
+    command:
+      - "--global.checkNewVersion=false"
+      - "--global.sendAnonymousUsage=false"
+       <## @container_loglevel Auto leaves the Compose log level unset and uses info in Swarm. ##>
+       <% input container_loglevel: ["auto", "debug", "info", "warn", "error"] | default("auto") %>
+       <%- if container_loglevel != 'auto' %>
+      - "--log.level=<< container_loglevel >>"
+      <%- endif %>
+      - "--ping=true"
+      - "--ping.entryPoint=ping"
+      <%- if bool(accesslog_enabled) | default(false) %>
+      - "--accesslog=true"
+      <%- endif %>
+      <## @dashboard_enabled Publish the unauthenticated dashboard and API in Compose and Swarm. Use only on trusted networks. ##>
+      <%- if bool(dashboard_enabled) | default(false) %>
+      - "--api.dashboard=true"
+      - "--api.insecure=true"
+      <%- endif %>
+      <%- if bool(prometheus_enabled) | default(false) %>
+      - "--metrics.prometheus=true"
+      - "--metrics.prometheus.entryPoint=metrics"
+      - "--metrics.prometheus.addRoutersLabels=true"
+      <%- endif %>
+      - "--entrypoints.ping.address=:8082"
+      <%- if prometheus_enabled %>
+      - "--entrypoints.metrics.address=:9090"
+      <%- endif %>
+      - "--entrypoints.web.address=:80"
+      - "--entrypoints.web.http.encodedCharacters.allowEncodedSlash=true"
+       <## @tls.enabled Configure HTTPS with an ACME DNS challenge for Compose and Swarm. ##>
+       <% input bool(tls.enabled) | default(false) %>
+       <%- if tls.enabled %>
+       <## @tls.redirect Redirect all HTTP traffic to HTTPS ##>
+       <%- if bool(tls.redirect) | default(true) %>
+      - "--entrypoints.web.http.redirections.entryPoint.to=websecure"
+      - "--entrypoints.web.http.redirections.entryPoint.scheme=https"
+      <%- endif %>
+       - "--entrypoints.websecure.address=:443"
+      - "--entrypoints.websecure.http.encodedCharacters.allowEncodedSlash=true"
+      <## @tls.certresolver DNS challenge provider for Compose. Supply its credentials through the Compose environment.
+      @label Compose DNS provider
+      ##>
+      <% input tls.certresolver: ["cloudflare", "porkbun", "godaddy", "digitalocean", "route53", "azure", "namecheap", "netcup", "ovh"] | default("cloudflare") %>
+      <## @tls.acme_email Contact email for the ACME account. ##>
+      - "--certificatesresolvers.<< tls.certresolver >>.acme.email=<< email(tls.acme_email) >>"
+      - "--certificatesresolvers.<< tls.certresolver >>.acme.caServer=https://acme-v02.api.letsencrypt.org/directory"
+      - "--certificatesresolvers.<< tls.certresolver >>.acme.storage=/var/traefik/certs/acme.json"
+      <%- if tls.certresolver == 'azure' %>
+      - "--certificatesresolvers.<< tls.certresolver >>.acme.dnsChallenge.provider=azuredns"
+      <%- else %>
+      - "--certificatesresolvers.<< tls.certresolver >>.acme.dnsChallenge.provider=<< tls.certresolver >>"
+      <%- endif %>
+      <## @tls.acme_dns_resolvers Comma-separated recursive DNS servers Traefik uses for ACME DNS-01 propagation checks.
+      @label ACME DNS resolvers
+      ##>
+      <% input tls.acme_dns_resolvers | default("1.1.1.1:53,8.8.8.8:53") %>
+      - "--certificatesresolvers.<< tls.certresolver >>.acme.dnsChallenge.resolvers=<< tls.acme_dns_resolvers >>"
+       <## @tls.secure_ciphers Enable strict cipher suites (recommended) ##>
+       <%- if bool(tls.secure_ciphers) | default(false) %>
+      - "--tls.options.default.cipherSuites=TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256,TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384,TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256,TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384,TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256,TLS_ECDHE_ECDSA_WITH_CHACHA20_POLY1305_SHA256"
+      <%- endif %>
+      <## @tls.skipverify Skip TLS verification for backend servers
+      @label Skip backend TLS verification
+      ##>
+      <%- if bool(tls.skipverify) | default(false) %>
+      - "--serversTransport.insecureSkipVerify=true"
+      <%- endif %>
+       <%- endif %>
+      - "--providers.docker=true"
+      - "--providers.docker.exposedByDefault=false"
+      <## @traefik_network Docker network shared by Traefik and the services it routes to. ##>
+      - "--providers.docker.network=<< traefik_network | default("proxy") >>"
+    ports:
+      - "<< int(ports_http) | default(80) >>:80"
+      - "<< int(ports_https) | default(443) >>:443"
+      <%- if dashboard_enabled %>
+      <## @ports_dashboard Dashboard port (external) ##>
+      - "<< int(ports_dashboard) | default(8080) >>:8080"
+      <%- endif %>
+    
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      <% input storage.mode: ["local", "mount", "nfs"] | default("local") %>
+      <%- if storage.mode == 'mount' %>
+      - << storage.mount_path | default("/data") >>:/var/traefik/certs/:rw
+      <%- elif storage.mode == 'local' or storage.mode == 'nfs' %>
+      <## @storage.certs_name Leave empty to use traefik_certs for Compose.
+      @example traefik_certs
+      ##>
+      <% input storage.certs_name | default("") %>
+      - << storage.certs_name if storage.certs_name != '' else 'traefik_certs' >>:/var/traefik/certs/:rw
+      <%- endif %>
+    environment:
+      - TZ=<< container_timezone | default("UTC") >>
+      <%- if tls.enabled %>
+      <%- if tls.certresolver == 'cloudflare' %>
+      - CF_DNS_API_TOKEN=${CF_DNS_API_TOKEN:?Set CF_DNS_API_TOKEN}
+      <%- elif tls.certresolver == 'porkbun' %>
+      - PORKBUN_API_KEY=${PORKBUN_API_KEY:?Set PORKBUN_API_KEY}
+      - PORKBUN_SECRET_API_KEY=${PORKBUN_SECRET_API_KEY:?Set PORKBUN_SECRET_API_KEY}
+      <%- elif tls.certresolver == 'route53' %>
+      - AWS_ACCESS_KEY_ID=${AWS_ACCESS_KEY_ID:?Set AWS_ACCESS_KEY_ID}
+      - AWS_SECRET_ACCESS_KEY=${AWS_SECRET_ACCESS_KEY:?Set AWS_SECRET_ACCESS_KEY}
+      <## @tls.acme_region AWS region for Route 53 in Compose. ##>
+      - AWS_REGION=<< tls.acme_region | default("us-east-1") >>
+      <%- elif tls.certresolver == 'digitalocean' %>
+      - DO_AUTH_TOKEN=${DO_AUTH_TOKEN:?Set DO_AUTH_TOKEN}
+      <%- elif tls.certresolver == 'godaddy' %>
+      - GODADDY_API_KEY=${GODADDY_API_KEY:?Set GODADDY_API_KEY}
+      - GODADDY_API_SECRET=${GODADDY_API_SECRET:?Set GODADDY_API_SECRET}
+      <%- elif tls.certresolver == 'azure' %>
+      - AZURE_CLIENT_ID=${AZURE_CLIENT_ID:?Set AZURE_CLIENT_ID}
+      - AZURE_CLIENT_SECRET=${AZURE_CLIENT_SECRET:?Set AZURE_CLIENT_SECRET}
+      <## @tls.acme_tenant_id Azure tenant hosting the DNS zone for Compose. ##>
+      - AZURE_TENANT_ID=<< tls.acme_tenant_id >>
+      <## @tls.acme_subscription_id Azure subscription containing the DNS zone for Compose. ##>
+      - AZURE_SUBSCRIPTION_ID=<< tls.acme_subscription_id >>
+      <## @tls.acme_resource_group Azure DNS resource group for Compose. ##>
+      - AZURE_RESOURCE_GROUP=<< tls.acme_resource_group >>
+      <%- elif tls.certresolver == 'namecheap' %>
+      - NAMECHEAP_API_KEY=${NAMECHEAP_API_KEY:?Set NAMECHEAP_API_KEY}
+      <## @tls.acme_username Namecheap account name used when NAMECHEAP_API_USER is unset in Compose. ##>
+      - NAMECHEAP_API_USER=${NAMECHEAP_API_USER:-<< tls.acme_username >>}
+      <%- elif tls.certresolver == 'netcup' %>
+      - NETCUP_CUSTOMER_NUMBER=${NETCUP_CUSTOMER_NUMBER:?Set NETCUP_CUSTOMER_NUMBER}
+      - NETCUP_API_KEY=${NETCUP_API_KEY:?Set NETCUP_API_KEY}
+      - NETCUP_API_PASSWORD=${NETCUP_API_PASSWORD:?Set NETCUP_API_PASSWORD}
+      <%- elif tls.certresolver == 'ovh' %>
+      <## @tls.acme_endpoint OVH API endpoint for Compose. ##>
+      - OVH_ENDPOINT=<< tls.acme_endpoint | default("ovh-eu") >>
+      - OVH_APPLICATION_KEY=${OVH_APPLICATION_KEY:?Set OVH_APPLICATION_KEY}
+      - OVH_APPLICATION_SECRET=${OVH_APPLICATION_SECRET:?Set OVH_APPLICATION_SECRET}
+      - OVH_CONSUMER_KEY=${OVH_CONSUMER_KEY:?Set OVH_CONSUMER_KEY}
+      <%- endif %>
+      <%- endif %>
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "-q", "http://127.0.0.1:8082/ping"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    networks:
+      - << traefik_network >>
+    <% input restart_policy: ["unless-stopped", "always", "on-failure", "no"] | default("unless-stopped") %>
+    restart: << restart_policy >>
+
+
+networks:
+  << traefik_network >>:
+    <## @traefik_network_external Use existing networks for both Compose and Swarm. ##>
+    <%- if bool(traefik_network_external) | default(false) %>
+    external: true
+    <%- else %>
+    driver: bridge
+    name: << traefik_network >>
+    <%- endif %>
+
+
+<%- if storage.mode == 'local' %>
+volumes:
+  << storage.certs_name if storage.certs_name != '' else 'traefik_certs' >>:
+    driver: local
+<%- elif storage.mode == 'nfs' %>
+volumes:
+  << storage.certs_name if storage.certs_name != '' else 'traefik_certs' >>:
+    driver: local
+    driver_opts:
+      type: nfs
+      <## @storage.nfs_server Address or hostname of the NFS server. ##>
+      o: addr=<< storage.nfs_server | default("NFS_SERVER") >>,nfsvers=4,<< storage.nfs_options | default("rw,nolock,soft") >>
+      <## @storage.nfs_path Exported directory on the NFS server. ##>
+      device: ":<< storage.nfs_path | default("/export") >>"
+<%- endif %>

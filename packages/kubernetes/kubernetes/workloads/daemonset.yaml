@@ -1,0 +1,99 @@
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: << workloads.daemonset_name | default("app-daemonset") >>
+spec:
+  selector:
+    matchLabels:
+      app: << workloads.daemonset_app_label | default("app") >>
+  updateStrategy:
+    type: << workloads.daemonset_update_strategy: ["RollingUpdate", "OnDelete"] | default("RollingUpdate") >>
+  template:
+    metadata:
+      labels:
+        app: << workloads.daemonset_app_label >>
+    spec:
+<## @workloads.host_network_enabled Run Pods on the host network namespace. ##>
+<%- if workloads.host_network_enabled | default(false) %>
+      hostNetwork: true
+      dnsPolicy: ClusterFirstWithHostNet
+<%- endif %>
+<## @workloads.daemonset_service_account_name ServiceAccount Name.
+@example agent-serviceaccount
+##>
+<% input workloads.daemonset_service_account_name | default("") %>
+<%- if workloads.daemonset_service_account_name != "" %>
+      serviceAccountName: << workloads.daemonset_service_account_name >>
+<%- endif %>
+<## @workloads.control_plane_toleration_enabled Allow scheduling on control-plane nodes. ##>
+<%- if workloads.control_plane_toleration_enabled | default(false) %>
+      tolerations:
+        - key: node-role.kubernetes.io/control-plane
+          operator: Exists
+          effect: NoSchedule
+        - key: node-role.kubernetes.io/master
+          operator: Exists
+          effect: NoSchedule
+<%- endif %>
+      containers:
+        - name: << workloads.daemonset_container_name | default("agent") >>
+          <## @workloads.daemonset_image Container image used by the DaemonSet.
+          @label DaemonSet image
+          @example prom/node-exporter:v1.9.1
+          ##>
+          image: << workloads.daemonset_image >>
+          imagePullPolicy: << image_pull_policy >>
+<%- if workloads.daemonset_ports_enabled | default(false) %>
+          ports:
+            <## @workloads.daemonset_container_port Container port number.
+            @example 9100
+            ##>
+            - containerPort: << int(workloads.daemonset_container_port) | default(9100) >>
+              protocol: << workloads.daemonset_container_port_protocol: ["TCP", "UDP", "SCTP"] | default("TCP") >>
+<% input workloads.daemonset_container_port_name | default("metrics") %>
+<%- if workloads.daemonset_container_port_name != "" %>
+              name: << workloads.daemonset_container_port_name >>
+<%- endif %>
+<%- endif %>
+<## @workloads.daemonset_env_fieldref_enabled Add one fieldRef environment variable. ##>
+<% input workloads.daemonset_env_fieldref_enabled | default(false) %>
+<%- if env_literal_enabled or workloads.daemonset_env_fieldref_enabled %>
+          env:
+<%- if env_literal_enabled %>
+            - name: << env_literal_name >>
+              value: "<< env_literal_value >>"
+<%- endif %>
+<%- if workloads.daemonset_env_fieldref_enabled %>
+            <## @workloads.daemonset_env_fieldref_name FieldRef environment variable name. ##>
+            - name: << workloads.daemonset_env_fieldref_name | default("NODE_NAME") >>
+              valueFrom:
+                fieldRef:
+                  <## @workloads.daemonset_env_fieldref_field_path Field path used for the fieldRef. ##>
+                  fieldPath: << workloads.daemonset_env_fieldref_field_path | default("spec.nodeName") >>
+<%- endif %>
+<%- endif %>
+<## @workloads.host_path_enabled Mount a node directory in every DaemonSet Pod. Missing directories are created on the host. ##>
+<%- if workloads.host_path_enabled | default(false) %>
+          volumeMounts:
+            - name: host-path
+              mountPath: << workloads.daemonset_mount_path | default("/var/log/host") >>
+              <## @workloads.host_path_read_only Mount the hostPath read-only inside the container. ##>
+              readOnly: << workloads.host_path_read_only | default(true) | lower >>
+<%- endif %>
+<%- if workloads.daemonset_resources_enabled | default(false) %>
+          resources:
+            limits:
+              cpu: << workloads.daemonset_resources_cpu_limit | default("200m") >>
+              memory: << workloads.daemonset_resources_memory_limit | default("256Mi") >>
+            requests:
+              cpu: << workloads.daemonset_resources_cpu_request | default("50m") >>
+              memory: << workloads.daemonset_resources_memory_request | default("64Mi") >>
+<%- endif %>
+<%- if workloads.host_path_enabled %>
+      volumes:
+        - name: host-path
+          hostPath:
+            <## @workloads.host_path Host path mounted into the container. ##>
+            path: << workloads.host_path | default("/var/log") >>
+            type: DirectoryOrCreate
+<%- endif %>

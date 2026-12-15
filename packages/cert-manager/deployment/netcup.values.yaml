@@ -1,0 +1,14 @@
+---
+# Helm chart: cert-manager-webhook-netcup
+# Helm repository: https://aellwein.github.io/cert-manager-webhook-netcup/charts
+# Helm chart version: 1.0.44
+
+<## Webhook API group shared by the Netcup chart and both DNS-01 solvers.
+@label Netcup webhook group
+##>
+groupName: << group_name | default("com.netcup.webhook") >>
+
+certManager:
+  namespace: cert-manager
+  <## Service account used by the cert-manager controller in this namespace. ##>
+  serviceAccountName: << cert_manager_service_account_name | default("cert-manager") >>

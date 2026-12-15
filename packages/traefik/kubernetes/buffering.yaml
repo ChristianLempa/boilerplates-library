@@ -1,0 +1,15 @@
+---
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: << middleware.buffering_name | default("body-buffering") >>
+spec:
+  buffering:
+    <## @middleware.max_request_body_bytes Maximum allowed request body size in bytes. ##>
+    maxRequestBodyBytes: << int(middleware.max_request_body_bytes) | default(10485760) >>
+    <## @middleware.mem_request_body_bytes Maximum request body size held in memory before Traefik uses disk buffering. ##>
+    memRequestBodyBytes: << int(middleware.mem_request_body_bytes) | default(2097152) >>
+    <## @middleware.max_response_body_bytes Maximum allowed response body size in bytes. ##>
+    maxResponseBodyBytes: << int(middleware.max_response_body_bytes) | default(10485760) >>
+    <## @middleware.mem_response_body_bytes Maximum response body size held in memory before Traefik uses disk buffering. ##>
+    memResponseBodyBytes: << int(middleware.mem_response_body_bytes) | default(2097152) >>

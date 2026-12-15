@@ -1,0 +1,144 @@
+---
+services:
+  << service_name | default("adguardhome") >>:
+    image: docker.io/adguard/adguardhome:v0.107.74
+    restart: "<< restart_policy: ["unless-stopped", "always", "on-failure", "no"] | default("unless-stopped") >>"
+    <## Leave blank for Compose's default network, or choose bridge, macvlan or host.
+    @example macvlan
+    ##>
+    <% input network.mode | default("") %>
+    <## @traefik Route the web interface through an existing Traefik network. ##>
+    <% input traefik.enabled | default(false) %>
+    <%- if network.mode == 'host' %>
+    network_mode: host
+    <%- elif network.mode in ['bridge', 'macvlan'] or traefik.enabled %>
+    networks:
+      <%- if traefik.enabled %>
+      << traefik.network | default("traefik") >>:
+      <%- endif %>
+      <%- if network.mode in ['bridge', 'macvlan'] %>
+      << network.name | default("adguardhome_network") >>:
+        <%- if network.mode == 'macvlan' %>
+        <## Reserve a static LAN address outside the DHCP pool.
+        @label Macvlan IPv4 address
+        @example 192.168.1.53
+        ##>
+        ipv4_address: << network.macvlan_ipv4_address | default("IP_ADDRESS") >>
+        <%- endif %>
+      <%- endif %>
+    <%- endif %>
+    <%- if not network.mode or network.mode == 'bridge' or traefik.enabled %>
+    ports:
+      <%- if not traefik.enabled %>
+      - "<< int(ports.http) | default(80) >>:80/tcp"
+      - "<< int(ports.https) | default(443) >>:443/tcp"
+      <%- endif %>
+      <## @ports.initial Host port for the first-run wizard. ##>
+      <## Publish the wizard port until initial setup is complete. ##>
+      <%- if initial_setup | default(true) %>
+      - "<< int(ports.initial) | default(3000) >>:3000/tcp"
+      <%- endif %>
+      - "<< ports.https >>:443/udp"
+      - "<< int(ports.dns) | default(53) >>:53/tcp"
+      - "<< ports.dns >>:53/udp"
+      <## DNS over TLS listens on this TCP port. ##>
+      - "<< int(ports.tls) | default(853) >>:853/tcp"
+      - "<< int(ports.dnscrypt) | default(5443) >>:5443/tcp"
+      - "<< ports.dnscrypt >>:5443/udp"
+    <%- endif %>
+    volumes:
+      <## Use a local named volume, bind a host directory, or mount NFS exports. ##>
+      <% input volume.mode: ["local", "mount", "nfs"] | default("local") %>
+      <%- if volume.mode == 'mount' %>
+      - << volume.mount_path | default("/data") >>/work:/opt/adguardhome/work:rw
+      - << volume.mount_path >>/conf:/opt/adguardhome/conf:rw
+      <%- else %>
+      <## Leave blank to use the service name followed by _work. ##>
+      <% input volume.work_name | default("") %>
+      <## Leave blank to use the service name followed by _conf. ##>
+      <% input volume.conf_name | default("") %>
+      - << volume.work_name if volume.work_name else service_name ~ "_work" >>:/opt/adguardhome/work
+      - << volume.conf_name if volume.conf_name else service_name ~ "_conf" >>:/opt/adguardhome/conf
+      <%- endif %>
+    cap_add:
+      - NET_ADMIN
+      - NET_BIND_SERVICE
+      - NET_RAW
+    <%- if traefik.enabled %>
+    labels:
+      <## @traefik.hostname DNS name of the router, without a scheme or path.
+      @example adguardhome.home.arpa
+      ##>
+      - traefik.enable=true
+      - traefik.docker.network=<< traefik.network >>
+      - traefik.http.services.<< service_name >>_web.loadBalancer.server.port=80
+      - traefik.http.routers.<< service_name >>_web_http.service=<< service_name >>_web
+      - traefik.http.routers.<< service_name >>_web_http.rule=Host(`<< traefik.hostname >>`)
+      - traefik.http.routers.<< service_name >>_web_http.entrypoints=<< traefik.entrypoint | default("web") >>
+      <## Add an HTTPS router with certificate management by Traefik.
+      @label TLS
+      ##>
+      <%- if traefik.tls_enabled | default(false) %>
+      - traefik.http.routers.<< service_name >>_web_https.service=<< service_name >>_web
+      - traefik.http.routers.<< service_name >>_web_https.rule=Host(`<< traefik.hostname >>`)
+      - traefik.http.routers.<< service_name >>_web_https.entrypoints=<< traefik.tls_entrypoint | default("websecure") >>
+      - traefik.http.routers.<< service_name >>_web_https.tls=true
+      - traefik.http.routers.<< service_name >>_web_https.tls.certresolver=<< traefik.tls_certresolver | default("cloudflare") >>
+      <%- endif %>
+    <%- endif %>
+
+<%- if network.mode in ['bridge', 'macvlan'] or traefik.enabled %>
+networks:
+  <%- if network.mode in ['bridge', 'macvlan'] %>
+  << network.name >>:
+    <## Use an existing Docker network instead of creating one. ##>
+    <%- if network.external | default(false) %>
+    external: true
+    <%- else %>
+    <%- if network.mode == 'macvlan' %>
+    driver: macvlan
+    driver_opts:
+      <## Host interface connected to the LAN. ##>
+      parent: << network.macvlan_parent_interface | default("eth0") >>
+    ipam:
+      config:
+        <## LAN subnet in CIDR notation.
+        @example 192.168.1.0/24
+        ##>
+        - subnet: << network.macvlan_subnet | default("IP_RANGE") >>
+          gateway: << network.macvlan_gateway | default("GATEWAY") >>
+    name: << network.name >>
+    <%- else %>
+    driver: bridge
+    <%- endif %>
+    <%- endif %>
+  <%- endif %>
+  <%- if traefik.enabled %>
+  << traefik.network >>:
+    external: true
+  <%- endif %>
+<%- endif %>
+
+<%- if volume.mode == 'local' %>
+volumes:
+  << volume.work_name if volume.work_name else service_name ~ "_work" >>:
+    driver: local
+  << volume.conf_name if volume.conf_name else service_name ~ "_conf" >>:
+    driver: local
+<%- elif volume.mode == 'nfs' %>
+volumes:
+  << volume.work_name if volume.work_name else service_name ~ "_work" >>:
+    driver: local
+    driver_opts:
+      type: nfs
+      <## @volume.nfs_server Replace with your NFS server's address or hostname. ##>
+      <## @volume.nfs_path Parent export containing the work and conf directories. ##>
+      o: addr=<< volume.nfs_server | default("NFS_SERVER") >>,nfsvers=4,<< volume.nfs_options | default("rw,nolock,soft") >>
+      device: ":<< volume.nfs_path | default("/export") >>/work"
+  << volume.conf_name if volume.conf_name else service_name ~ "_conf" >>:
+    driver: local
+    driver_opts:
+      type: nfs
+      o: addr=<< volume.nfs_server >>,nfsvers=4,<< volume.nfs_options >>
+      device: ":<< volume.nfs_path >>/conf"
+<%- endif %>

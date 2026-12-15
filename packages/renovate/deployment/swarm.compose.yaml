@@ -1,0 +1,80 @@
+---
+services:
+  << service_name >>:
+    image: ghcr.io/mend/renovate-ce:14.5.0-full
+    hostname: << container_hostname >>
+    <%- if traefik.enabled %>
+    networks:
+      << traefik.network >>:
+    <%- else %>
+    ports:
+      - "<< ports_http >>:8080"
+    <%- endif %>
+    environment:
+      - MEND_RNV_ACCEPT_TOS=y
+      - MEND_RNV_LICENSE_KEY=${LICENSE_KEY:?Set LICENSE_KEY}
+      - MEND_RNV_PLATFORM=gitlab
+      - MEND_RNV_ENDPOINT=<< renovate_endpoint >>
+      - MEND_RNV_GITLAB_PAT=${GIT_TOKEN:?Set GIT_TOKEN}
+      - MEND_RNV_WEBHOOK_SECRET=${WEBHOOK_SECRET:?Set WEBHOOK_SECRET}
+      - MEND_RNV_SERVER_PORT=8080
+      - RENOVATE_AUTODISCOVER=<< renovate_autodiscover | lower >>
+      <%- if container_timezone != "" %>
+      - TZ=<< container_timezone >>
+      <%- endif %>
+      <%- if container_loglevel != "inherit" %>
+      - LOG_LEVEL=<< container_loglevel >>
+      <%- endif %>
+    deploy:
+      <## Global runs one worker on each eligible node. Replicated allows a fixed count and optional host constraint. ##>
+      mode: << swarm_placement_mode: ["replicated", "global"] | default("replicated") >>
+      <%- if swarm_placement_mode == 'replicated' %>
+      <## Number of worker instances scheduled by Swarm.
+      @unit replicas
+      ##>
+      replicas: << swarm_replicas: range(1, 10, 1) | default(1) >>
+      <## Leave blank to allow placement on any eligible node.
+      @example swarm-node-1
+      ##>
+      <% input swarm_placement_host | default("") %>
+      <%- if swarm_placement_host != "" %>
+      placement:
+        constraints:
+          - node.hostname == << swarm_placement_host >>
+      <%- endif %>
+      <%- endif %>
+      <%- if traefik.enabled %>
+      labels:
+        - traefik.enable=true
+        - traefik.docker.network=<< traefik.network >>
+        - traefik.http.services.<< service_name >>.loadbalancer.server.port=8080
+        - traefik.http.routers.<< service_name >>-http.rule=Host(`<< traefik.hostname >>`)
+        - traefik.http.routers.<< service_name >>-http.entrypoints=<< traefik.entrypoint >>
+        <%- if traefik.tls_enabled %>
+        - traefik.http.routers.<< service_name >>-https.rule=Host(`<< traefik.hostname >>`)
+        <## Leave blank to use Traefik's default entrypoints for the Swarm router.
+        @label TLS entrypoint (Swarm)
+        @example websecure
+        ##>
+        <% input traefik.swarm_tls_entrypoint | default("") %>
+        <%- if traefik.swarm_tls_entrypoint != "" %>
+        - traefik.http.routers.<< service_name >>-https.entrypoints=<< traefik.swarm_tls_entrypoint >>
+        <%- endif %>
+        - traefik.http.routers.<< service_name >>-https.tls=true
+        <%- if traefik.tls_certresolver != "" %>
+        - traefik.http.routers.<< service_name >>-https.tls.certresolver=<< traefik.tls_certresolver >>
+        <%- endif %>
+        <%- endif %>
+      <%- endif %>
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+<%- if traefik.enabled %>
+networks:
+  << traefik.network >>:
+    external: true
+<%- endif %>

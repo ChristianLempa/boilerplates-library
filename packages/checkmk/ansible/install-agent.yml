@@ -1,0 +1,30 @@
+---
+- name: Install Checkmk agent on all hosts
+  hosts: all
+  become: true
+  no_log: true
+  roles:
+    - checkmk.general.agent
+  vars:
+    checkmk_agent_version: "2.4.0p15"
+    <## Checkmk server address without the URL scheme or site path.
+    @example checkmk.example.com
+    ##>
+    checkmk_agent_server: << checkmk_server >>
+    <## Protocol used by both Ansible playbooks to contact the server. ##>
+    checkmk_agent_server_protocol: << checkmk_protocol | default("https") >>
+    <## Existing site targeted by the agent and host management playbooks. ##>
+    checkmk_agent_site: << checkmk_site | default("cmk") >>
+    <## Automatically activate changes made by the agent role. ##>
+    checkmk_agent_auto_activate: << bool(checkmk_auto_activate) | default(false) >>
+    <## Register the agent for TLS communication with Checkmk.
+    @label Agent TLS
+    ##>
+    checkmk_agent_tls: << bool(checkmk_tls) | default(false) >>
+    <## Name of the automation user, not its secret.
+    @label Checkmk automation user
+    ##>
+    checkmk_agent_user: << checkmk_user >>
+    checkmk_agent_pass: "{{ lookup('ansible.builtin.env', 'CHECKMK_PASSWORD', default=undef()) }}"
+    <## Host name in Checkmk shared by host management and agent registration. ##>
+    checkmk_agent_host_name: << host_name >>

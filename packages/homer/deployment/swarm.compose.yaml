@@ -1,0 +1,71 @@
+services:
+  << service_name >>:
+    image: docker.io/b4bz/homer:v26.4.2
+    <%- if container_timezone != "" %>
+    environment:
+      - TZ=<< container_timezone >>
+    <%- endif %>
+    <%- if traefik.enabled %>
+    networks:
+      << traefik.network >>:
+    <%- endif %>
+    <%- if not traefik.enabled %>
+    ports:
+      - target: 8080
+        published: << ports_http >>
+        protocol: tcp
+        mode: host
+    <%- endif %>
+    volumes:
+      - ./assets:/www/assets
+    deploy:
+      <## Run a fixed number of replicas or one task per eligible Swarm node. ##>
+      mode: << swarm_placement_mode: ["replicated", "global"] | default("replicated") >>
+      <%- if swarm_placement_mode == 'replicated' %>
+      <## Number of Homer tasks to keep running. Direct host ports allow only one task per node.
+      @unit replicas
+      ##>
+      replicas: << swarm_replicas: range(1, 10, 1) | default(1) >>
+      <%- if swarm_placement_host != "" %>
+      placement:
+        constraints:
+          <## Pin replicas to a node by hostname. Leave blank to let Swarm choose.
+          @example swarm-node-1
+          ##>
+          - node.hostname == << swarm_placement_host | default("") >>
+      <%- endif %>
+      <%- endif %>
+      restart_policy:
+        condition: on-failure
+      <%- if traefik.enabled %>
+      labels:
+        - traefik.enable=true
+        - traefik.docker.network=<< traefik.network >>
+        - traefik.http.services.<< service_name >>-web.loadBalancer.server.port=8080
+        - traefik.http.routers.<< service_name >>-http.service=<< service_name >>-web
+        - traefik.http.routers.<< service_name >>-http.rule=Host(`<< traefik.host >>`)
+        - traefik.http.routers.<< service_name >>-http.entrypoints=<< traefik.entrypoint >>
+        <## @authentik Protect the Swarm routers with an existing Authentik middleware.
+        @label Authentik SSO
+        ##>
+        <%- if authentik.enabled | default(false) %>
+        <## @authentik.traefik_middleware Include the Traefik provider suffix in the middleware name. ##>
+        - traefik.http.routers.<< service_name >>-http.middlewares=<< authentik.traefik_middleware | default("middleware@file") >>
+        <%- endif %>
+        <%- if traefik.tls_enabled %>
+        - traefik.http.routers.<< service_name >>-https.service=<< service_name >>-web
+        - traefik.http.routers.<< service_name >>-https.rule=Host(`<< traefik.host >>`)
+        - traefik.http.routers.<< service_name >>-https.entrypoints=<< traefik.tls_entrypoint >>
+        - traefik.http.routers.<< service_name >>-https.tls=true
+        - traefik.http.routers.<< service_name >>-https.tls.certresolver=<< traefik.tls_certresolver >>
+        <%- if authentik.enabled %>
+        - traefik.http.routers.<< service_name >>-https.middlewares=<< authentik.traefik_middleware >>
+        <%- endif %>
+        <%- endif %>
+      <%- endif %>
+
+<%- if traefik.enabled %>
+networks:
+  << traefik.network >>:
+    external: true
+<%- endif %>

@@ -1,0 +1,31 @@
+---
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: << routes.http_resource_name | default("app-ingressroute") >>
+spec:
+  entryPoints:
+<%- if bool(routes.http_tls_enabled) | default(true) %>
+    <## @routes.http_tls_entrypoint Traefik entrypoint for HTTPS (e.g., websecure) ##>
+    - << routes.http_tls_entrypoint | default("websecure") >>
+<%- else %>
+    <## @routes.http_entrypoint Traefik entrypoint for HTTP (e.g., web) ##>
+    - << routes.http_entrypoint | default("web") >>
+<%- endif %>
+  routes:
+    <## @routes.http_host Hostname to match on the HTTP route.
+    @example app.example.org
+    ##>
+    - match: Host(`<< routes.http_host >>`)
+      kind: Rule
+      services:
+        <## @routes.http_service_name Kubernetes service name to route traffic to ##>
+        - name: << routes.http_service_name >>
+          port: << int(routes.http_service_port) | default(80) >>
+<%- if routes.http_tls_enabled %>
+  tls:
+    <## @routes.http_tls_certresolver
+    @label HTTP route certificate resolver
+    ##>
+    certResolver: << routes.http_tls_certresolver | default("letsencrypt-prod") >>
+<%- endif %>

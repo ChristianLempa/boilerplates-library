@@ -1,0 +1,169 @@
+{
+  "cert-manager": {
+    "netcup": {
+      "issuer_solver_type": "netcup-dns01",
+      "group_name": "dns.example.org",
+      "webhook_netcup_secret_resource_name": "dns-netcup",
+      "secret_store_name": "dns-store",
+      "remote_secret_key": "dns/netcup"
+    }
+  },
+  "nextcloud": {
+    "admin": {
+      "admin_user": "cloud-owner",
+      "swarm_database_name": "cloud",
+      "swarm_database_user": "cloudapp",
+      "swarm_container_timezone": "Europe/Berlin"
+    },
+    "mysql": {
+      "database_type": "mysql",
+      "admin_user": "cloud-owner",
+      "swarm_database_name": "cloud",
+      "swarm_database_user": "cloudapp",
+      "swarm_container_timezone": "Europe/Berlin"
+    }
+  },
+  "proxmox": {
+    "ubuntu": {
+      "proxmox_node": "pve",
+      "tf_provider_proxmox_api_url": "https://pve.example.com:8006/api2/json",
+      "hostname": "example-ct",
+      "tf_lxc_target_node": "pve",
+      "ostemplate": "local:vztmpl/example.tar.zst",
+      "tf_lxc_nameserver": "192.0.2.1",
+      "ip_address": "192.0.2.10/24",
+      "tf_vm_qemu_vm_name": "example-vm",
+      "tf_vm_qemu_target_node": "pve",
+      "clone_template": "pkr-ubuntu-24.04",
+      "ubuntu_24_04_lts_admin_username": "noble",
+      "ubuntu_26_04_lts_admin_username": "on"
+    }
+  },
+  "cloudflare": {
+    "txt": {
+      "tf_dns_record_cloudflare_zone_id": "123456789",
+      "record_type": "TXT",
+      "text_value": "one \"quoted\" \\path\n${var.name} %{ if true } literal %{ endif }",
+      "tf_zero_trust_tunnel_config_account_id_value": "123456789",
+      "tunnel_id": "00000000-0000-4000-8000-000000000001",
+      "ingress_hostname": "app.example.com",
+      "ingress_service": "https://app.internal",
+      "zone_data_name": "example_zone",
+      "zone_data_id": "123456789",
+      "tf_ztna_application_account_id_value": "123456789",
+      "zone_id_value": "123456789",
+      "domain": "app.example.com"
+    }
+  },
+  "netbird": {
+    "external-config": {
+      "public_hostname": "netbird.example.com",
+      "parent_network_name": "production",
+      "group_name": "Engineering",
+      "tf_network_network_name": "Homelab",
+      "network_resource_name": "web",
+      "resource_address": "192.0.2.0/24",
+      "peer_group_names": "Routers",
+      "policy_name": "Allow HTTPS",
+      "rule_name": "HTTPS",
+      "source_group_names": "Users",
+      "destination_group_names": "Services",
+      "service_name": "web-app",
+      "target_peer_name": "web"
+    }
+  },
+  "postgres": {
+    "host": {
+      "container_hostname": "postgres",
+      "postgres_initdb_args": "--data-checksums",
+      "swarm_container_timezone": "UTC",
+      "swarm_database_name": "app",
+      "swarm_database_user": "app",
+      "network_mode": "host",
+      "swarm_network_mode": "host"
+    },
+    "bridge": {
+      "container_hostname": "postgres",
+      "postgres_initdb_args": "--data-checksums",
+      "swarm_container_timezone": "UTC",
+      "swarm_database_name": "app",
+      "swarm_database_user": "app",
+      "network_mode": "bridge",
+      "swarm_network_mode": "bridge",
+      "ports_postgres": 15432,
+      "swarm_ports_postgres": 25432
+    },
+    "external": {
+      "container_hostname": "postgres",
+      "postgres_initdb_args": "--data-checksums",
+      "swarm_container_timezone": "UTC",
+      "swarm_database_name": "app",
+      "swarm_database_user": "app",
+      "network_external": true,
+      "network_name": "db_net"
+    },
+    "optional": {
+      "postgres_host_auth_method": "scram-sha-256",
+      "swarm_placement_host": "db-node"
+    }
+  },
+  "bind9": {
+    "package": {
+      "dns_hostname": "www", "dns_zone": "home.arpa.", "ip_address": "192.0.2.10",
+      "volume_mode": "package", "tsig_enabled": true, "dnssec_enabled": true
+    },
+    "mount": {
+      "dns_hostname": "www", "dns_zone": "home.arpa.", "ip_address": "192.0.2.10",
+      "volume_mode": "mount", "tsig_enabled": false, "dnssec_enabled": true
+    },
+    "nfs": {
+      "dns_hostname": "www", "dns_zone": "home.arpa.", "ip_address": "192.0.2.10",
+      "volume_mode": "nfs", "tsig_enabled": false, "dnssec_enabled": true,
+      "volume_nfs_server": "nas.example.org", "volume_nfs_path": "/export/bind"
+    },
+    "local": {
+      "dns_hostname": "www", "dns_zone": "home.arpa.", "ip_address": "192.0.2.10",
+      "volume_mode": "local", "tsig_enabled": false, "dnssec_enabled": true
+    }
+  },
+  "n8n": {
+    "default": {
+      "traefik.hostname": "public.example.org", "swarm_traefik.hostname": "queue.example.org"
+    },
+    "db": {
+      "traefik.hostname": "public.example.org", "swarm_traefik.hostname": "queue.example.org",
+      "database_enabled": true
+    },
+    "compose-postgres": {
+      "database_type": "postgres", "database_host": "compose-db.example.org"
+    },
+    "external-worker": {
+      "traefik.hostname": "public.example.org", "swarm_traefik.hostname": "queue.example.org",
+      "queue.enabled": true, "queue.redis_external": true, "queue.embedded_worker": true,
+      "database_enabled": false, "swarm_database_host": "postgres.example.org",
+      "encryption_key_secret_name": "n8n-key", "database_password_secret_name": "n8n-pg-password",
+      "queue.redis_host": "cache.example.org", "queue.redis_port": 6380
+    },
+    "external-solo": {
+      "traefik.hostname": "public.example.org", "swarm_traefik.hostname": "queue.example.org",
+      "queue.enabled": true, "queue.redis_external": true, "queue.embedded_worker": false,
+      "database_enabled": false, "swarm_database_host": "postgres.example.org",
+      "encryption_key_secret_name": "n8n-key", "database_password_secret_name": "n8n-pg-password",
+      "queue.redis_host": "cache.example.org", "queue.redis_port": 6380
+    },
+    "bundled-worker": {
+      "traefik.hostname": "public.example.org", "swarm_traefik.hostname": "queue.example.org",
+      "queue.enabled": true, "queue.redis_external": false, "queue.embedded_worker": true,
+      "database_enabled": false, "swarm_database_host": "postgres.example.org",
+      "encryption_key_secret_name": "n8n-key", "database_password_secret_name": "n8n-pg-password",
+      "queue.redis_host": "cache.example.org", "queue.redis_port": 6380
+    },
+    "bundled-solo": {
+      "traefik.hostname": "public.example.org", "swarm_traefik.hostname": "queue.example.org",
+      "queue.enabled": true, "queue.redis_external": false, "queue.embedded_worker": false,
+      "database_enabled": false, "swarm_database_host": "postgres.example.org",
+      "encryption_key_secret_name": "n8n-key", "database_password_secret_name": "n8n-pg-password",
+      "queue.redis_host": "cache.example.org", "queue.redis_port": 6380
+    }
+  }
+}

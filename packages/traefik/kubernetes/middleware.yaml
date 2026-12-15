@@ -1,0 +1,27 @@
+---
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: << middleware.name | default("app-middleware") >>
+spec:
+<% input middleware.type: ["redirectScheme", "stripPrefix", "addPrefix", "headers", "rateLimit"] | default("redirectScheme") %>
+<%- if middleware.type == 'redirectScheme' %>
+  redirectScheme:
+    scheme: https
+    permanent: true
+<%- elif middleware.type == 'stripPrefix' %>
+  stripPrefix:
+    prefixes:
+      - /api
+<%- elif middleware.type == 'addPrefix' %>
+  addPrefix:
+    prefix: /api
+<%- elif middleware.type == 'headers' %>
+  headers:
+    customRequestHeaders:
+      X-Forwarded-Proto: https
+<%- elif middleware.type == 'rateLimit' %>
+  rateLimit:
+    average: 100
+    burst: 50
+<%- endif %>

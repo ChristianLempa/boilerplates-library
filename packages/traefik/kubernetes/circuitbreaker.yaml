@@ -1,0 +1,11 @@
+---
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: << middleware.circuit_breaker_name | default("protect-upstream") >>
+spec:
+  circuitBreaker:
+    <## @middleware.expression Circuit-breaker expression evaluated by Traefik.
+    @label Circuit breaker expression
+    ##>
+    expression: "<< middleware.expression | default("NetworkErrorRatio() > 0.50") >>"

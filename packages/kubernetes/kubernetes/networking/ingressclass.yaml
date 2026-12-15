@@ -1,0 +1,13 @@
+---
+apiVersion: networking.k8s.io/v1
+kind: IngressClass
+metadata:
+  name: << networking.ingress_class >>
+<## @networking.is_default Make this IngressClass the cluster default. Only one class should be marked as default. ##>
+<%- if networking.is_default | default(false) %>
+  annotations:
+    ingressclass.kubernetes.io/is-default-class: "true"
+<%- endif %>
+spec:
+  <## @networking.controller Ingress controller identifier (e.g., k8s.io/ingress-nginx) ##>
+  controller: << networking.controller | default("k8s.io/ingress-nginx") >>

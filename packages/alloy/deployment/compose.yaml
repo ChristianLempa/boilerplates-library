@@ -1,0 +1,76 @@
+services:
+  << service_name | default("alloy") >>:
+    image: docker.io/grafana/alloy:v1.16.0
+    restart: "<< restart_policy: ["unless-stopped", "always", "on-failure", "no"] | default("unless-stopped") >>"
+    <## Override the hostname used to identify this collector in logs and metrics. ##>
+    <%- if container_hostname | default("") %>
+    hostname: << container_hostname >>
+    <%- endif %>
+    <## @traefik Route the Alloy UI through an existing Traefik network. ##>
+    <%- if traefik.enabled | default(false) %>
+    networks:
+      << traefik.network | default("traefik") >>:
+    <%- endif %>
+    command:
+      - run
+      - /etc/alloy/alloy.d/
+      - --server.http.listen-addr=127.0.0.1:12345
+    <%- if not traefik.enabled %>
+    ports:
+      - "<< int(ports_webui) | default(12345) >>:12345"
+    <%- endif %>
+    volumes:
+      <## Leave blank to use the service name followed by _data. ##>
+      <% input volume_data_name | default("") %>
+      - << volume_data_name if volume_data_name else service_name ~ "_data" >>:/alloy/data
+      - ./config:/etc/alloy/alloy.d/:ro
+      <## @logs Collect Docker and host logs for Loki. ##>
+      <% input logs.enabled | default(false) %>
+      <## @metrics Send Docker and host metrics to a Prometheus remote-write receiver. ##>
+      <% input metrics.enabled | default(false) %>
+      <%- if logs.enabled or metrics.enabled %>
+      - /:/rootfs:ro
+      - /sys:/sys:ro
+      <%- endif %>
+      <%- if logs.enabled and logs.system %>
+      - /run:/run:ro
+      - /var/log:/var/log:ro
+      <%- endif %>
+      <%- if (logs.enabled and logs.docker) or (metrics.enabled and metrics.docker) %>
+      - /var/lib/docker/:/var/lib/docker/:ro
+      <%- endif %>
+      <%- if metrics.enabled and metrics.system %>
+      - /run/udev/data:/run/udev/data:ro
+      <%- endif %>
+    <%- if traefik.enabled %>
+    labels:
+      <## @traefik.hostname DNS name of the router, without a scheme or path.
+      @example alloy.home.arpa
+      ##>
+      - traefik.enable=true
+      - traefik.docker.network=<< traefik.network >>
+      - traefik.http.services.<< service_name >>-web.loadBalancer.server.port=12345
+      - traefik.http.routers.<< service_name >>-http.service=<< service_name >>-web
+      - traefik.http.routers.<< service_name >>-http.rule=Host(`<< traefik.hostname >>`)
+      - traefik.http.routers.<< service_name >>-http.entrypoints=<< traefik.entrypoint | default("web") >>
+      <## Add an HTTPS router with certificate management by Traefik.
+      @label TLS
+      ##>
+      <%- if traefik.tls_enabled | default(false) %>
+      - traefik.http.routers.<< service_name >>-https.service=<< service_name >>-web
+      - traefik.http.routers.<< service_name >>-https.rule=Host(`<< traefik.hostname >>`)
+      - traefik.http.routers.<< service_name >>-https.entrypoints=<< traefik.tls_entrypoint | default("websecure") >>
+      - traefik.http.routers.<< service_name >>-https.tls=true
+      - traefik.http.routers.<< service_name >>-https.tls.certresolver=<< traefik.tls_certresolver | default("cloudflare") >>
+      <%- endif %>
+    <%- endif %>
+
+<%- if traefik.enabled %>
+networks:
+  << traefik.network >>:
+    external: true
+<%- endif %>
+
+volumes:
+  << volume_data_name if volume_data_name else service_name ~ "_data" >>:
+    driver: local

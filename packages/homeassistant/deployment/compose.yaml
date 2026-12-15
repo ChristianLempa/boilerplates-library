@@ -1,0 +1,19 @@
+services:
+  << service_name | default("homeassistant") >>:
+    container_name: << container_name | default("homeassistant") >>
+    image: ghcr.io/home-assistant/home-assistant:2026.4.4
+    network_mode: host
+    environment:
+      <## Use the IANA time zone for your home's location.
+      @example Europe/Berlin
+      ##>
+      - TZ=<< container_timezone | default("UTC") >>
+    volumes:
+      - ./config:/config
+      - /etc/localtime:/etc/localtime:ro
+      - /run/dbus:/run/dbus:ro
+    # devices:
+    #   - /dev/ttyACM0  # (optional) Add serial devices to the container
+    privileged: true
+    <% input restart_policy: ["unless-stopped", "always", "on-failure", "no"] | default("unless-stopped") %>
+    restart: "<< restart_policy >>"

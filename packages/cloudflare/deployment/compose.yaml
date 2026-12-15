@@ -1,0 +1,20 @@
+services:
+  << service_name | default("cloudflared") >>:
+    image: cloudflare/cloudflared:2026.3.0
+    container_name: << container_name | default("cloudflared") >>
+    environment:
+      - TUNNEL_TOKEN=${TUNNEL_TOKEN:?Set TUNNEL_TOKEN}
+    command: << tunnel_run_command | default("tunnel --no-autoupdate run") >>
+    networks:
+      <## Docker network the connector uses to reach the origin. ##>
+      - << network_name | default("proxy") >>
+    restart: '<< restart_policy: ["unless-stopped", "always", "on-failure", "no"] | default("unless-stopped") >>'
+
+networks:
+  << network_name >>:
+<## Use an existing Docker network instead of creating a project bridge. ##>
+<%- if network_external | default(true) %>
+    external: true
+<%- else %>
+    driver: bridge
+<%- endif %>

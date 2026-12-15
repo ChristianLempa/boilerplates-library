@@ -1,0 +1,22 @@
+<%- if logs.enabled %>
+loki.write "default" {
+  endpoint {
+    <## Loki push endpoint reachable from the Alloy container. ##>
+    url = "<< url(logs.loki_url) | default("http://loki:3100/loki/api/v1/push") >>"
+
+    // Batching configuration to reduce request volume and prevent rate limiting
+    batch_wait = "5s"           // Wait up to 5 seconds before sending
+    batch_size = "1MiB"         // Send when batch reaches 1MB (1048576 bytes)
+  }
+  external_labels = {}
+}
+<%- endif %>
+
+<%- if metrics.enabled %>
+prometheus.remote_write "default" {
+  endpoint {
+    <## URL of the Prometheus remote-write receiver, including its write path. ##>
+    url = "<< url(metrics.prometheus_url) | default("http://prometheus:9090/api/v1/write") >>"
+  }
+}
+<%- endif %>

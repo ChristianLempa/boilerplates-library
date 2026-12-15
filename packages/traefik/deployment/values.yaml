@@ -1,0 +1,56 @@
+---
+# Helm chart: traefik
+# Helm repository: https://helm.traefik.io/traefik
+# Helm chart version: 40.2.0
+
+image:
+  repository: traefik
+  tag: v3.7.1
+  pullPolicy: IfNotPresent
+<## @http_redirect_enabled Automatically redirect HTTP traffic to HTTPS ##>
+<%- if bool(http_redirect_enabled) | default(true) %>
+
+ports:
+  web:
+    http:
+      redirections:
+        entryPoint:
+          to: websecure
+          scheme: https
+          permanent: << bool(http_redirect_permanent) | default(true) | lower >>
+<%- endif %>
+<% input bool(helm_dashboard_enabled) | default(false) %>
+<% input bool(helm_prometheus_enabled) | default(false) %>
+<%- if helm_dashboard_enabled or accesslog_enabled or helm_prometheus_enabled %>
+
+additionalArguments:
+<%- if helm_dashboard_enabled %>
+  - "--api.dashboard=true"
+<%- endif %>
+<%- if accesslog_enabled %>
+  - "--accesslog=true"
+<%- endif %>
+<%- if helm_prometheus_enabled %>
+  - "--metrics.prometheus=true"
+<%- endif %>
+<%- endif %>
+<## @dashboard_route.enabled Create IngressRoute for Traefik dashboard ##>
+<% input bool(dashboard_route.enabled) | default(false) %>
+<%- if dashboard_route.enabled %>
+ <## @dashboard_route.host Fully qualified dashboard hostname. Leave empty to omit the route. ##>
+ <% input dashboard_route.host | default("") %>
+ <%- if dashboard_route.host != '' %>
+
+ingressRoute:
+  dashboard:
+    enabled: true
+    entryPoints:
+      - websecure
+    matchRule: Host(`<< dashboard_route.host >>`)
+    middlewares:
+      <## @dashboard_route.middleware Authentication middleware name for dashboard protection ##>
+      - name: << dashboard_route.middleware | default("traefik-dashboard-auth") >>
+    tls:
+      secretName: << dashboard_route.tls_secret | default("traefik-dashboard-tls") >>
+<%- endif %>
+ <%- endif %>

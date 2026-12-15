@@ -1,0 +1,205 @@
+services:
+  << service_name | default("nextcloud") >>-app:
+    image: docker.io/library/nextcloud:33.0.3-apache
+    restart: '<< restart_policy: ["unless-stopped", "always", "on-failure", "no"] | default("unless-stopped") >>'
+    container_name: << container_name | default("nextcloud") >>-app
+    environment:
+      <## Time zone for the Compose app, cron and database containers.
+      @example Europe/Berlin
+      ##>
+      <% input container_timezone | default("") %>
+      <%- if container_timezone != "" %>
+      - TZ=<< container_timezone >>
+      <%- endif %>
+      <## Username for the first installation in Compose and Swarm. A nonempty NEXTCLOUD_ADMIN_USER overrides it.
+      @label Nextcloud admin username
+      ##>
+      - NEXTCLOUD_ADMIN_USER=${NEXTCLOUD_ADMIN_USER:-<< admin_user | default("admin") >>}
+      - NEXTCLOUD_ADMIN_PASSWORD=${NEXTCLOUD_ADMIN_PASSWORD:?Set NEXTCLOUD_ADMIN_PASSWORD}
+      - REDIS_HOST=<< service_name >>-redis
+      <## Choose PostgreSQL or MariaDB (mysql) for both deployment variants. ##>
+      <% input database_type: ["postgres", "mysql"] | default("postgres") %>
+      <## Database initialized by Compose.
+      @label Database name (Compose)
+      ##>
+      <% input database_name | default("nextcloud") %>
+      <## Compose uses this account unless DATABASE_USER is set.
+      @label Database user (Compose)
+      ##>
+      <% input database_user | default("nextcloud") %>
+      <%- if database_type == 'mysql' %>
+      - MYSQL_USER=${DATABASE_USER:-<< database_user >>}
+      - MYSQL_PASSWORD=${DATABASE_PASSWORD:?Set DATABASE_PASSWORD}
+      - MYSQL_DATABASE=<< database_name >>
+      - MYSQL_HOST=<< service_name >>-db
+      <%- elif database_type == 'postgres' %>
+      - POSTGRES_USER=${DATABASE_USER:-<< database_user >>}
+      - POSTGRES_PASSWORD=${DATABASE_PASSWORD:?Set DATABASE_PASSWORD}
+      - POSTGRES_DB=<< database_name >>
+      - POSTGRES_HOST=<< service_name >>-db
+      <%- endif %>
+      <## @traefik Route through an existing Traefik proxy instead of publishing a host port. ##>
+      <%- if traefik.enabled | default(false) %>
+      <## Public hostname without a scheme or path.
+      @example nextcloud.home.arpa
+      ##>
+      - NEXTCLOUD_TRUSTED_DOMAINS=<< traefik.host >>
+      - OVERWRITEHOST=<< traefik.host >>
+      <## Enable HTTPS at the proxy and tell Nextcloud to generate HTTPS links.
+      @label TLS
+      ##>
+      <%- if traefik.tls_enabled | default(false) %>
+      - OVERWRITEPROTOCOL=https
+      <%- else %>
+      - OVERWRITEPROTOCOL=http
+      <%- endif %>
+      <%- endif %>
+    <%- if not traefik.enabled %>
+    ports:
+      <## Host port for direct HTTP access.
+      @label HTTP port
+      ##>
+      - "<< int(ports_http) | default(80) >>:80"
+    <%- endif %>
+    volumes:
+      <## Compose volume shared by the app and cron. Leave empty for nextcloud-data.
+      @example nextcloud-data
+      ##>
+      <% input volume_data_name | default("") %>
+      - << volume_data_name if volume_data_name != "" else 'nextcloud-data' >>:/var/www/html
+    networks:
+      - << service_name >>-backend
+      <%- if traefik.enabled %>
+      <## External Docker network shared with the proxy. ##>
+      - << traefik.network | default("traefik") >>
+      <%- endif %>
+    <%- if traefik.enabled %>
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=<< traefik.network >>
+      - traefik.http.services.<< service_name >>-web.loadbalancer.server.port=80
+      - traefik.http.routers.<< service_name >>-web-http.rule=Host(`<< traefik.host >>`)
+      <## HTTP entrypoint. A blank value selects web in Compose and stays blank in Swarm.
+      @example web
+      ##>
+      <% input traefik.entrypoint | default("") %>
+      - traefik.http.routers.<< service_name >>-web-http.entrypoints=<< traefik.entrypoint if traefik.entrypoint != "" else "web" >>
+      - traefik.http.routers.<< service_name >>-web-http.service=<< service_name >>-web
+      <%- if traefik.tls_enabled %>
+      - traefik.http.routers.<< service_name >>-web-https.rule=Host(`<< traefik.host >>`)
+      <## HTTPS entrypoint. A blank value selects websecure in Compose and stays blank in Swarm.
+      @label TLS entrypoint
+      @example websecure
+      ##>
+      <% input traefik.tls_entrypoint | default("") %>
+      - traefik.http.routers.<< service_name >>-web-https.entrypoints=<< traefik.tls_entrypoint if traefik.tls_entrypoint != "" else "websecure" >>
+      - traefik.http.routers.<< service_name >>-web-https.tls=true
+      <## @traefik.tls_certresolver Certificate resolver configured in Traefik.
+      @label TLS certificate resolver
+      ##>
+      - traefik.http.routers.<< service_name >>-web-https.tls.certresolver=<< traefik.tls_certresolver | default("cloudflare") >>
+      - traefik.http.routers.<< service_name >>-web-https.service=<< service_name >>-web
+      <%- endif %>
+    <%- endif %>
+    depends_on:
+      - << service_name >>-db
+      - << service_name >>-redis
+
+  << service_name >>-cron:
+    image: docker.io/library/nextcloud:33.0.3-apache
+    restart: "<< restart_policy >>"
+    container_name: << container_name >>-cron
+    entrypoint: /cron.sh
+    environment:
+      <%- if container_timezone != "" %>
+      - TZ=<< container_timezone >>
+      <%- endif %>
+      - REDIS_HOST=<< service_name >>-redis
+      <%- if database_type == 'mysql' %>
+      - MYSQL_USER=${DATABASE_USER:-<< database_user >>}
+      - MYSQL_PASSWORD=${DATABASE_PASSWORD:?Set DATABASE_PASSWORD}
+      - MYSQL_DATABASE=<< database_name >>
+      - MYSQL_HOST=<< service_name >>-db
+      <%- elif database_type == 'postgres' %>
+      - POSTGRES_USER=${DATABASE_USER:-<< database_user >>}
+      - POSTGRES_PASSWORD=${DATABASE_PASSWORD:?Set DATABASE_PASSWORD}
+      - POSTGRES_DB=<< database_name >>
+      - POSTGRES_HOST=<< service_name >>-db
+      <%- endif %>
+    volumes:
+      - << volume_data_name if volume_data_name != "" else 'nextcloud-data' >>:/var/www/html
+    networks:
+      - << service_name >>-backend
+    depends_on:
+      - << service_name >>-app
+
+  << service_name >>-redis:
+    image: docker.io/library/redis:8-alpine
+    restart: "<< restart_policy >>"
+    container_name: << service_name >>-redis
+    command: redis-server --appendonly yes
+    volumes:
+      <## Compose volume for Redis persistence. Leave empty for nextcloud-redis.
+      @example nextcloud-redis
+      ##>
+      <% input volume_redis_name | default("") %>
+      - << volume_redis_name if volume_redis_name != "" else 'nextcloud-redis' >>:/data
+    networks:
+      - << service_name >>-backend
+
+  << service_name >>-db:
+    <## Compose database volume. Leave empty for nextcloud-db.
+    @example nextcloud-db
+    ##>
+    <% input volume_db_name | default("") %>
+    <%- if database_type == 'mysql' %>
+    # See compatibility matrix for Nextcloud 33
+    # https://docs.nextcloud.com/server/33/admin_manual/installation/system_requirements.html
+    image: docker.io/library/mariadb:10.11.16
+    restart: "<< restart_policy >>"
+    container_name: << service_name >>-db
+    command: --transaction-isolation=READ-COMMITTED --binlog-format=ROW
+    environment:
+      <%- if container_timezone != "" %>
+      - TZ=<< container_timezone >>
+      <%- endif %>
+      - MYSQL_RANDOM_ROOT_PASSWORD=true
+      - MYSQL_USER=${DATABASE_USER:-<< database_user >>}
+      - MYSQL_PASSWORD=${DATABASE_PASSWORD:?Set DATABASE_PASSWORD}
+      - MYSQL_DATABASE=<< database_name >>
+    volumes:
+      - << volume_db_name if volume_db_name != "" else 'nextcloud-db' >>:/var/lib/mysql
+    networks:
+      - << service_name >>-backend
+    <%- elif database_type == 'postgres' %>
+    image: docker.io/library/postgres:17.9
+    restart: "<< restart_policy >>"
+    container_name: << service_name >>-db
+    environment:
+      <%- if container_timezone != "" %>
+      - TZ=<< container_timezone >>
+      <%- endif %>
+      - POSTGRES_USER=${DATABASE_USER:-<< database_user >>}
+      - POSTGRES_PASSWORD=${DATABASE_PASSWORD:?Set DATABASE_PASSWORD}
+      - POSTGRES_DB=<< database_name >>
+    volumes:
+      - << volume_db_name if volume_db_name != "" else 'nextcloud-db' >>:/var/lib/postgresql/data
+    networks:
+      - << service_name >>-backend
+    <%- endif %>
+
+volumes:
+  << volume_data_name if volume_data_name != "" else 'nextcloud-data' >>:
+    driver: local
+  << volume_db_name if volume_db_name != "" else 'nextcloud-db' >>:
+    driver: local
+  << volume_redis_name if volume_redis_name != "" else 'nextcloud-redis' >>:
+    driver: local
+
+networks:
+  << service_name >>-backend:
+    driver: bridge
+  <%- if traefik.enabled %>
+  << traefik.network >>:
+    external: true
+  <%- endif %>

@@ -1,0 +1,28 @@
+
+---
+services:
+  << service_name | default("mariadb") >>:
+    image: docker.io/library/mariadb:12.2.2
+    restart: '<< restart_policy: ["unless-stopped", "always", "on-failure", "no"] | default("unless-stopped") >>'
+    environment:
+      - MARIADB_ROOT_PASSWORD=${MARIADB_ROOT_PASSWORD:?Set MARIADB_ROOT_PASSWORD}
+      - MARIADB_DATABASE=<< database_name | default("app") >>
+      <## Application account created on first startup unless MARIADB_USER overrides it. ##>
+      - MARIADB_USER=${MARIADB_USER:-<< database_user | default("app") >>}
+      - MARIADB_PASSWORD=${MARIADB_PASSWORD:?Set MARIADB_PASSWORD}
+    ports:
+      <## Host port mapped to MariaDB's port 3306.
+      @label MariaDB port
+      ##>
+      - "<< int(ports_mariadb) | min(1) | max(65535) | default(3306) >>:3306"
+    volumes:
+      <## Leave empty to append _data to the service name.
+      @label Data volume name
+      @example mariadb_data
+      ##>
+      <% input volume_data_name | default("") %>
+      - << volume_data_name if volume_data_name != "" else service_name ~ "_data" >>:/var/lib/mysql
+
+volumes:
+  << volume_data_name if volume_data_name != "" else service_name ~ "_data" >>:
+    driver: local

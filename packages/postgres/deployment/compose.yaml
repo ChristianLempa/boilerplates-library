@@ -1,0 +1,86 @@
+services:
+  << service_name | default("postgres") >>:
+    image: docker.io/library/postgres:18.3
+    <% input restart_policy: ["unless-stopped", "always", "on-failure", "no"] | default("unless-stopped") %>
+    restart: "<< restart_policy >>"
+    container_name: << container_name | default("postgres") >>
+    hostname: << container_hostname >>
+    environment:
+      <## Extra initdb arguments applied only when initializing an empty data directory.
+      @example --data-checksums
+      ##>
+      - POSTGRES_INITDB_ARGS=<< postgres_initdb_args | default("") >>
+      <## Leave blank to use the image's default authentication method.
+      @example scram-sha-256
+      ##>
+      <% input postgres_host_auth_method | default("") %>
+      <%- if postgres_host_auth_method != '' %>
+      - POSTGRES_HOST_AUTH_METHOD=<< postgres_host_auth_method >>
+      <%- endif %>
+      <## Initial database role if POSTGRES_USER is not set at deployment. ##>
+      - POSTGRES_USER=${POSTGRES_USER:-<< database_user | default("app") >>}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+      - POSTGRES_DB=<< database_name | default("app") >>
+      <## @container_timezone Time zone for the Compose container.
+      @example Europe/Berlin
+      ##>
+      - TZ=<< container_timezone | default("") >>
+    <## Choose host to use the node's port 5432 without a port mapping. ##>
+    <% input network_mode: ["bridge", "host"] | default("bridge") %>
+    <%- if network_mode == 'host' %>
+    network_mode: host
+    <%- else %>
+    networks:
+      << network_name | default("postgres_network") >>:
+    ports:
+      - "<< ports_postgres | default(5432) >>:5432"
+    <%- endif %>
+    volumes:
+      <## @volume_mode Use a local Docker volume, a bind mount on the host or an NFS export. ##>
+      <% input volume_mode: ["local", "mount", "nfs"] | default("local") %>
+      <%- if volume_mode == 'mount' %>
+      - << volume_mount_path | default("/var/lib/postgresql/data") >>:/var/lib/postgresql:rw
+      <%- else %>
+      <## @volume_data_name Leave blank to derive the volume name from the service name. Applies only to Compose.
+      @example postgres-data
+      ##>
+      <% input volume_data_name | default("") %>
+      - << volume_data_name if volume_data_name != '' else service_name ~ "-data" >>:/var/lib/postgresql
+      <%- endif %>
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-<< database_user >>}"]
+      start_period: 30s
+      interval: 10s
+      timeout: 10s
+      retries: 5
+
+<%- if volume_mode == 'local' %>
+volumes:
+  << volume_data_name if volume_data_name != '' else service_name ~ "-data" >>:
+    driver: local
+<%- elif volume_mode == 'nfs' %>
+volumes:
+  << volume_data_name if volume_data_name != '' else service_name ~ "-data" >>:
+    driver: local
+    driver_opts:
+      type: nfs
+      <## @volume_nfs_server Address of the NFS server reachable from the Docker host.
+      @example nas.home.arpa
+      ##>
+      o: addr=<< volume_nfs_server | default("") >>,<< volume_nfs_options | default("rw") >>
+      <## @volume_nfs_path Absolute export path on the NFS server.
+      @example /export/app
+      ##>
+      device: ":<< volume_nfs_path | default("") >>"
+<%- endif %>
+
+<%- if network_mode == 'bridge' %>
+networks:
+  << network_name >>:
+    <## @network_external Use an existing Docker network instead of creating one. ##>
+    <%- if network_external | default(false) %>
+    external: true
+    <%- else %>
+    driver: bridge
+    <%- endif %>
+<%- endif %>

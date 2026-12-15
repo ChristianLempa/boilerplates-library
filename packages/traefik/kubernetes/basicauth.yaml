@@ -1,0 +1,27 @@
+---
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: << middleware.basic_auth_name | default("basic-auth") >>
+spec:
+  basicAuth:
+    <## @middleware.secret_name Kubernetes Secret containing htpasswd-formatted credentials.
+    @label BasicAuth Secret name
+    @example basic-auth-users
+    ##>
+    secret: << middleware.secret_name >>
+    <## @middleware.realm Realm string presented in the browser authentication prompt.
+    @label BasicAuth realm
+    ##>
+    realm: "<< middleware.realm | default("Protected Area") >>"
+    <## @middleware.remove_header Strip the Authorization header before forwarding the request upstream.
+    @label Remove Authorization header
+    ##>
+    removeHeader: << bool(middleware.remove_header) | default(true) | lower >>
+<## @middleware.header_field_enabled Write the authenticated username into a custom request header. ##>
+<%- if bool(middleware.header_field_enabled) | default(false) %>
+    <## @middleware.header_field Request header name used for the authenticated username.
+    @label Username header name
+    ##>
+    headerField: << middleware.header_field | default("X-WebAuth-User") >>
+<%- endif %>

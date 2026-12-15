@@ -1,0 +1,21 @@
+---
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: << storage.pv_name | default("pv-nfs") >>
+spec:
+  capacity:
+    <## @storage.pv_storage_size Storage capacity (e.g., 10Gi, 1Ti) ##>
+    storage: << storage.pv_storage_size | default("10Gi") >>
+<## @storage.pv_storage_class Leave blank to omit the storage class from the volume. ##>
+<% input storage.pv_storage_class | default("") %>
+<%- if storage.pv_storage_class != "" %>
+  storageClassName: << storage.pv_storage_class >>
+<%- endif %>
+  accessModes:
+    <% input storage.pv_access_mode: ["ReadWriteOnce", "ReadOnlyMany", "ReadWriteMany", "ReadWriteOncePod"] | default("ReadWriteMany") %>
+    - << storage.pv_access_mode >>
+  persistentVolumeReclaimPolicy: << storage.pv_reclaim_policy: ["Retain", "Recycle", "Delete"] | default("Retain") >>
+  hostPath:
+    <## @storage.host_path Local directory on the node. Use this example only for single-node storage. ##>
+    path: << storage.host_path | default("/data") >>

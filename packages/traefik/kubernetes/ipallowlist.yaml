@@ -1,0 +1,32 @@
+---
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: << middleware.ip_allow_list_name | default("allow-private-networks") >>
+spec:
+  ipAllowList:
+    sourceRange:
+<## @middleware.source_ranges CIDR ranges allowed to access the route. ##>
+<% input list(middleware.source_ranges) | default(["192.168.0.0/16", "10.0.0.0/8", "172.16.0.0/12"]) %>
+<%- for source_range in middleware.source_ranges %>
+      - << source_range.strip() >>
+<%- endfor %>
+<## @middleware.ip_strategy_depth_enabled Evaluate the client IP based on a specific position in the X-Forwarded-For chain. ##>
+<% input bool(middleware.ip_strategy_depth_enabled) | default(false) %>
+<## @middleware.excluded_ips_enabled Exclude trusted proxy IPs from client IP evaluation. ##>
+<% input bool(middleware.excluded_ips_enabled) | default(false) %>
+<%- if middleware.ip_strategy_depth_enabled or middleware.excluded_ips_enabled %>
+    ipStrategy:
+<%- if middleware.ip_strategy_depth_enabled %>
+      <## @middleware.ip_strategy_depth Position from the right in the X-Forwarded-For chain. ##>
+      depth: << int(middleware.ip_strategy_depth) | default(1) >>
+<%- endif %>
+<%- if middleware.excluded_ips_enabled %>
+      excludedIPs:
+<## @middleware.excluded_ips Trusted proxy ranges to ignore during client IP evaluation. ##>
+<% input list(middleware.excluded_ips) | default(["10.42.0.0/16", "10.43.0.0/16"]) %>
+<%- for ip in middleware.excluded_ips %>
+        - << ip.strip() >>
+<%- endfor %>
+<%- endif %>
+<%- endif %>

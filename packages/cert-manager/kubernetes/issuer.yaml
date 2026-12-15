@@ -1,0 +1,49 @@
+---
+apiVersion: cert-manager.io/v1
+kind: Issuer
+metadata:
+  name: << issuer_resource_name | default("letsencrypt-prod") >>
+spec:
+  acme:
+    email: << issuer_acme_email >>
+    server: << issuer_acme_server >>
+    privateKeySecretRef:
+      <## Secret where cert-manager stores the namespaced issuer's ACME account key. ##>
+      name: << issuer_account_secret_name | default("letsencrypt-prod-account-key") >>
+    solvers:
+<%- if issuer_solver_type == 'cloudflare-dns01' %>
+      - dns01:
+          cloudflare:
+            apiTokenSecretRef:
+              <## Secret in the same namespace as the Issuer.
+              @label Issuer Secret name
+              ##>
+              name: << cloudflare.issuer_secret_name | default("cloudflare-api-token-secret") >>
+              key: << cloudflare.issuer_secret_key | default("api-token") >>
+        <%- if issuer_dns_zones != "" %>
+        selector:
+          dnsZones:
+          <%- for zone in issuer_dns_zones.split(',') %>
+            - << zone | trim >>
+          <%- endfor %>
+        <%- endif %>
+<%- elif issuer_solver_type == 'netcup-dns01' %>
+      - dns01:
+          webhook:
+            groupName: << group_name >>
+            solverName: netcup
+            config:
+              secretRef: << webhook_netcup_secret_resource_name >>
+              secretNamespace: cert-manager
+        <%- if issuer_dns_zones != "" %>
+        selector:
+          dnsZones:
+          <%- for zone in issuer_dns_zones.split(',') %>
+            - << zone | trim >>
+          <%- endfor %>
+        <%- endif %>
+<%- else %>
+      - http01:
+          ingress:
+            ingressClassName: << issuer_http01_ingress_class >>
+<%- endif %>

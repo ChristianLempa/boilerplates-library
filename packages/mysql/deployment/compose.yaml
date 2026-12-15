@@ -1,0 +1,26 @@
+services:
+  mysql:
+    image: docker.io/library/mysql:8.4.13.1
+    <## Docker container name shared with the backup script. ##>
+    container_name: "<< container_name | pattern("^[A-Za-z0-9][A-Za-z0-9_.-]*$") | default("mysql") >>"
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_HOST: localhost
+      MYSQL_ROOT_PASSWORD_FILE: /run/secrets/mysql_root_password
+    secrets:
+      - mysql_root_password
+    volumes:
+      - data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "--host=127.0.0.1", "--protocol=TCP", "--silent"]
+      start_period: 30s
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  data:
+
+secrets:
+  mysql_root_password:
+    file: "${MYSQL_ROOT_PASSWORD_PATH:?Set MYSQL_ROOT_PASSWORD_PATH to the host path of the MySQL root password file}"

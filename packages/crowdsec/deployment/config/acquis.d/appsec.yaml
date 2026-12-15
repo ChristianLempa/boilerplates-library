@@ -1,0 +1,11 @@
+<%- if appsec.enabled %>
+source: appsec
+listen_addr: 0.0.0.0:7422
+<## Request path handled by the AppSec listener. ##>
+path: << appsec.path | default("/") >>
+appsec_config: crowdsecurity/appsec-default
+labels:
+  type: appsec
+<## Friendly name for the AppSec component. ##>
+name: << appsec.name | default("traefik-appsec") >>
+<%- endif %>

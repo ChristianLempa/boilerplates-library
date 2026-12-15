@@ -1,0 +1,99 @@
+---
+- name: Configure Docker daemon
+  hosts: all
+  become: true
+  gather_facts: false
+
+  vars:
+    <## The playbook replaces this file with the generated daemon configuration. ##>
+    docker_daemon_config_path: "<< daemon_config_path | default("/etc/docker/daemon.json") >>"
+    docker_daemon_config:
+      "log-driver": "<< log_driver: ["json-file", "local", "journald"] | default("json-file") >>"
+      <%- if log_driver in ["json-file", "local"] %>
+      "log-opts":
+        <## Maximum log file size before rotation, including the unit suffix. ##>
+        "max-size": "<< log_max_size | default("10m") >>"
+        "max-file": "<< log_max_file | default(3) >>"
+      <%- endif %>
+      "live-restore": << live_restore | default(true) >>
+      "userland-proxy": << userland_proxy | default(false) >>
+      "experimental": << experimental_enabled | default(false) >>
+      <## Leave blank to use Docker's default data directory.
+      @example /var/lib/docker
+      ##>
+      <% input data_root | default("") %>
+      <%- if data_root != "" %>
+      "data-root": "<< data_root >>"
+      <%- endif %>
+      <% input cgroup_driver: ["default", "systemd", "cgroupfs"] | default("default") %>
+      <%- if cgroup_driver != 'default' %>
+      "exec-opts":
+        - "native.cgroupdriver=<< cgroup_driver >>"
+      <%- endif %>
+      "iptables": << iptables_enabled | default(true) >>
+      "ip-forward": << ip_forward_enabled | default(true) >>
+      <## @address_pool Set the default address pool for automatically allocated Docker networks. ##>
+      <%- if address_pool.enabled | default(false) %>
+      "default-address-pools":
+        <## Base CIDR from which Docker allocates subnets. ##>
+        - "base": "<< address_pool.base | default("172.30.0.0/16") >>"
+          <## Prefix length for each allocated subnet. ##>
+          "size": << address_pool.size | default(24) >>
+      <%- endif %>
+      "ipv6": << ipv6_enabled | default(false) >>
+      <## IPv6 subnet for the default bridge. Leave blank to omit the setting.
+      @example fd00:dead:beef::/48
+      ##>
+      <% input fixed_cidr_v6 | default("") %>
+      <%- if ipv6_enabled and fixed_cidr_v6 != "" %>
+      "fixed-cidr-v6": "<< fixed_cidr_v6 >>"
+      <%- endif %>
+      <## Comma-separated registry mirror URLs.
+      @example https://registry-cache.example.com
+      ##>
+      <% input registry_mirrors | default("") %>
+      <%- if registry_mirrors != "" %>
+      "registry-mirrors": "{{ '<< registry_mirrors >>'.split(',') | map('trim') | reject('equalto', '') | list }}"
+      <%- endif %>
+      <## Comma-separated registries allowed to use HTTP or untrusted TLS certificates.
+      @example registry.lan:5000
+      ##>
+      <% input insecure_registries | default("") %>
+      <%- if insecure_registries != "" %>
+      "insecure-registries": "{{ '<< insecure_registries >>'.split(',') | map('trim') | reject('equalto', '') | list }}"
+      <%- endif %>
+      <## Comma-separated DNS server addresses for containers.
+      @example 1.1.1.1,8.8.8.8
+      ##>
+      <% input dns_servers | default("") %>
+      <%- if dns_servers != "" %>
+      "dns": "{{ '<< dns_servers >>'.split(',') | map('trim') | reject('equalto', '') | list }}"
+      <%- endif %>
+
+  tasks:
+    - name: Ensure Docker config directory exists
+      ansible.builtin.file:
+        path: "{{ docker_daemon_config_path | dirname }}"
+        state: directory
+        owner: root
+        group: root
+        mode: "0755"
+
+    - name: Write Docker daemon configuration
+      ansible.builtin.copy:
+        dest: "{{ docker_daemon_config_path }}"
+        content: "{{ docker_daemon_config | to_nice_json }}\n"
+        owner: root
+        group: root
+        mode: "0644"
+        backup: << daemon_backup | default(true) >>
+        validate: "python3 -m json.tool %s"
+      notify: Restart Docker
+
+  handlers:
+    - name: Restart Docker
+      ansible.builtin.systemd:
+        name: docker
+        state: restarted
+        daemon_reload: true
+      when: << docker_restart_on_change | default(true) >>

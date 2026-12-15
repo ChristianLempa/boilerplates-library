@@ -1,0 +1,174 @@
+---
+# Helm chart: netbox
+# Helm repository: https://charts.netbox.oss.netboxlabs.com/
+# Helm chart version: 8.2.5
+
+image:
+  repository: docker.io/netboxcommunity/netbox
+  tag: v4.5.10
+  pullPolicy: IfNotPresent
+
+replicaCount: 1
+
+superuser:
+  name: << netbox_superuser_name | default("admin") >>
+  email: << email(netbox_superuser_email) | default("admin@home.arpa") >>
+  <## Existing Kubernetes Secret used for the superuser and NetBox runtime settings. ##>
+  existingSecret: << netbox_existing_secret | default("netbox-runtime") >>
+
+allowedHosts:
+  <## Comma-separated allowed hostnames. Replace the wildcard to restrict access by host. ##>
+  - "<< netbox_allowed_hosts | default("*") >>"
+
+<## Name of the Kubernetes Secret containing the PostgreSQL credentials. ##>
+<% input database_secret_name | default("netbox-postgres") %>
+<%- if database_external %>
+postgresql:
+  enabled: false
+
+externalDatabase:
+  host: << helm_database_host | default("netbox-postgresql") >>
+  port: << database_port | default(5432) >>
+  database: << database_name >>
+  username: << database_user >>
+  existingSecretName: << database_secret_name >>
+  existingSecretKey: password
+<%- else %>
+postgresql:
+  enabled: true
+  auth:
+    database: << database_name >>
+    username: << database_user >>
+    existingSecret: << database_secret_name >>
+<%- endif %>
+
+<## Kubernetes Secret containing the redis-password key. ##>
+<% input redis_secret_name | default("netbox-redis") %>
+<%- if redis_external | default(false) %>
+redis:
+  enabled: false
+
+
+tasksRedis:
+  <## Redis endpoint for the task queue. ##>
+  host: << redis_host | default("netbox-redis-master") >>
+  port: 6379
+  database: 0
+  existingSecretName: << redis_secret_name >>
+  existingSecretKey: redis-password
+
+cachingRedis:
+  <## Redis endpoint for cached objects. ##>
+  host: << redis_cache_host | default("netbox-redis-master") >>
+  port: 6379
+  database: 1
+  existingSecretName: << redis_secret_name >>
+  existingSecretKey: redis-password
+<%- else %>
+redis:
+  enabled: true
+  architecture: standalone
+  auth:
+    enabled: true
+    existingSecret: << redis_secret_name >>
+    existingSecretPasswordKey: redis-password
+<%- endif %>
+
+existingSecret: << netbox_existing_secret >>
+
+<## @helm_email Configure SMTP for Helm independently of Compose. ##>
+<%- if helm_email.enabled | default(false) %>
+email:
+  <## SMTP server reachable from the NetBox pods.
+  @example smtp.home.arpa
+  ##>
+  server: << helm_email.host | default("") | tojson >>
+  port: << helm_email.port | default(587) >>
+  username: << helm_email.username | default("") | tojson >>
+  existingSecretName: << netbox_existing_secret >>
+  existingSecretKey: email-password
+  <## Sender address for chart notifications.
+  @example netbox@home.arpa
+  ##>
+  from: << helm_email.from_address | default("") | tojson >>
+  <## Enable implicit TLS only when STARTTLS is off. ##>
+  useSSL: << helm_email.use_ssl | default(false) | lower >>
+  <## Upgrade the SMTP connection using STARTTLS. ##>
+  useTLS: << helm_email.use_tls | default(true) | lower >>
+<%- endif %>
+
+<## @cors Limit cross-origin browser requests to selected origins. ##>
+<%- if cors.enabled | default(false) %>
+cors:
+  originAllowAll: false
+  originWhitelist: [
+<## Comma-separated origins with schemes and any non-default ports. Leave empty to allow none.
+@example https://portal.home.arpa, https://dashboard.home.arpa:8443
+##>
+<% input cors.origins | default("https://home.arpa") %>
+<%- if cors.origins != "" %>
+<%- for origin in cors.origins.split(',') %>
+<%- if origin | trim %>
+    << origin | trim | tojson >>,
+<%- endif %>
+<%- endfor %>
+<%- endif %>
+  ]
+<%- endif %>
+
+<%- if netbox_metrics_enabled %>
+metrics:
+  enabled: true
+  serviceMonitor:
+    enabled: false
+<%- endif %>
+
+service:
+  <## Kubernetes Service type for the Helm deployment.
+  @label Helm service type
+  ##>
+  type: << network_mode | default("ClusterIP") >>
+
+<## @helm_traefik Publish the Helm service with Traefik Ingress. ##>
+<%- if helm_traefik.enabled | default(false) %>
+ingress:
+  enabled: true
+  className: traefik
+<% input helm_traefik.tls_enabled | default(false) %>
+<%- if helm_traefik.tls_enabled %>
+<%- if helm_traefik.tls_certmanager | default(false) %>
+  annotations:
+    <## Name of the cert-manager ClusterIssuer for the ingress certificate. ##>
+    cert-manager.io/cluster-issuer: << helm_traefik.certmanager_issuer | default("letsencrypt-prod") >>
+<%- endif %>
+<%- endif %>
+  hosts:
+    - host: << helm_traefik.host | default("netbox.home.arpa") >>
+      paths:
+        - path: /
+          pathType: Prefix
+<%- if helm_traefik.tls_enabled %>
+  tls:
+    - secretName: << helm_traefik.tls_secret | default("netbox-tls") >>
+      hosts:
+        - << helm_traefik.host >>
+<%- endif %>
+<%- endif %>
+
+persistence:
+  enabled: true
+  <## Provision chart-managed storage or reuse a PersistentVolumeClaim in the release namespace. ##>
+  <% input volumes_mode: ["chart-managed", "existing-pvc"] | default("chart-managed") %>
+  <%- if volumes_mode == 'existing-pvc' %>
+  existingClaim: << volumes_pvc_name | default("netbox-data") >>
+  <%- else %>
+  storageClass: ""
+  size: 10Gi
+  <%- endif %>
+
+worker:
+  enabled: true
+  replicaCount: 1
+
+housekeeping:
+  enabled: true

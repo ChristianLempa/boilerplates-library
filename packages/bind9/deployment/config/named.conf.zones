@@ -1,0 +1,18 @@
+<## Primary zone name without a trailing dot. ##>
+zone "<< domain_name | default("home.arpa") >>" {
+    type master;
+    file "/var/lib/bind/db.primary.zone";
+
+    <%- if tsig_enabled %>
+    allow-transfer { key "tsig-transfer-key"; };
+    allow-update { key "tsig-transfer-key"; };
+    <%- endif %>
+
+    <## Sign the primary zone using BIND's default DNSSEC policy. The zone directory must be writable.
+    @label DNSSEC
+    ##>
+    <%- if dnssec_enabled | default(false) %>
+    dnssec-policy default;
+    inline-signing yes;
+    <%- endif %>
+};

@@ -1,0 +1,104 @@
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: << workloads.statefulset_name | default("app-statefulset") >>
+spec:
+  <## @workloads.headless_service_name Existing headless Service for stable Pod network identities.
+  @label StatefulSet headless Service
+  ##>
+  serviceName: << workloads.headless_service_name | default("app") >>
+  <## @workloads.statefulset_replicas Number of Pod replicas.
+  @example 1
+  ##>
+  replicas: << workloads.statefulset_replicas: range(1, 20) | default(1) >>
+  podManagementPolicy: << workloads.pod_management_policy: ["OrderedReady", "Parallel"] | default("OrderedReady") >>
+  updateStrategy:
+    type: << workloads.statefulset_update_strategy: ["RollingUpdate", "OnDelete"] | default("RollingUpdate") >>
+  selector:
+    matchLabels:
+      app: << workloads.statefulset_app_label | default("app") >>
+  template:
+    metadata:
+      labels:
+        app: << workloads.statefulset_app_label >>
+    spec:
+<## @workloads.statefulset_service_account_name ServiceAccount Name.
+@example app-serviceaccount
+##>
+<% input workloads.statefulset_service_account_name | default("") %>
+<%- if workloads.statefulset_service_account_name != "" %>
+      serviceAccountName: << workloads.statefulset_service_account_name >>
+<%- endif %>
+      containers:
+        - name: << container_name >>
+          image: << image >>
+          imagePullPolicy: << image_pull_policy >>
+<%- if ports_enabled %>
+          ports:
+            - containerPort: << container_port >>
+              protocol: << container_port_protocol >>
+<%- if container_port_name != "" %>
+              name: << container_port_name >>
+<%- endif %>
+<%- endif %>
+<## @workloads.statefulset_env_secret_enabled Read an environment variable from an existing Secret in the StatefulSet namespace. ##>
+<% input workloads.statefulset_env_secret_enabled | default(false) %>
+<%- if env_literal_enabled or workloads.statefulset_env_secret_enabled %>
+          env:
+<%- if env_literal_enabled %>
+            - name: << env_literal_name >>
+              value: "<< env_literal_value >>"
+<%- endif %>
+<%- if workloads.statefulset_env_secret_enabled %>
+            <## @workloads.statefulset_env_secret_name Environment variable name exposed inside the StatefulSet container. ##>
+            - name: << workloads.statefulset_env_secret_name | default("APP_SECRET") >>
+              valueFrom:
+                secretKeyRef:
+                  <## @workloads.statefulset_secret_name Kubernetes Secret resource name in the StatefulSet namespace. ##>
+                  name: << workloads.statefulset_secret_name | default("app-secret") >>
+                  <## @workloads.statefulset_secret_key Key name within the Secret, not its value. ##>
+                  key: << workloads.statefulset_secret_key | default("password") >>
+<%- endif %>
+<%- endif %>
+<## @workloads.persistence_enabled Create a volumeClaimTemplate and mount it into the container. ##>
+<%- if workloads.persistence_enabled | default(true) %>
+          volumeMounts:
+            <## @workloads.volume_claim_name Name used for the generated volumeClaimTemplate. ##>
+            - name: << workloads.volume_claim_name | default("data") >>
+              mountPath: << workloads.statefulset_mount_path | default("/data") >>
+<%- endif %>
+<%- if workloads.statefulset_resources_enabled | default(false) %>
+          resources:
+            limits:
+              cpu: << workloads.statefulset_resources_cpu_limit | default("1000m") >>
+              memory: << workloads.statefulset_resources_memory_limit | default("1Gi") >>
+            requests:
+              cpu: << workloads.statefulset_resources_cpu_request | default("250m") >>
+              memory: << workloads.statefulset_resources_memory_request | default("256Mi") >>
+<%- endif %>
+<%- if workloads.persistence_enabled %>
+  volumeClaimTemplates:
+    - metadata:
+        name: << workloads.volume_claim_name >>
+      spec:
+<## @workloads.storage_class Storage class name. Leave empty to use the cluster default.
+@label StatefulSet storage class
+@example longhorn
+##>
+<% input workloads.storage_class | default("") %>
+<%- if workloads.storage_class != "" %>
+        storageClassName: << workloads.storage_class >>
+<%- endif %>
+        accessModes:
+          <## @workloads.access_mode Access mode used for the claim.
+          @label StatefulSet access mode
+          ##>
+          <% input workloads.access_mode: ["ReadWriteOnce", "ReadOnlyMany", "ReadWriteMany", "ReadWriteOncePod"] | default("ReadWriteOnce") %>
+          - << workloads.access_mode >>
+        resources:
+          requests:
+            <## @workloads.storage_size Requested storage size.
+            @label StatefulSet storage size
+            ##>
+            storage: << workloads.storage_size | default("10Gi") >>
+<%- endif %>

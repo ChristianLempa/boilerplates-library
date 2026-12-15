@@ -1,0 +1,78 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: << workloads.deployment_name | default("app-deployment") >>
+spec:
+  <## @workloads.deployment_replicas Replicas.
+  @example 1
+  ##>
+  replicas: << workloads.deployment_replicas: range(1, 20) | default(1) >>
+  selector:
+    matchLabels:
+      app: << workloads.deployment_app_label | default("app") >>
+  template:
+    metadata:
+      labels:
+        app: << workloads.deployment_app_label >>
+    spec:
+<## @workloads.deployment_service_account_name Leave blank to use the namespace default ServiceAccount.
+@label Deployment ServiceAccount
+@example app-serviceaccount
+##>
+<% input workloads.deployment_service_account_name | default("") %>
+<%- if workloads.deployment_service_account_name != "" %>
+      serviceAccountName: << workloads.deployment_service_account_name >>
+<%- endif %>
+      containers:
+        <## @container_name Container shared by the Deployment and StatefulSet. ##>
+        - name: << container_name | default("app") >>
+          <## @image Container image for the Deployment and StatefulSet.
+          @label Container image
+          @example nginx:stable
+          ##>
+          image: << image >>
+          <## @image_pull_policy Image pull policy for all four workloads. ##>
+          imagePullPolicy: << image_pull_policy: ["Always", "IfNotPresent", "Never"] | default("IfNotPresent") >>
+<## @ports_enabled Declare a container port in the Deployment and StatefulSet. ##>
+<%- if ports_enabled | default(true) %>
+          ports:
+            <## @container_port Container port number.
+            @example 8080
+            ##>
+            - containerPort: << int(container_port) | default(8080) >>
+              protocol: << container_port_protocol: ["TCP", "UDP", "SCTP"] | default("TCP") >>
+<% input container_port_name | default("http") %>
+<%- if container_port_name != "" %>
+              name: << container_port_name >>
+<%- endif %>
+<%- endif %>
+<## @env_literal_enabled Add the same non-sensitive environment variable to all four workloads.
+@label Literal environment variable
+##>
+<% input env_literal_enabled | default(false) %>
+<## @workloads.deployment_fieldref_enabled Expose a Pod field to the Deployment container. ##>
+<% input workloads.deployment_fieldref_enabled | default(false) %>
+<%- if env_literal_enabled or workloads.deployment_fieldref_enabled %>
+          env:
+<%- if env_literal_enabled %>
+            - name: << env_literal_name | default("APP_ENV") >>
+              value: "<< env_literal_value | default("production") >>"
+<%- endif %>
+<%- if workloads.deployment_fieldref_enabled %>
+            - name: << workloads.deployment_fieldref_name | default("POD_IP") >>
+              valueFrom:
+                fieldRef:
+                  <## @workloads.deployment_field_path Kubernetes field path for the fieldRef environment variable ##>
+                  fieldPath: << workloads.deployment_field_path | default("status.podIP") >>
+<%- endif %>
+<%- endif %>
+<## @resources.enabled Set CPU and memory requests and limits for the Deployment and CronJob. ##>
+<%- if resources.enabled | default(false) %>
+          resources:
+            limits:
+              cpu: << resources.cpu_limit | default("500m") >>
+              memory: << resources.memory_limit | default("512Mi") >>
+            requests:
+              cpu: << resources.cpu_request | default("100m") >>
+              memory: << resources.memory_request | default("128Mi") >>
+<%- endif %>

@@ -1,0 +1,57 @@
+services:
+  << service_name | default("teleport") >>:
+    image: public.ecr.aws/gravitational/teleport-distroless:18.7.6
+    container_name: << container_name | default("teleport") >>
+    ports:
+      <## @ports_web Published web, SSH and reverse tunnel port. ##>
+      - "<< int(ports_web) | default(3080) >>:<< ports_web >>"
+      <## @ports_auth Auth service listener and published port. ##>
+      - "<< int(ports_auth) | default(3025) >>:<< ports_auth >>"
+    volumes:
+      - ./config:/etc/teleport
+      <## @data_host_path Host path for persistent Teleport data ##>
+      - << data_host_path | default("./data") >>:/var/lib/teleport
+<## @traefik.enabled Route requests through Traefik on a shared Docker network. ##>
+<% input bool(traefik.enabled) | default(false) %>
+<%- if traefik.enabled %>
+    labels:
+      - traefik.enable=true
+      <## @teleport_public_host Hostname advertised on port 443 and used for WebAuthn. Do not include a scheme or port.
+      @example tp.home.arpa
+      ##>
+      - traefik.http.routers.<< service_name >>.rule=HostRegexp(`^(?i)(?:[[:alnum:]]+(?:-+[[:alnum:]]+)*\\.)?<< teleport_public_host >>(?::\\d+)?$`)
+<## @traefik.tls_enabled Terminate HTTPS at Traefik. ##>
+<% input bool(traefik.tls_enabled) | default(false) %>
+<%- if traefik.tls_enabled %>
+      <% input traefik.tls_entrypoint | default("websecure") %>
+      - traefik.http.routers.<< service_name >>.entrypoints=<< traefik.tls_entrypoint >>
+      - traefik.http.routers.<< service_name >>.tls=true
+      <## @traefik.tls_certresolver Certificate resolver configured on the proxy.
+      @label Certificate resolver
+      ##>
+      <% input traefik.tls_certresolver | default("cloudflare") %>
+      - traefik.http.routers.<< service_name >>.tls.certresolver=<< traefik.tls_certresolver >>
+      - traefik.http.routers.<< service_name >>.tls.domains[0].main=<< teleport_public_host >>
+      - traefik.http.routers.<< service_name >>.tls.domains[0].sans=*.<< teleport_public_host >>
+<%- else %>
+      <## @traefik.entrypoint
+      @label HTTP entrypoint
+      ##>
+      - traefik.http.routers.<< service_name >>.entrypoints=<< traefik.entrypoint | default("web") >>
+<%- endif %>
+      - traefik.http.services.<< service_name >>.loadbalancer.server.port=<< ports_web >>
+      - traefik.http.services.<< service_name >>.loadbalancer.server.scheme=https
+<%- endif %>
+    networks:
+      - << network_name | default("proxy") >>
+    <% input restart_policy: ["unless-stopped", "always", "on-failure", "no"] | default("unless-stopped") %>
+    restart: << restart_policy >>
+
+networks:
+  << network_name >>:
+<## @network_external Use an existing Docker network instead of creating one. ##>
+<%- if bool(network_external) | default(true) %>
+    external: true
+<%- else %>
+    driver: bridge
+<%- endif %>

@@ -1,0 +1,10 @@
+---
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata:
+  name: << storage.class_name | default("standard") >>
+<## @storage.provisioner Storage provisioner (e.g., kubernetes.io/no-provisioner, longhorn) ##>
+provisioner: << storage.provisioner | default("kubernetes.io/no-provisioner") >>
+<% input storage.volume_binding_mode: ["Immediate", "WaitForFirstConsumer"] | default("WaitForFirstConsumer") %>
+volumeBindingMode: << storage.volume_binding_mode >>
+reclaimPolicy: << storage.reclaim_policy: ["Retain", "Delete"] | default("Delete") >>

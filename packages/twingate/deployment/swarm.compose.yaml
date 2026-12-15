@@ -1,0 +1,54 @@
+services:
+  << swarm_service_name | default("twingate") >>:
+    image: docker.io/twingate/connector:1.88.0
+    hostname: << container_hostname >>
+    environment:
+      <## Time zone for the Swarm service.
+      @example Europe/Berlin
+      ##>
+      - TZ=<< swarm_container_timezone >>
+      - TWINGATE_NETWORK=<< twingate_network >>
+      - TWINGATE_ACCESS_TOKEN=${TWINGATE_ACCESS_TOKEN:?Set TWINGATE_ACCESS_TOKEN}
+      - TWINGATE_REFRESH_TOKEN=${TWINGATE_REFRESH_TOKEN:?Set TWINGATE_REFRESH_TOKEN}
+      - TWINGATE_LOG_ANALYTICS=v2
+      - TWINGATE_LOG_LEVEL=<< twingate_log_level >>
+      <%- if twingate_dns != "" %>
+      - TWINGATE_DNS=<< twingate_dns >>
+      <%- endif %>
+    sysctls:
+      net.ipv4.ping_group_range: "0 2147483647"
+    deploy:
+      <## Replicated runs a fixed number of tasks. Global runs one task per eligible node. ##>
+      <% input swarm_placement_mode: ["replicated", "global"] | default("replicated") %>
+      <%- if swarm_placement_mode == 'replicated' %>
+      mode: replicated
+      <## All replicas share the service's connector tokens. Use separate services for independent connectors.
+      @unit replicas
+      ##>
+      replicas: << swarm_replicas: range(1, 10, 1) | default(1) >>
+      <## Pin the service to a node by hostname, or leave empty for Swarm to choose.
+      @example swarm-node-1
+      ##>
+      <% input swarm_placement_host | default("") %>
+      <%- if swarm_placement_host != "" %>
+      placement:
+        constraints:
+          - node.hostname == << swarm_placement_host >>
+      <%- endif %>
+      <%- else %>
+      mode: global
+      <%- endif %>
+      restart_policy:
+        condition: on-failure
+      <## @resources Set Swarm CPU and memory limits and reservations per task.
+      @label Swarm resources
+      ##>
+      <%- if resources.enabled | default(false) %>
+      resources:
+        limits:
+          cpus: '<< float(resources.cpu_limit) | default(1.0) >>'
+          memory: << resources.memory_limit | default("1G") >>
+        reservations:
+          cpus: '<< float(resources.cpu_reservation) | default(0.25) >>'
+          memory: << resources.memory_reservation | default("512M") >>
+      <%- endif %>

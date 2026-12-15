@@ -1,0 +1,88 @@
+<% input service_name | default("gitlab") %>
+<% input restart_policy: ["unless-stopped", "always", "on-failure", "no"] | default("unless-stopped") %>
+services:
+  << service_name >>:
+    image: docker.io/gitlab/gitlab-ce:18.11.2-ce.0
+    restart: "<< restart_policy >>"
+    shm_size: '256m'
+    environment:
+      GITLAB_ROOT_PASSWORD: "${GITLAB_ROOT_PASSWORD:?Set GITLAB_ROOT_PASSWORD}"
+      <%- if authentik.enabled %>
+      GITLAB_OIDC_CLIENT_SECRET: "${GITLAB_OIDC_CLIENT_SECRET:?Set GITLAB_OIDC_CLIENT_SECRET}"
+      <%- endif %>
+      <%- if email.enabled %>
+      GITLAB_SMTP_PASSWORD: "${GITLAB_SMTP_PASSWORD:?Set GITLAB_SMTP_PASSWORD}"
+      <%- endif %>
+    <## @traefik Route GitLab through an existing Traefik Docker network instead of publishing HTTP directly. ##>
+    <%- if traefik.enabled | default(false) %>
+    networks:
+      << traefik.network | default("traefik") >>:
+    <%- endif %>
+    ports:
+      <%- if not traefik.enabled %>
+      - "<< int(ports_http) | min(1) | max(65535) | default(80) >>:80"
+      <%- endif %>
+      <## Host port advertised by GitLab for SSH clone URLs. ##>
+      - "<< int(ports_ssh) | min(1) | max(65535) | default(2424) >>:22"
+      <%- if registry.enabled and not traefik.enabled %>
+      - "<< int(registry.port) | min(1) | max(65535) | default(5000) >>:5000"
+      <%- endif %>
+    <## Leave blank to use the service name followed by _config. ##>
+    <% input volume_config_name | default("") %>
+    <## Leave blank to use the service name followed by _logs. ##>
+    <% input volume_logs_name | default("") %>
+    <## Leave blank to use the service name followed by _data. ##>
+    <% input volume_data_name | default("") %>
+    volumes:
+      - ./config/gitlab.rb:/etc/gitlab/gitlab.rb:ro
+      - << volume_config_name if volume_config_name != "" else service_name ~ "_config" >>:/etc/gitlab
+      - << volume_logs_name if volume_logs_name != "" else service_name ~ "_logs" >>:/var/log/gitlab
+      - << volume_data_name if volume_data_name != "" else service_name ~ "_data" >>:/var/opt/gitlab
+    <%- if traefik.enabled %>
+    <## Public GitLab hostname without a scheme or port.
+    @example gitlab.home.arpa
+    ##>
+    <% input traefik.hostname %>
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=<< traefik.network >>
+      - traefik.http.services.<< service_name >>_web.loadBalancer.server.port=80
+      - traefik.http.routers.<< service_name >>_http.service=<< service_name >>_web
+      - traefik.http.routers.<< service_name >>_http.rule=Host(`<< traefik.hostname >>`)
+      - traefik.http.routers.<< service_name >>_http.entrypoints=<< traefik.entrypoint | default("web") >>
+      <%- if traefik.tls_enabled | default(false) %>
+      - traefik.http.routers.<< service_name >>_https.service=<< service_name >>_web
+      - traefik.http.routers.<< service_name >>_https.rule=Host(`<< traefik.hostname >>`)
+      - traefik.http.routers.<< service_name >>_https.entrypoints=<< traefik.tls_entrypoint | default("websecure") >>
+      - traefik.http.routers.<< service_name >>_https.tls=true
+      - traefik.http.routers.<< service_name >>_https.tls.certresolver=<< traefik.tls_certresolver | default("cloudflare") >>
+      <%- endif %>
+      <%- if registry.enabled %>
+      - traefik.http.services.<< service_name >>_registry.loadBalancer.server.port=5000
+      - traefik.http.routers.<< service_name >>_registry-http.service=<< service_name >>_registry
+      <## @traefik.registry_host Registry hostname matching the public registry URL. ##>
+      - traefik.http.routers.<< service_name >>_registry-http.rule=Host(`<< traefik.registry_host | default("registry.home.arpa") >>`)
+      - traefik.http.routers.<< service_name >>_registry-http.entrypoints=<< traefik.entrypoint >>
+      <%- if traefik.tls_enabled %>
+      - traefik.http.routers.<< service_name >>_registry-https.service=<< service_name >>_registry
+      - traefik.http.routers.<< service_name >>_registry-https.rule=Host(`<< traefik.registry_host >>`)
+      - traefik.http.routers.<< service_name >>_registry-https.entrypoints=<< traefik.tls_entrypoint >>
+      - traefik.http.routers.<< service_name >>_registry-https.tls=true
+      - traefik.http.routers.<< service_name >>_registry-https.tls.certresolver=<< traefik.tls_certresolver >>
+      <%- endif %>
+      <%- endif %>
+    <%- endif %>
+
+volumes:
+  << volume_config_name if volume_config_name != "" else service_name ~ "_config" >>:
+    driver: local
+  << volume_logs_name if volume_logs_name != "" else service_name ~ "_logs" >>:
+    driver: local
+  << volume_data_name if volume_data_name != "" else service_name ~ "_data" >>:
+    driver: local
+
+<%- if traefik.enabled %>
+networks:
+  << traefik.network >>:
+    external: true
+<%- endif %>

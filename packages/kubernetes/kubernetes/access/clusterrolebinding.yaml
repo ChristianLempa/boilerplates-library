@@ -1,0 +1,18 @@
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: << access.cluster_role_binding_name | default("app-crb") >>
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  <## @access.role_kind A ClusterRoleBinding requires a ClusterRole. A Role requires a namespaced RoleBinding instead. ##>
+  kind: << access.role_kind: ["ClusterRole", "Role"] | default("ClusterRole") >>
+  <## @access.role_name The default grants full cluster administration. Use a least-privilege ClusterRole instead. ##>
+  name: << access.role_name | default("cluster-admin") >>
+subjects:
+  - kind: << access.subject_kind: ["ServiceAccount", "User", "Group"] | default("ServiceAccount") >>
+    name: << access.subject_name | default("app-serviceaccount") >>
+<## @access.subject_namespace Subject namespace for ServiceAccount subjects ##>
+<% input access.subject_namespace | default("default") %>
+<%- if access.subject_kind == "ServiceAccount" and access.subject_namespace != "" %>
+    namespace: << access.subject_namespace >>
+<%- endif %>

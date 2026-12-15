@@ -1,0 +1,27 @@
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: << networking.ingress_name | default("app-ingress") >>
+spec:
+  ingressClassName: << networking.ingress_class | default("nginx") >>
+  rules:
+    <## @networking.ingress_host DNS hostname served by the Ingress controller, without a scheme or path.
+    @example app.example.org
+    ##>
+    - host: << networking.ingress_host >>
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                <## @networking.backend_service_name Name of the existing Service behind the Ingress.
+                @example app-service
+                ##>
+                name: << networking.backend_service_name >>
+                port:
+                  <## @networking.ingress_service_port Backend service port.
+                  @example 80
+                  ##>
+                  number: << int(networking.ingress_service_port) | default(80) >>

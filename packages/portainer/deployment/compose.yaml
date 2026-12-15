@@ -1,0 +1,89 @@
+services:
+  << service_name | default("portainer") >>:
+    image: docker.io/portainer/portainer-ce:2.41.0-alpine
+    <% input restart_policy: ["unless-stopped", "always", "on-failure", "no"] | default("unless-stopped") %>
+    restart: "<< restart_policy >>"
+    environment:
+      <## @container_timezone Time zone for the Compose container.
+      @example Europe/Berlin
+      ##>
+      - TZ=<< container_timezone | default("") >>
+    <## @traefik Route the web interface through Traefik instead of publishing its ports. ##>
+    <%- if traefik.enabled | default(false) %>
+    networks:
+      <## @traefik.network Existing Docker network shared with Traefik. ##>
+      << traefik.network | default("traefik") >>:
+    <%- endif %>
+    ports:
+    <%- if not traefik.enabled %>
+      - "<< ports_http | default(9000) >>:9000"
+      - "<< ports_https | default(9443) >>:9443"
+    <%- endif %>
+      <## Port for Edge Agent tunnels, published even when Traefik handles the UI. ##>
+      - "<< ports_edge | default(8000) >>:8000"
+    volumes:
+      - /run/docker.sock:/var/run/docker.sock
+      <## @volume_mode Use a local Docker volume, a bind mount on the host or an NFS export. ##>
+      <% input volume_mode: ["local", "mount", "nfs"] | default("local") %>
+      <%- if volume_mode == 'mount' %>
+      - << volume_mount_path | default("/data") >>/data:/data
+      <%- else %>
+      <## @volume_data_name Leave blank to derive the volume name from the service name. Applies only to Compose.
+      @example portainer_data
+      ##>
+      <% input volume_data_name | default("") %>
+      - << volume_data_name if volume_data_name != '' else service_name ~ "_data" >>:/data
+      <%- endif %>
+    <%- if traefik.enabled %>
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=<< traefik.network >>
+      - traefik.http.services.<< service_name >>_web.loadBalancer.server.port=9000
+      - traefik.http.routers.<< service_name >>_http.service=<< service_name >>_web
+      <## @traefik.hostname DNS name matched by the Traefik routers, without a scheme or path.
+      @example portainer.home.arpa
+      ##>
+      - traefik.http.routers.<< service_name >>_http.rule=Host(`<< traefik.hostname >>`)
+      <## @traefik.entrypoint Entrypoint name configured in Traefik.
+      @label HTTP entrypoint (Compose)
+      ##>
+      - traefik.http.routers.<< service_name >>_http.entrypoints=<< traefik.entrypoint | default("web") >>
+      <## @traefik.tls_enabled Add an HTTPS router alongside the HTTP router.
+      @label TLS
+      ##>
+      <%- if traefik.tls_enabled | default(false) %>
+      - traefik.http.routers.<< service_name >>_https.service=<< service_name >>_web
+      - traefik.http.routers.<< service_name >>_https.rule=Host(`<< traefik.hostname >>`)
+      <## @traefik.tls_entrypoint Entrypoint name configured in Traefik.
+      @label TLS entrypoint (Compose)
+      ##>
+      - traefik.http.routers.<< service_name >>_https.entrypoints=<< traefik.tls_entrypoint | default("websecure") >>
+      - traefik.http.routers.<< service_name >>_https.tls=true
+      <## @traefik.tls_certresolver Certificate resolver configured in Traefik.
+      @label Certificate resolver
+      ##>
+      - traefik.http.routers.<< service_name >>_https.tls.certresolver=<< traefik.tls_certresolver | default("cloudflare") >>
+      <%- endif %>
+    <%- endif %>
+
+<%- if volume_mode == 'local' %>
+volumes:
+  << volume_data_name if volume_data_name != '' else service_name ~ "_data" >>:
+    driver: local
+<%- elif volume_mode == 'nfs' %>
+volumes:
+  << volume_data_name if volume_data_name != '' else service_name ~ "_data" >>:
+    driver: local
+    driver_opts:
+      type: nfs
+      <## @volume_nfs_server Address of the NFS server reachable from the Docker host. ##>
+      o: addr=<< volume_nfs_server | default("NFS_SERVER") >>,nfsvers=4,<< volume_nfs_options | default("rw,nolock,soft") >>
+      <## @volume_nfs_path Base export path, without the data subdirectory. ##>
+      device: ":<< volume_nfs_path | default("/export") >>/data"
+<%- endif %>
+
+<%- if traefik.enabled %>
+networks:
+  << traefik.network >>:
+    external: true
+<%- endif %>

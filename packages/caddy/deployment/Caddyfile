@@ -1,0 +1,12 @@
+<## Optional contact address for ACME account registration.
+@label ACME Email
+@example admin@example.com
+##>
+<% input tls_email | default("") %>
+<%- if tls_email != "" %>
+{
+	email << tls_email >>
+}
+
+<%- endif %>
+import /etc/caddy/config/*.caddy

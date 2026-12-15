@@ -1,0 +1,41 @@
+---
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: << middleware.forward_auth_name | default("forwardauth") >>
+spec:
+  forwardAuth:
+    <## @middleware.address HTTP or HTTPS endpoint Traefik should call for authentication decisions.
+    @label ForwardAuth URL
+    @example https://auth.example.com/outpost.goauthentik.io/auth/traefik
+    ##>
+    address: "<< url(middleware.address) >>"
+    <## @middleware.trust_forward_header Trust X-Forwarded-* headers sent by the previous hop. ##>
+    trustForwardHeader: << bool(middleware.trust_forward_header) | default(true) | lower >>
+<## @middleware.auth_response_headers_enabled Forward selected headers from the auth response to the upstream service.
+@label Copy response headers
+##>
+<%- if bool(middleware.auth_response_headers_enabled) | default(true) %>
+    authResponseHeaders:
+<## @middleware.auth_response_headers Response headers to copy from the auth service to the upstream request. ##>
+<% input list(middleware.auth_response_headers) | default(["X-authentik-username", "X-authentik-groups", "X-authentik-email"]) %>
+<%- for header in middleware.auth_response_headers %>
+      - << header.strip() >>
+<%- endfor %>
+<%- endif %>
+<## @middleware.auth_request_headers_enabled Restrict which request headers Traefik forwards to the auth service.
+@label Limit request headers
+##>
+<%- if bool(middleware.auth_request_headers_enabled) | default(false) %>
+    authRequestHeaders:
+<## @middleware.auth_request_headers Request headers to send to the auth service. ##>
+<% input list(middleware.auth_request_headers) | default(["Accept", "X-Forwarded-Host", "X-Forwarded-Method", "X-Forwarded-Proto", "X-Forwarded-Uri"]) %>
+<%- for header in middleware.auth_request_headers %>
+      - << header.strip() >>
+<%- endfor %>
+<%- endif %>
+<## @middleware.tls_insecure_skip_verify Disable TLS certificate verification for the auth endpoint. ##>
+<%- if bool(middleware.tls_insecure_skip_verify) | default(false) %>
+    tls:
+      insecureSkipVerify: true
+<%- endif %>

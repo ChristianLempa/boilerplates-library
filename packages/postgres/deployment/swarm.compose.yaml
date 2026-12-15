@@ -1,0 +1,83 @@
+services:
+  << service_name >>:
+    image: docker.io/library/postgres:18.3
+    hostname: << container_hostname >>
+    environment:
+      - POSTGRES_INITDB_ARGS=<< postgres_initdb_args >>
+      <%- if postgres_host_auth_method != '' %>
+      - POSTGRES_HOST_AUTH_METHOD=<< postgres_host_auth_method >>
+      <%- endif %>
+      - POSTGRES_USER=<< swarm_database_user >>
+      - POSTGRES_PASSWORD=${DATABASE_PASSWORD:?Set DATABASE_PASSWORD}
+      - POSTGRES_DB=<< swarm_database_name >>
+      <## @swarm_container_timezone Time zone for the Swarm service.
+      @example Europe/Berlin
+      ##>
+      - TZ=<< swarm_container_timezone >>
+    networks:
+      <## @swarm_network_mode Choose bridge for a Swarm overlay network or host to listen directly on the node's port 5432. ##>
+      <% input swarm_network_mode: ["bridge", "host"] | default("bridge") %>
+      <%- if swarm_network_mode == 'host' %>
+      - host
+      <%- else %>
+      - << network_name >>
+    ports:
+      - target: 5432
+        published: << swarm_ports_postgres | default(5432) >>
+        protocol: tcp
+        mode: host
+    <%- endif %>
+    volumes:
+      <%- if volume_mode == 'mount' %>
+      - << volume_mount_path >>:/var/lib/postgresql:rw
+      <%- else %>
+      - << service_name >>-data:/var/lib/postgresql
+      <%- endif %>
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U << swarm_database_user >>"]
+      start_period: 30s
+      interval: 10s
+      timeout: 10s
+      retries: 5
+    deploy:
+      mode: replicated
+      replicas: 1
+      <## @swarm_placement_host Pin the task to a Swarm node by hostname. Leave blank for unrestricted placement.
+      @example swarm-node-1
+      ##>
+      <% input swarm_placement_host | default("") %>
+      <%- if swarm_placement_host != '' %>
+      placement:
+        constraints:
+          - node.hostname == << swarm_placement_host >>
+      <%- endif %>
+      restart_policy:
+        condition: on-failure
+
+<%- if volume_mode == 'local' %>
+volumes:
+  << service_name >>-data:
+    driver: local
+<%- elif volume_mode == 'nfs' %>
+volumes:
+  << service_name >>-data:
+    driver: local
+    driver_opts:
+      type: nfs
+      o: addr=<< volume_nfs_server >>,<< volume_nfs_options >>
+      device: ":<< volume_nfs_path >>"
+<%- endif %>
+
+networks:
+  <%- if swarm_network_mode == 'host' %>
+  host:
+    external: true
+  <%- else %>
+  << network_name >>:
+    <%- if network_external %>
+    external: true
+    <%- else %>
+    driver: overlay
+    attachable: true
+    <%- endif %>
+<%- endif %>

@@ -8,14 +8,14 @@ It contains a growing collection of templates for homelabs and self-hosted infra
 
 ## Service packages
 
-Browse [`packages/`](packages/) by service or workflow. Each package has one `template.json` and one `files/` tree. It can contain several deployment options, related infrastructure resources, or maintenance tasks without requiring you to use all of them.
+Browse [`packages/`](packages/) by service or workflow. Each directory is one Boilerplates 0.3.0 template. Start with its `README.md` for prerequisites, deployment options and files that belong together. The files are already at their final relative paths.
 
-| Output | Location under `files/` |
+| Output | Location under `packages/<service>/` |
 | --- | --- |
 | Package notes and prerequisites | `README.md` |
 | Docker Compose | `deployment/compose.yaml` |
 | Docker Swarm | `deployment/swarm.compose.yaml` |
-| Helm chart values | `deployment/values.yaml` or `deployment/<component>.values.yaml` |
+| Helm chart values | `deployment/values.yaml` or `deployment/<component>.values.yaml` (`.yml` also works) |
 | Kubernetes resources | `kubernetes/` (grouped by subject in the generic Kubernetes package) |
 | Terraform providers and resources | `terraform/*.tf` |
 | Ansible playbooks and companion files | `ansible/` |
@@ -24,27 +24,59 @@ Browse [`packages/`](packages/) by service or workflow. Each package has one `te
 
 ## How To Use
 
-These templates are meant to be used with the **Boilerplates application**, available at [christianlempa/boilerplates](https://github.com/christianlempa/boilerplates).
+Use the [Boilerplates app or standalone CLI](https://github.com/christianlempa/boilerplates) with support for the **0.3.0** source format. In the app, set your Git Library source path to `packages` with recursive discovery off. Each marked README identifies one service. The slug can differ from the directory name.
 
-In Boilerplates, open the package for your service and review its `README.md`. Customize the variables and render the package, then use only the outputs you need. The generator can filter visible inputs to the file in view; a whole-package download still renders all files and can require inputs for other outputs. The README calls out files that belong together.
+Open a service, review its guide and customize the inputs. Filtering the form to a file doesn't limit a whole-package download: other outputs can still need values. Generate the package, then use just the deployment option and companion files you need.
 
-Before deploying anything, it is worth checking the generated files for ports, volumes, credentials, domains, image tags, provider settings, and other environment-specific values. Once everything looks correct, deploy the rendered files with the appropriate tool for that template.
+From the root of a local checkout, you can also inspect a package offline and generate files interactively in a **new** directory:
 
-For a Git library, set the source path to `packages`, or enable recursive discovery from the repository root. Packages retain one existing template slug each; additional slugs merged into them are no longer in the source tree. Customizations tied to a retired slug or a renamed variable need to be reapplied. Review the sync result before enabling delete-missing. A package that includes a draft output remains draft as a whole.
+```sh
+boilerplates validate --json --strict ./packages/postgres
+boilerplates use ./packages/postgres --source portable --output ./generated-postgres
+```
 
-Helm values files keep chart names, repository URLs, and pinned chart versions in their header comments. The comments survive rendering and are tracked by Renovate. Use them to pick the chart and version, and supply the values file to Helm; it is not a Kubernetes manifest. Top-level manifest `config` and `file_metadata` are not supported; variable-level `config` remains supported.
+Review ports, volumes, hostnames, image tags and provider settings before deploying. For Helm, select the chart, repository and version in the values file's header comments and pass the rendered file to Helm. It isn't a Kubernetes manifest. [Renovate](renovate.json) tracks those headers.
 
-Check these headers and manifest fields with `python3 tests/check_helm_metadata.py`.
+**Upgrading an existing library?** Keep the service slug stable. Compare saved overrides with the keys from `validate --json` before regenerating: a setting grouped under a feature may now have a dotted name. Review the sync result before enabling delete-missing. A package that includes a draft output remains draft as a whole.
 
-Do not author `kind` or `kinds` in `template.json`. Both retired fields are silently ignored on portable manifest input regardless of value, and new exports omit them. Templates have no classifications; icons/colors are independently customizable, and tags remain free-form. Run `python3 tests/check_manifests.py` to check portable metadata.
+## Authoring a package
 
-Each `template.json` must declare `"schema": "boilerplates/template/v1"`. Template revisions are assigned by Boilerplates; `metadata.version` is no longer supported. Dependency versions stay in authored files or variable defaults. Core maintainers with private docs access can see the [canonical manifest reference](docs/app/features/templates/format.md) after `git submodule update --init docs`.
+Create one directory under `packages/`. Start `README.md` at the first byte with YAML front matter like this:
+
+```markdown
+---
+boilerplates: 2
+slug: web-server
+name: Web Server
+draft: true
+---
+# Web Server
+
+Run a web server on an available host port. Use `deployment/compose.yaml`.
+```
+
+Use one unindented line per identity field, a unique lowercase slug, a capitalized display name and an explicit Boolean `draft`. Keep the guide nonempty. The header identifies the package; only the body is rendered. Write prerequisites, companion paths and use steps in the guide. Keep maintainer notes and tests outside the service directory. Use regular UTF-8 files, no symlinks, separate manifest or enclosing payload directory.
+
+Define inputs in the files that use them. For example, in `deployment/compose.yaml`:
+
+```yaml
+services:
+  web:
+    image: nginx:alpine
+<%- if network.enabled | default(true) %>
+    ports:
+      <## @network.port Choose an unused host port. ##>
+      - "<< int(network.port) | min(1) | max(65535) | default(8080) >>:80"
+<%- endif %>
+```
+
+The app and CLI infer a **Network** switch and a bounded integer port. Turning the switch off omits the port mapping. Keep shared inputs unqualified in General; group only related features with dotted keys. Use `<% input … %>` for context that shouldn't emit a value. Defaults apply only to missing inputs; use numbers and Booleans without quotes for those types. An active input without a default needs an answer. The README body is also source, so an unguarded reference there can make an otherwise conditional input required.
 
 ### Additional authored-file conventions
 
 These are example filenames, not required entrypoints:
 
-| Workflow | Example under `files/` |
+| Workflow | Example relative to the package root |
 | --- | --- |
 | Terragrunt | `terragrunt.hcl` |
 | Nomad | `main.nomad.hcl` |
@@ -59,27 +91,11 @@ These are example filenames, not required entrypoints:
 | MCP Configuration | JSON with a nonempty, structurally valid `mcpServers` object |
 | Markdown | an authored document such as `document.md` |
 
-Authored files are inert source: importing a Template never executes its files or contacts configured URLs. Templates must not contain credentials or credential defaults.
+## Deployment credentials
 
-### Template Variable Types
+Importing or generating a template doesn't execute its scripts. Supply credentials through the deployment environment or a secret manager, never as template inputs, examples or defaults. Use external references the downstream tool actually resolves. For example, Boilerplates leaves `${DB_PASSWORD:?Set DB_PASSWORD}` for Compose to evaluate.
 
-Boilerplates supports seven variable types:
-
-- `str` — text
-- `int` — whole number
-- `float` — decimal number
-- `bool` — true/false
-- `enum` — one value from configured options
-- `email` — validated email address
-- `url` — validated URL with scheme and host
-
-Defaults must be valid for the declared variable type. Use JSON integers for `int`; `float` accepts numeric values or strings parseable as decimals. Credentials are supplied only by the deployment environment, never as template inputs. Core maintainers with private docs access can see the [canonical template variable reference](docs/app/features/templates/variables.md) for the complete schema and rendering behavior.
-
-## Deployment credentials and compatibility
-
-Generated ZIPs and managed artifacts contain configuration and external references only. Templates no longer accept secret inputs or generate `.env` files, passwords, tokens, keys, or password hashes. Supply credentials through the deployment environment or a separate secret manager before running the generated configuration. Ordinary customization remains available.
-
-This is a breaking library update: re-render existing templates with the new schema, remove obsolete secret inputs, and provision the external credentials required by the generated configuration. Older downloads and published files are not rewritten by this change; remove their credential files from managed output and rotate any exposed credentials.
+Existing downloads and deployments aren't rewritten. When replacing an older configuration, remove obsolete credential files from managed output and rotate any exposed credentials.
 
 ## Contributing
 
@@ -87,11 +103,37 @@ Contributions are welcome. If you find a broken template, outdated configuration
 
 If you want to contribute a new template or improve an existing one, keep the templates practical, reusable, and easy to adapt for real-world homelab and self-hosted setups.
 
+### Validate your checkout
+
+Run these offline checks from the library root with **Python 3.9+** (standard library only). The [collection check](tests/check_manifests.py) also needs the **standalone Go CLI** from [Boilerplates](https://github.com/christianlempa/boilerplates) with 0.3.0 support. Omit `--cli` to use `boilerplates` on `PATH`. The [Helm metadata check](tests/check_helm_metadata.py) needs only Python.
+
+```sh
+python3 tests/check_manifests.py --cli /path/to/boilerplates
+python3 tests/check_helm_metadata.py
+```
+
+For the [deployment checks](tests/check_deployments.py), also put Docker CLI with Compose v2 and `stack config`, [Mike Farah's yq v4](https://github.com/mikefarah/yq), Helm, Terraform and Packer on `PATH`. Compose must be installed as a system plugin or available as `docker-compose` on `PATH`. No daemon, server login, synchronized cache, private handbook or deployment credentials are required.
+
+```sh
+# All packages; omit --cli to use boilerplates on PATH.
+python3 tests/check_deployments.py --cli /path/to/boilerplates
+
+# Changed packages by directory, changed file or README slug.
+python3 tests/check_deployments.py packages/n8n packages/bind9/deployment/compose.yaml postgres-compose
+```
+
+Both deployment commands include the collection and Helm metadata checks. The collection check inventories every service directory, runs `boilerplates validate --json --strict` on all of them together and compares the reported slugs and paths to the checkout. Use `check_manifests.py --json` for the validated array of slugs, inferred inputs and paths in directory order. Selection limits only renders and downstream checks. For automation, pass changed paths under `packages/` as separate arguments; run the full check for shared changes or removed packages. A failed check, unknown package or missing required tool exits nonzero.
+
+The gate writes each render to a fresh temporary directory outside the checkout. It supplies ordinary example inputs where required defaults are missing and exercises [explicit variants](tests/deployment_variants.json). Add a variant when a change depends on a particular combination of inputs. The checks cover companion paths, Docker configuration with and without required external inputs, Kubernetes YAML, Helm values, Terraform syntax and Packer syntax. Helm uses a local reader chart, not the upstream chart. Terraform evaluates only an isolated TXT string, not a package module. No package scripts, provider initialization, chart downloads or deployments run. Review your actual inputs, external dependencies and upstream compatibility before deploying.
+
 ### What Makes A Good Template
 
 A good template should solve a real problem, be easy to understand, and be flexible enough to adapt to different environments. Clear variable names, sensible defaults, and straightforward rendered output go a long way.
 
-Share a variable when the outputs use it for the same setting with the same constraints and default. Otherwise keep it in a section named for the output and use a distinct name if necessary. Keep companion files next to the files that reference them.
+Share one input when outputs use it for the same setting. Keep inputs separate when users need independent values or when the constraints differ. Group related inputs by purpose; don't give each setting or resource its own section unless it needs a separate toggle or dependency.
+
+Use short, plain group titles without decorative separators. For a shared local Terraform resource label, use `resource_name`. Name service-side inputs after the objects they represent.
+Keep companion files next to the files that reference them.
 
 Try to avoid hardcoded secrets, overly opinionated values that only fit one setup, or unnecessary complexity. The best templates are practical starting points that people can use quickly and customize with confidence.
 

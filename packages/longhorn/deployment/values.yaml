@@ -1,0 +1,63 @@
+---
+# Helm chart: longhorn
+# Helm repository: https://charts.longhorn.io
+# Helm chart version: 1.11.2
+
+image:
+  longhorn:
+    engine:
+      repository: "longhornio/longhorn-engine"
+      tag: "v1.11.2"
+    manager:
+      repository: "longhornio/longhorn-manager"
+      tag: "v1.11.2"
+    ui:
+      repository: "longhornio/longhorn-ui"
+      tag: "v1.11.2"
+    instanceManager:
+      repository: "longhornio/longhorn-instance-manager"
+      tag: "v1.11.2"
+    shareManager:
+      repository: "longhornio/longhorn-share-manager"
+      tag: "v1.11.2"
+    backingImageManager:
+      repository: "longhornio/backing-image-manager"
+      tag: "v1.11.2"
+    supportBundleKit:
+      repository: "longhornio/support-bundle-kit"
+      tag: "v0.0.84"
+  csi:
+    attacher:
+      repository: "longhornio/csi-attacher"
+      tag: "v4.11.0"
+    provisioner:
+      repository: "longhornio/csi-provisioner"
+      tag: "v5.3.0"
+    nodeDriverRegistrar:
+      repository: "longhornio/csi-node-driver-registrar"
+      tag: "v2.16.0"
+    resizer:
+      repository: "longhornio/csi-resizer"
+      tag: "v2.1.0"
+    snapshotter:
+      repository: "longhornio/csi-snapshotter"
+      tag: "v8.5.0"
+    livenessProbe:
+      repository: "longhornio/livenessprobe"
+      tag: "v2.18.0"
+
+longhornUI:
+  <## Number of Longhorn UI replicas, independent of volume replication.
+  @label UI Replicas
+  @unit replicas
+  ##>
+  replicas: << ui_replicas: range(1, 10) | default(1) >>
+<## Endpoint for the default backup target. Leave blank to omit it from the generated values.
+@example s3://bucket@us-west-1/
+##>
+<% input backup_target | default("") %>
+<%- if backup_target != "" %>
+
+defaultBackupStore:
+  backupTarget: "<< backup_target >>"
+<%- endif %>

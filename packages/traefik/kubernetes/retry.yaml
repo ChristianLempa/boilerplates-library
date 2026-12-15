@@ -1,0 +1,18 @@
+---
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: << middleware.retry_name | default("retry-upstream") >>
+spec:
+  retry:
+    <## @middleware.attempts Number of times Traefik should retry failed requests.
+    @label Retry attempts
+    ##>
+    attempts: << int(middleware.attempts) | default(3) >>
+<## @middleware.initial_interval Initial wait time before the first retry attempt.
+@label Initial retry interval
+##>
+<% input middleware.initial_interval | default("100ms") %>
+<%- if middleware.initial_interval != '' %>
+    initialInterval: << middleware.initial_interval >>
+<%- endif %>
