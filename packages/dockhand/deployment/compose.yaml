@@ -1,3 +1,9 @@
+<## @auth
+@label Authentication
+##>
+<## @network
+@label Networking
+##>
 services:
   << service_name | default("dockhand") >>:
     image: docker.io/fnsys/dockhand:v1.0.27
@@ -8,45 +14,45 @@ services:
     @label PUID
     @example 1000
     ##>
-    <% input int(puid) | min(0) | default(0) %>
+    <% input int(security.uid) | min(0) | default(0) %>
     <## Linux group ID from `id -g`. Zero omits PGID and keeps the image default.
     @label PGID
     @example 1000
     ##>
-    <% input int(pgid) | min(0) | default(0) %>
+    <% input int(security.gid) | min(0) | default(0) %>
     <## Supply ENCRYPTION_KEY to Compose and retain it across restarts. ##>
-    <% input encryption_enabled | default(false) %>
+    <% input security.encryption_enabled | default(false) %>
     <## Disable password login only after verifying single sign-on. ##>
-    <% input disable_local_login | default(false) %>
-    <%- if database.type == 'postgres' or disable_local_login or encryption_enabled or puid != 0 or pgid != 0 %>
+    <% input auth.disable_local_login | default(false) %>
+    <%- if database.type == 'postgres' or auth.disable_local_login or security.encryption_enabled or security.uid != 0 or security.gid != 0 %>
     environment:
       <%- if database.type == 'postgres' %>
       <## @database.host PostgreSQL server reachable from the Dockhand container. ##>
       <## @database.user PostgreSQL role with access to the selected database. ##>
       <% input database.host | default("postgres") %>
-      <% input int(database.port) | default(5432) %>
+      <% input int(database.port) | min(1) | max(65535) | default(5432) %>
       <% input database.name | default("dockhand") %>
       <% input database.user | default("dockhand") %>
       - DATABASE_URL=postgres://<< database.user >>:${DATABASE_PASSWORD:?Set DATABASE_PASSWORD}@<< database.host >>:<< database.port >>/<< database.name >>
       <%- endif %>
-      <%- if encryption_enabled %>
+      <%- if security.encryption_enabled %>
       - ENCRYPTION_KEY=${ENCRYPTION_KEY:?Set ENCRYPTION_KEY}
       <%- endif %>
-      <%- if puid != 0 %>
-      - PUID=<< puid >>
+      <%- if security.uid != 0 %>
+      - PUID=<< security.uid >>
       <%- endif %>
-      <%- if pgid != 0 %>
-      - PGID=<< pgid >>
+      <%- if security.gid != 0 %>
+      - PGID=<< security.gid >>
       <%- endif %>
-      <%- if disable_local_login %>
-      - DISABLE_LOCAL_LOGIN=<< disable_local_login | lower >>
+      <%- if auth.disable_local_login %>
+      - DISABLE_LOCAL_LOGIN=<< auth.disable_local_login | lower >>
       <%- endif %>
     <%- endif %>
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
       <## Leave blank to use dockhand_data. ##>
-      <% input volume_data_name | default("") %>
-      - << volume_data_name if volume_data_name != '' else 'dockhand_data' >>:/app/data
+      <% input storage.data_volume | default("") %>
+      - << storage.data_volume if storage.data_volume != '' else 'dockhand_data' >>:/app/data
     <## @traefik Route HTTP through Traefik instead of publishing a host port. ##>
     <% input traefik.enabled | default(false) %>
     <%- if traefik.enabled %>
@@ -59,7 +65,7 @@ services:
       <## Host port for direct web access.
       @label HTTP port
       ##>
-      - "<< int(ports_http) | default(3000) >>:3000"
+      - "<< int(network.http_port) | min(1) | max(65535) | default(3000) >>:3000"
     <%- endif %>
     <%- if traefik.enabled %>
     <## @traefik.hostname DNS name pointing to the proxy, without a scheme or port.
@@ -89,7 +95,7 @@ services:
     <%- endif %>
 
 volumes:
-  << volume_data_name if volume_data_name != '' else 'dockhand_data' >>:
+  << storage.data_volume if storage.data_volume != '' else 'dockhand_data' >>:
     driver: local
 
 <%- if traefik.enabled %>

@@ -65,8 +65,8 @@ services:
     image: nginx:alpine
 <%- if network.enabled | default(true) %>
     ports:
-      <## @network.port Choose an unused host port. ##>
-      - "<< int(network.port) | min(1) | max(65535) | default(8080) >>:80"
+      <## @network.http_port Choose an unused host port. ##>
+      - "<< int(network.http_port) | min(1) | max(65535) | default(8080) >>:80"
 <%- endif %>
 ```
 
@@ -90,6 +90,20 @@ These are example filenames, not required entrypoints:
 | Agent Instructions | nonempty `AGENTS.md` or `CLAUDE.md` |
 | MCP Configuration | JSON with a nonempty, structurally valid `mcpServers` object |
 | Markdown | an authored document such as `document.md` |
+
+## Docker input names
+
+Use General for the service identity and essential application settings, such as `service_name`, `restart_policy`, `timezone` and `public_url`. Group the rest by what the user is configuring. For example, `network.http_port` publishes a host port, `traefik.hostname` names the public router, `security.uid` sets a process or file owner and `auth.oidc_client_id` identifies a login client. Only expose settings the image or configuration actually supports.
+
+When migrating saved inputs, move `ports_http` to `network.http_port`, `container_timezone` to `timezone`, `traefik.host` to `traefik.hostname`, `database_name` to `database.name` and `volume_data_name` to `storage.data_volume`. For `storage.mode`, use `volume` instead of `local` and `bind` instead of `mount`. For SMTP, implicit TLS is `email.encryption=tls` (formerly `ssl`); `starttls` upgrades a plaintext connection. Review saved paths and volume names before starting a replacement container.
+
+Share a key between Compose and Swarm only when the setting is shared. Keep separate overrides in the same section, for example `network.postgres_port` and `network.swarm_postgres_port`. Use `swarm.mode`, `swarm.replicas` and `swarm.node_hostname` for scheduling.
+
+## Other deployment inputs
+
+Use the same feature names across tools when they describe the same setting. In Helm, `service.type` selects the Kubernetes Service type, `ingress.hostname` names the public host and `storage.pvc_name` selects an existing claim. These are separate from Docker networking, router labels and volume names. Authentik and NetBox have independent `email.helm_*` overrides; Infisical shares its email settings with Compose.
+
+When migrating saved inputs, compare the old and new names for the package with `validate --json`. For example, MySQL now uses `backup.directory` and `backup.retention_days`, and Docker’s Ansible playbook uses `network.parent`. Keep workload-specific values separate: `resources.cpu_limit` is shared by the Kubernetes Deployment and CronJob, while `resources.daemonset_cpu_limit` and `resources.statefulset_cpu_limit` are independent. Proxmox also separates image builds, VMs and containers, for example `network.packer_bridge`, `network.vm_bridge` and `network.lxc_bridge`.
 
 ## Deployment credentials
 

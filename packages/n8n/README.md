@@ -24,9 +24,9 @@ Run `docker compose -f deployment/compose.yaml up -d` from the rendered package 
 
 ## Swarm prerequisites
 
-Create the external Swarm secret named by `encryption_key_secret_name` (default `n8n-encryption-key`). Use the same encryption key for n8n and every worker. Enter only secret names in Boilerplates, never their contents.
+Create the external Swarm secret named by `security.encryption_key_secret_name` (default `n8n-encryption-key`). Use the same encryption key for n8n and every worker. Enter only secret names in Boilerplates, never their contents.
 
-Without queue mode, n8n uses SQLite unless you set `database_enabled=true`. **Queue mode always uses external PostgreSQL**, even when `database_enabled=false`. Provision a reachable PostgreSQL database and user, set `swarm_database_host`, `swarm_database_port`, `swarm_database_name` and `swarm_database_user`, and create the password secret named by `database_password_secret_name` (default `n8n-db-password`). The stack mounts both secrets under `/run/secrets/` when using PostgreSQL. Migrate existing SQLite or MySQL data before switching; changing the settings does not migrate it.
+Without queue mode, n8n uses SQLite unless you set `database.swarm_enabled=true`. **Queue mode always uses external PostgreSQL**, even when `database.swarm_enabled=false`. Provision a reachable PostgreSQL database and user, set `database.swarm_host`, `database.swarm_port`, `database.swarm_name` and `database.swarm_user`, and create the password secret named by `database.swarm_password_secret_name` (default `n8n-db-password`). The stack mounts both secrets under `/run/secrets/` when using PostgreSQL. Migrate existing SQLite or MySQL data before switching; changing the settings does not migrate it.
 
 ## Queue mode
 
@@ -41,9 +41,9 @@ From the library root, use the portable Boilerplates CLI with a new output direc
 ```sh
 boilerplates use ./packages/n8n --source portable --non-interactive --output ./n8n-check \
   --var queue.enabled=true --var queue.embedded_worker=true \
-  --var swarm_database_host=postgres.example.org \
-  --var encryption_key_secret_name=n8n-key --var database_password_secret_name=n8n-pg-password
+  --var database.swarm_host=postgres.example.org \
+  --var security.encryption_key_secret_name=n8n-key --var database.swarm_password_secret_name=n8n-pg-password
 docker stack config --compose-file ./n8n-check/deployment/swarm.compose.yaml
 ```
 
-For external Redis, append `--var queue.redis_external=true --var queue.redis_host=cache.example.org --var queue.redis_port=6380` to the render command. To check a separate worker deployment, omit `--var queue.embedded_worker=true`. For a non-queue stack, omit both queue flags from the original example and optionally add `--var database_enabled=true`. Use a fresh output directory for each render. `docker stack config` checks the stack file without deploying it or checking connectivity and secret availability.
+For external Redis, append `--var queue.redis_external=true --var queue.redis_host=cache.example.org --var queue.redis_port=6380` to the render command. To check a separate worker deployment, omit `--var queue.embedded_worker=true`. For a non-queue stack, omit both queue flags from the original example and optionally add `--var database.swarm_enabled=true`. Use a fresh output directory for each render. `docker stack config` checks the stack file without deploying it or checking connectivity and secret availability.

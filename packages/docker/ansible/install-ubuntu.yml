@@ -72,11 +72,11 @@
         state: started
 
     <## Grant a user access to the Docker socket. This gives root-level access. ##>
-    <%- if add_user_to_docker | default(false) %>
+    <%- if security.add_user_to_docker | default(false) %>
     - name: Add user to docker group
       ansible.builtin.user:
         <## Username to add to the docker group. ##>
-        name: "<< user | default("") >>"
+        name: "<< security.user | default("") >>"
         groups: docker
         append: true
     <%- endif %>

@@ -22,7 +22,7 @@ Set `AUTHENTIK_SECRET_KEY` and `DATABASE_PASSWORD` in the deployment environment
 
 Review the worker's root access to the Docker socket. If using Traefik, attach the proxy to the configured external Docker network before starting the stack. Otherwise, the default host ports are 8000 for HTTP and 8443 for HTTPS. Start with `docker compose -f deployment/compose.yaml up -d` and follow the [Compose setup guide](https://docs.goauthentik.io/install-config/install/docker-compose/).
 
-For Compose email, choose `starttls` to upgrade the SMTP connection or `ssl` for implicit TLS. Set the SMTP port to match your server. Replace a saved `tls` value with `none` to preserve the previous unencrypted behavior, or choose `starttls` if you intended to use STARTTLS. Helm email settings are independent.
+For Compose, set `email.encryption` to `starttls` to upgrade the SMTP connection, `tls` for implicit TLS (formerly `ssl`), or `none` for unencrypted SMTP. Match the port to your server. If migrating an older `tls` setting that did not enable encryption, review it before reuse. For Helm, enable `email.helm_enabled` separately. Set `email.helm_encryption` to `starttls` for the former `helm_email.use_tls` switch, or `none` for no encryption.
 
 ## Kubernetes
 

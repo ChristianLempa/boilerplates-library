@@ -1,5 +1,5 @@
 resource "gitlab_project_hook" "<< resource_name if resource_name != "" else "hook" >>" {
-  project                 = "<< target_project >>"
+  project                 = "<< projects.target >>"
 <## Destination for the selected project webhook events.
 @example https://example.com/gitlab-webhook
 ##>

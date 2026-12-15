@@ -29,10 +29,10 @@ You need Helm, `kubectl` and permission to install CRDs in the target cluster. U
 
 Both issuer variants look for the Netcup Secret in `cert-manager`, even when the certificate is in another namespace.
 
-1. Install External Secrets Operator with the `external-secrets.io/v1` CRDs. Configure a ready `ClusterSecretStore` named by `secret_store_name` that can read `remote_secret_key` with the properties `customer-number`, `api-key` and `api-password`.
-2. Apply `kubernetes/webhook-netcup-secret.yaml`. Wait for the ExternalSecret to become ready and create the Secret named by `webhook_netcup_secret_resource_name` in `cert-manager`. If you already manage a Secret there with that name and those keys, skip the operator and ExternalSecret steps.
+1. Install External Secrets Operator with the `external-secrets.io/v1` CRDs. Configure a ready `ClusterSecretStore` named by `netcup.secret_store_name` that can read `netcup.remote_secret_key` with the properties `customer-number`, `api-key` and `api-password`.
+2. Apply `kubernetes/webhook-netcup-secret.yaml`. Wait for the ExternalSecret to become ready and create the Secret named by `netcup.secret_name` in `cert-manager`. If you already manage a Secret there with that name and those keys, skip the operator and ExternalSecret steps.
 3. Install the Netcup webhook chart in `cert-manager` using `deployment/netcup.values.yaml`. Match the cert-manager service account and the issuer's webhook group name. Wait for the webhook to be ready before applying the issuer.
 
 ## Resolver settings
 
-To migrate saved resolver values, join `dns_nameserver_1` and `dns_nameserver_2` with a comma in `dns_recursive_nameservers`, keeping the port on each address. Keep the **Use Only Recursive Nameservers** switch as previously set. These values do not change the DNS solver selected in either issuer.
+To migrate saved resolver values, join `dns_nameserver_1` and `dns_nameserver_2` with a comma in `dns.recursive_nameservers`, keeping the port on each address. Keep the **Use Only Recursive Nameservers** switch as previously set. These values do not change the DNS solver selected in either issuer.

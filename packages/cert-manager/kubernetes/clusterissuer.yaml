@@ -2,22 +2,22 @@
 apiVersion: cert-manager.io/v1
 kind: ClusterIssuer
 metadata:
-  name: << clusterissuer_resource_name | default("letsencrypt-prod") >>
+  name: << clusterissuer.name | default("letsencrypt-prod") >>
 spec:
   acme:
     <## Contact address for ACME account registration in either issuer. ##>
-    email: << email(issuer_acme_email) | default("admin@example.com") >>
+    email: << email(acme.email) | default("admin@example.com") >>
     <## ACME directory URL shared by the Issuer and ClusterIssuer. ##>
-    server: << url(issuer_acme_server) | default("https://acme-v02.api.letsencrypt.org/directory") >>
+    server: << url(acme.server) | default("https://acme-v02.api.letsencrypt.org/directory") >>
     privateKeySecretRef:
       <## Secret where cert-manager stores the cluster-wide issuer's ACME account key. ##>
-      name: << clusterissuer_account_secret_name | default("letsencrypt-prod-account-key") >>
+      name: << clusterissuer.account_secret_name | default("letsencrypt-prod-account-key") >>
     solvers:
 <## Challenge method used in both issuer manifests.
 @label Challenge solver
 ##>
-<% input issuer_solver_type: ["cloudflare-dns01", "netcup-dns01", "http01"] | default("cloudflare-dns01") %>
-<%- if issuer_solver_type == 'cloudflare-dns01' %>
+<% input acme.solver_type: ["cloudflare-dns01", "netcup-dns01", "http01"] | default("cloudflare-dns01") %>
+<%- if acme.solver_type == 'cloudflare-dns01' %>
       - dns01:
           cloudflare:
             apiTokenSecretRef:
@@ -30,26 +30,26 @@ spec:
         <## Optional comma-separated zones for either DNS-01 solver. Leave blank to omit the selector.
         @example example.com,home.arpa
         ##>
-        <% input issuer_dns_zones | default("") %>
-        <%- if issuer_dns_zones != "" %>
+        <% input acme.dns_zones | default("") %>
+        <%- if acme.dns_zones != "" %>
         selector:
           dnsZones:
-          <%- for zone in issuer_dns_zones.split(',') %>
+          <%- for zone in acme.dns_zones.split(',') %>
             - << zone | trim >>
           <%- endfor %>
         <%- endif %>
-<%- elif issuer_solver_type == 'netcup-dns01' %>
+<%- elif acme.solver_type == 'netcup-dns01' %>
       - dns01:
           webhook:
-            groupName: << group_name >>
+            groupName: << netcup.group_name >>
             solverName: netcup
             config:
-              secretRef: << webhook_netcup_secret_resource_name >>
+              secretRef: << netcup.secret_name >>
               secretNamespace: cert-manager
-        <%- if issuer_dns_zones != "" %>
+        <%- if acme.dns_zones != "" %>
         selector:
           dnsZones:
-          <%- for zone in issuer_dns_zones.split(',') %>
+          <%- for zone in acme.dns_zones.split(',') %>
             - << zone | trim >>
           <%- endfor %>
         <%- endif %>
@@ -57,5 +57,5 @@ spec:
       - http01:
           ingress:
             <## Ingress class that serves HTTP-01 challenges on port 80. ##>
-            ingressClassName: << issuer_http01_ingress_class | default("traefik") >>
+            ingressClassName: << acme.http01_ingress_class | default("traefik") >>
 <%- endif %>

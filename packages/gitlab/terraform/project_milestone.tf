@@ -1,5 +1,5 @@
 resource "gitlab_project_milestone" "<< resource_name if resource_name != "" else "milestone" >>" {
-  project = "<< target_project >>"
+  project = "<< projects.target >>"
 <## Name the milestone on the target project.
 @example v1.0
 ##>

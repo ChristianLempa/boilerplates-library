@@ -18,7 +18,7 @@ The server and Runner Compose files are separate deployments. Keep `terraform/pr
 
 Leave **Resource Name** blank to keep the default Terraform addresses. Environments, webhooks, milestones, and project variables use the same **Target Project**; render separately and keep the relevant files if those resources belong to different projects.
 
-To migrate saved SMTP settings, set `email.encryption` (previously `email_encryption`) to `ssl` if `email_use_ssl` was true, even if `email_use_tls` was also true. Otherwise, choose `starttls` if `email_use_tls` was true or used its default, and `none` if it was false. SMTP remains off unless **Email** is enabled.
+To migrate saved SMTP settings, set `email.encryption` (previously `email_encryption`) to `tls` (formerly `ssl`) if `email_use_ssl` was true, even if `email_use_tls` was also true. Otherwise, choose `starttls` if `email_use_tls` was true or used its default, and `none` if it was false. SMTP remains off unless **Email** is enabled.
 
 ## Start the server
 

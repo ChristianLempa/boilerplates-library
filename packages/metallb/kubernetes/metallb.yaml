@@ -1,5 +1,8 @@
+<## @network
+@label Networking
+##>
 <## Include the metallb-system namespace before the pool. This does not install MetalLB. ##>
-<%- if create_namespace | default(false) %>
+<%- if access.create_namespace | default(false) %>
 ---
 apiVersion: v1
 kind: Namespace
@@ -10,25 +13,25 @@ metadata:
 apiVersion: metallb.io/v1beta1
 kind: IPAddressPool
 metadata:
-  name: << pool_name | default("homelab-pool") >>
+  name: << address_pool.name | default("homelab-pool") >>
 spec:
   addresses:
     <## Reserve a CIDR or start-end range for LoadBalancer services. Use /32 for a single IPv4 address. ##>
-    - << address_range | default("192.168.1.240-192.168.1.250") >>
+    - << address_pool.range | default("192.168.1.240-192.168.1.250") >>
   <## Let MetalLB allocate addresses from this pool without an explicit request. ##>
-  autoAssign: << bool(auto_assign) | default(true) | lower >>
+  autoAssign: << bool(address_pool.auto_assign) | default(true) | lower >>
   <## Skip addresses ending in .0 or .255 on networks where older routers drop that traffic.
   @label Avoid buggy IPs
   ##>
-  avoidBuggyIPs: << bool(avoid_buggy_ips) | default(false) | lower >>
+  avoidBuggyIPs: << bool(address_pool.avoid_buggy_ips) | default(false) | lower >>
 ---
 apiVersion: metallb.io/v1beta1
 kind: L2Advertisement
 metadata:
-  name: << advertisement_name | default("homelab-l2") >>
+  name: << advertisement.name | default("homelab-l2") >>
 spec:
   ipAddressPools:
-    - << pool_name >>
+    - << address_pool.name >>
 <## @node_selector Limit announcements to nodes matching a Kubernetes label. ##>
 <%- if node_selector.enabled | default(false) %>
   nodeSelectors:
@@ -36,8 +39,8 @@ spec:
         << node_selector.key | default("kubernetes.io/hostname") >>: "<< node_selector.value | default("k3s-server-1") >>"
 <%- endif %>
 <## Restrict Layer 2 announcements to one interface on the advertising nodes. ##>
-<%- if bind_interfaces_enabled | default(false) %>
+<%- if network.bind_interfaces_enabled | default(false) %>
   interfaces:
     <## Host interface shared by the eligible speaker nodes. ##>
-    - << bind_interface | default("eth0") >>
+    - << network.interface | default("eth0") >>
 <%- endif %>

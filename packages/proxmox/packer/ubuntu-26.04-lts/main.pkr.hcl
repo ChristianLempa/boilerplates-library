@@ -1,41 +1,41 @@
-source "proxmox-iso" "<< ubuntu_26_04_lts_packer_source_name | default('pkr-ubuntu-26-04') >>" {
+source "proxmox-iso" "<< ubuntu_26_04_lts.source_name | default('pkr-ubuntu-26-04') >>" {
   proxmox_url              = var.proxmox_api_url
   username                 = var.proxmox_api_token_id
   token                    = var.proxmox_api_token_secret
   insecure_skip_tls_verify = false
 
-  node                 = "<< proxmox_node >>"
-  vm_name              = "<< ubuntu_26_04_lts_vm_name | default('pkr-ubuntu-26.04') >>"
-  template_description = "<< ubuntu_26_04_lts_template_description | default('Ubuntu 26.04 LTS') >>"
+  node                 = "<< packer.node >>"
+  vm_name              = "<< ubuntu_26_04_lts.vm_name | default('pkr-ubuntu-26.04') >>"
+  template_description = "<< ubuntu_26_04_lts.template_description | default('Ubuntu 26.04 LTS') >>"
 
-  iso_file         = "<< ubuntu_26_04_lts_iso_file | default('local:iso/ubuntu-26.04-live-server-amd64.iso') >>"
-  iso_storage_pool = "<< iso_storage_pool >>"
+  iso_file         = "<< ubuntu_26_04_lts.iso_file | default('local:iso/ubuntu-26.04-live-server-amd64.iso') >>"
+  iso_storage_pool = "<< storage.iso_pool >>"
   unmount_iso      = true
   qemu_agent       = true
 
   scsi_controller = "virtio-scsi-pci"
 
-  cores   = "<< packer_cpu_cores if packer_cpu_cores != '' else '1' >>"
-  sockets = "<< cpu_sockets >>"
-  memory  = "<< memory >>"
+  cores   = "<< resources.packer_cpu_cores if resources.packer_cpu_cores != '' else '1' >>"
+  sockets = "<< resources.packer_cpu_sockets >>"
+  memory  = "<< resources.packer_memory_mb >>"
 
   cloud_init              = true
-  cloud_init_storage_pool = "<< cloud_init_storage_pool >>"
+  cloud_init_storage_pool = "<< storage.cloud_init_pool >>"
 
   vga {
     type = "virtio"
   }
 
   disks {
-    disk_size    = "<< disk_size >>"
+    disk_size    = "<< storage.packer_disk_size >>"
     format       = "raw"
-    storage_pool = "<< disk_storage_pool >>"
+    storage_pool = "<< storage.disk_pool >>"
     type         = "virtio"
   }
 
   network_adapters {
     model    = "virtio"
-    bridge   = "<< network_bridge >>"
+    bridge   = "<< network.packer_bridge >>"
     firewall = "false"
   }
 
@@ -49,7 +49,7 @@ source "proxmox-iso" "<< ubuntu_26_04_lts_packer_source_name | default('pkr-ubun
   ]
 
   boot         = "c"
-  boot_wait    = "<< ubuntu_26_04_lts_boot_wait | default('15s') >>"
+  boot_wait    = "<< ubuntu_26_04_lts.boot_wait | default('15s') >>"
   communicator = "ssh"
 
   http_content = {
@@ -64,15 +64,15 @@ source "proxmox-iso" "<< ubuntu_26_04_lts_packer_source_name | default('pkr-ubun
   ssh_username = var.ssh_username
   ssh_password = var.ssh_password
 
-  ssh_timeout            = "<< ubuntu_26_04_lts_ssh_timeout | default('45m') >>"
+  ssh_timeout            = "<< ubuntu_26_04_lts.ssh_timeout | default('45m') >>"
   ssh_pty                = true
   ssh_handshake_attempts = 15
 }
 
 build {
-  name = "<< ubuntu_26_04_lts_packer_source_name >>"
+  name = "<< ubuntu_26_04_lts.source_name >>"
   sources = [
-    "source.proxmox-iso.<< ubuntu_26_04_lts_packer_source_name >>"
+    "source.proxmox-iso.<< ubuntu_26_04_lts.source_name >>"
   ]
 
   provisioner "shell" {

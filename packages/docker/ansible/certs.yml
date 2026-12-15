@@ -4,16 +4,16 @@
   become: true
   vars:
     <## Directory on the Docker host shared by the TLS generation and enablement plays. ##>
-    certs_path: "<< certs_path | default("/root/docker-certs") >>"
+    certs_path: "<< tls.certs_path | default("/root/docker-certs") >>"
     <## Lifetime of the CA, server and client certificates.
     @unit days
     ##>
-    cert_validity_days: << cert_validity_days: range(30, 3650, 30) | default(3630) >>
+    cert_validity_days: << tls.validity_days: range(30, 3650, 30) | default(3630) >>
     <## Common name for the certificate authority.
     @label CA common name
     @example home.arpa.tld
     ##>
-    cn_domain: "<< cn_domain | default("") >>"
+    cn_domain: "<< tls.common_name | default("") >>"
 
   tasks:
     - name: Check if docker certs are existing

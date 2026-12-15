@@ -7,7 +7,7 @@ services:
       <## Use the IANA time zone for your home's location.
       @example Europe/Berlin
       ##>
-      - TZ=<< container_timezone | default("UTC") >>
+      - TZ=<< timezone | default("UTC") >>
     volumes:
       - ./config:/config
       - /etc/localtime:/etc/localtime:ro

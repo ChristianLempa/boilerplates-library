@@ -6,32 +6,32 @@
 
   vars:
     <## The playbook replaces this file with the generated daemon configuration. ##>
-    docker_daemon_config_path: "<< daemon_config_path | default("/etc/docker/daemon.json") >>"
+    docker_daemon_config_path: "<< daemon.config_path | default("/etc/docker/daemon.json") >>"
     docker_daemon_config:
-      "log-driver": "<< log_driver: ["json-file", "local", "journald"] | default("json-file") >>"
-      <%- if log_driver in ["json-file", "local"] %>
+      "log-driver": "<< logging.driver: ["json-file", "local", "journald"] | default("json-file") >>"
+      <%- if logging.driver in ["json-file", "local"] %>
       "log-opts":
         <## Maximum log file size before rotation, including the unit suffix. ##>
-        "max-size": "<< log_max_size | default("10m") >>"
-        "max-file": "<< log_max_file | default(3) >>"
+        "max-size": "<< logging.max_size | default("10m") >>"
+        "max-file": "<< logging.max_files | default(3) >>"
       <%- endif %>
-      "live-restore": << live_restore | default(true) >>
-      "userland-proxy": << userland_proxy | default(false) >>
-      "experimental": << experimental_enabled | default(false) >>
+      "live-restore": << daemon.live_restore | default(true) >>
+      "userland-proxy": << network.userland_proxy | default(false) >>
+      "experimental": << daemon.experimental_enabled | default(false) >>
       <## Leave blank to use Docker's default data directory.
       @example /var/lib/docker
       ##>
-      <% input data_root | default("") %>
-      <%- if data_root != "" %>
-      "data-root": "<< data_root >>"
+      <% input storage.data_root | default("") %>
+      <%- if storage.data_root != "" %>
+      "data-root": "<< storage.data_root >>"
       <%- endif %>
-      <% input cgroup_driver: ["default", "systemd", "cgroupfs"] | default("default") %>
-      <%- if cgroup_driver != 'default' %>
+      <% input daemon.cgroup_driver: ["default", "systemd", "cgroupfs"] | default("default") %>
+      <%- if daemon.cgroup_driver != 'default' %>
       "exec-opts":
-        - "native.cgroupdriver=<< cgroup_driver >>"
+        - "native.cgroupdriver=<< daemon.cgroup_driver >>"
       <%- endif %>
-      "iptables": << iptables_enabled | default(true) >>
-      "ip-forward": << ip_forward_enabled | default(true) >>
+      "iptables": << network.iptables_enabled | default(true) >>
+      "ip-forward": << network.ip_forward_enabled | default(true) >>
       <## @address_pool Set the default address pool for automatically allocated Docker networks. ##>
       <%- if address_pool.enabled | default(false) %>
       "default-address-pools":
@@ -40,34 +40,34 @@
           <## Prefix length for each allocated subnet. ##>
           "size": << address_pool.size | default(24) >>
       <%- endif %>
-      "ipv6": << ipv6_enabled | default(false) >>
+      "ipv6": << network.daemon_ipv6_enabled | default(false) >>
       <## IPv6 subnet for the default bridge. Leave blank to omit the setting.
       @example fd00:dead:beef::/48
       ##>
-      <% input fixed_cidr_v6 | default("") %>
-      <%- if ipv6_enabled and fixed_cidr_v6 != "" %>
-      "fixed-cidr-v6": "<< fixed_cidr_v6 >>"
+      <% input network.fixed_cidr_v6 | default("") %>
+      <%- if network.daemon_ipv6_enabled and network.fixed_cidr_v6 != "" %>
+      "fixed-cidr-v6": "<< network.fixed_cidr_v6 >>"
       <%- endif %>
       <## Comma-separated registry mirror URLs.
       @example https://registry-cache.example.com
       ##>
-      <% input registry_mirrors | default("") %>
-      <%- if registry_mirrors != "" %>
-      "registry-mirrors": "{{ '<< registry_mirrors >>'.split(',') | map('trim') | reject('equalto', '') | list }}"
+      <% input registry.mirrors | default("") %>
+      <%- if registry.mirrors != "" %>
+      "registry-mirrors": "{{ '<< registry.mirrors >>'.split(',') | map('trim') | reject('equalto', '') | list }}"
       <%- endif %>
       <## Comma-separated registries allowed to use HTTP or untrusted TLS certificates.
       @example registry.lan:5000
       ##>
-      <% input insecure_registries | default("") %>
-      <%- if insecure_registries != "" %>
-      "insecure-registries": "{{ '<< insecure_registries >>'.split(',') | map('trim') | reject('equalto', '') | list }}"
+      <% input registry.insecure | default("") %>
+      <%- if registry.insecure != "" %>
+      "insecure-registries": "{{ '<< registry.insecure >>'.split(',') | map('trim') | reject('equalto', '') | list }}"
       <%- endif %>
       <## Comma-separated DNS server addresses for containers.
       @example 1.1.1.1,8.8.8.8
       ##>
-      <% input dns_servers | default("") %>
-      <%- if dns_servers != "" %>
-      "dns": "{{ '<< dns_servers >>'.split(',') | map('trim') | reject('equalto', '') | list }}"
+      <% input network.dns_servers | default("") %>
+      <%- if network.dns_servers != "" %>
+      "dns": "{{ '<< network.dns_servers >>'.split(',') | map('trim') | reject('equalto', '') | list }}"
       <%- endif %>
 
   tasks:
@@ -86,7 +86,7 @@
         owner: root
         group: root
         mode: "0644"
-        backup: << daemon_backup | default(true) >>
+        backup: << daemon.backup | default(true) >>
         validate: "python3 -m json.tool %s"
       notify: Restart Docker
 
@@ -96,4 +96,4 @@
         name: docker
         state: restarted
         daemon_reload: true
-      when: << docker_restart_on_change | default(true) >>
+      when: << daemon.restart_on_change | default(true) >>

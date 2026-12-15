@@ -1,3 +1,6 @@
+<## @network
+@label Networking
+##>
 ---
 services:
   << service_name | default("infisical") >>:
@@ -12,32 +15,32 @@ services:
     environment:
       - NODE_ENV=production
       <## Allow connections to private IP addresses. Disable for stricter SSRF protection. ##>
-      <%- if infisical_allow_internal_ip_connections | default(true) %>
+      <%- if security.allow_internal_ip_connections | default(true) %>
       - ALLOW_INTERNAL_IP_CONNECTIONS=true
       <%- endif %>
       <## Public origin used for redirects and emailed links. Include the scheme and any nonstandard port. ##>
-      - SITE_URL=${SITE_URL:-<< url(infisical_site_url) | default("https://infisical.home.arpa") >>}
+      - SITE_URL=${SITE_URL:-<< url(public_url) | default("https://infisical.home.arpa") >>}
       - ENCRYPTION_KEY=${ENCRYPTION_KEY:?Set ENCRYPTION_KEY}
       - AUTH_SECRET=${AUTH_SECRET:?Set AUTH_SECRET}
       - DB_CONNECTION_URI=${DB_CONNECTION_URI:?Set DB_CONNECTION_URI}
       - REDIS_URL=${REDIS_URL:?Set REDIS_URL}
-      <## @smtp Send Infisical email through an external SMTP relay.
-      @label SMTP
+      <## @email Send Infisical email through an external SMTP relay.
+      @label Email
       ##>
-      <%- if smtp.enabled | default(false) %>
-      - SMTP_HOST=${SMTP_HOST:-<< smtp.host | default("smtp.home.arpa") >>}
-      - SMTP_PORT=${SMTP_PORT:-<< int(smtp.port) | min(1) | max(65535) | default(587) >>}
-      - SMTP_FROM_ADDRESS=${SMTP_FROM_ADDRESS:-<< email(smtp.from_address) | default("infisical@home.arpa") >>}
-      - SMTP_FROM_NAME=${SMTP_FROM_NAME:-<< smtp.from_name | default("Infisical") >>}
+      <%- if email.enabled | default(false) %>
+      - SMTP_HOST=${SMTP_HOST:-<< email.host | default("smtp.home.arpa") >>}
+      - SMTP_PORT=${SMTP_PORT:-<< int(email.port) | min(1) | max(65535) | default(587) >>}
+      - SMTP_FROM_ADDRESS=${SMTP_FROM_ADDRESS:-<< email(email.from_address) | default("infisical@home.arpa") >>}
+      - SMTP_FROM_NAME=${SMTP_FROM_NAME:-<< email.from_name | default("Infisical") >>}
       <## Login name for the relay. Supply its password separately at deployment.
       @example user@example.com
       ##>
-      - SMTP_USERNAME=${SMTP_USERNAME:-<< smtp.username >>}
+      - SMTP_USERNAME=${SMTP_USERNAME:-<< email.username >>}
       - SMTP_PASSWORD=${SMTP_PASSWORD:?Set SMTP_PASSWORD}
       <## Use TLS from the start of the connection rather than STARTTLS. ##>
-      - SMTP_SECURE=${SMTP_SECURE:-<< smtp.secure | default(false) | lower >>}
-      - SMTP_REQUIRE_TLS=${SMTP_REQUIRE_TLS:-<< smtp.require_tls | default(true) | lower >>}
-      - SMTP_IGNORE_TLS=${SMTP_IGNORE_TLS:-<< smtp.ignore_tls | default(false) | lower >>}
+      - SMTP_SECURE=${SMTP_SECURE:-<< email.secure | default(false) | lower >>}
+      - SMTP_REQUIRE_TLS=${SMTP_REQUIRE_TLS:-<< email.require_tls | default(true) | lower >>}
+      - SMTP_IGNORE_TLS=${SMTP_IGNORE_TLS:-<< email.ignore_tls | default(false) | lower >>}
       <%- endif %>
     healthcheck:
       test: ["CMD-SHELL", "curl -f http://localhost:8080/api/status || exit 1"]
@@ -46,16 +49,16 @@ services:
       start_period: 8m
       retries: 5
     <## Omit the PostgreSQL service and use the external database in DB_CONNECTION_URI. ##>
-    <% input database_external | default(false) %>
+    <% input database.external | default(false) %>
     <## Omit the Redis service and use the external server in REDIS_URL. ##>
-    <% input redis_external | default(false) %>
-    <%- if (not database_external) or (not redis_external) %>
+    <% input cache.external | default(false) %>
+    <%- if (not database.external) or (not cache.external) %>
     depends_on:
-      <%- if not database_external %>
+      <%- if not database.external %>
       << service_name >>_postgres:
         condition: service_healthy
       <%- endif %>
-      <%- if not redis_external %>
+      <%- if not cache.external %>
       << service_name >>_redis:
         condition: service_started
       <%- endif %>
@@ -72,7 +75,7 @@ services:
       <## Host port or address and port for direct HTTP access.
       @label HTTP port
       ##>
-      - "<< ports_http | default('8080') >>:8080"
+      - "<< int(network.http_port) | min(1) | max(65535) | default(8080) >>:8080"
     <%- endif %>
     <%- if traefik.enabled %>
     labels:
@@ -94,17 +97,17 @@ services:
     <%- endif %>
 
   <## Storage for the bundled services: named volumes, a host directory or an NFSv4 export. ##>
-  <% input volume_mode: ["local", "mount", "nfs"] | default("local") %>
+  <% input storage.mode: ["volume", "bind", "nfs"] | default("volume") %>
   <## Parent directory for the postgres and redis bind mounts. ##>
-  <% input volume_mount_path | default("/data/infisical") %>
-  <%- if not database_external %>
+  <% input storage.base_path | default("/data/infisical") %>
+  <%- if not database.external %>
   << service_name >>_postgres:
     image: docker.io/library/postgres:14-alpine
     restart: "<< restart_policy >>"
     environment:
-      - POSTGRES_USER=${POSTGRES_USER:-<< database_user | default("infisical") >>}
+      - POSTGRES_USER=${POSTGRES_USER:-<< database.user | default("infisical") >>}
       - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
-      - POSTGRES_DB=${POSTGRES_DB:-<< database_name | default("infisical") >>}
+      - POSTGRES_DB=${POSTGRES_DB:-<< database.name | default("infisical") >>}
     healthcheck:
       test: ["CMD-SHELL", "pg_isready --username=$${POSTGRES_USER} --dbname=$${POSTGRES_DB}"]
       interval: 5s
@@ -113,16 +116,16 @@ services:
     networks:
       - << service_name >>_backend
     volumes:
-      <%- if volume_mode == 'mount' %>
-      - << volume_mount_path >>/postgres:/var/lib/postgresql/data
-      <%- elif volume_mode == 'local' or volume_mode == 'nfs' %>
+      <%- if storage.mode == 'bind' %>
+      - << storage.base_path >>/postgres:/var/lib/postgresql/data
+      <%- elif storage.mode == 'volume' or storage.mode == 'nfs' %>
       <## Leave empty to append _postgres to the service name. ##>
-      <% input volume_postgres_name | default("") %>
-      - << volume_postgres_name if volume_postgres_name != "" else service_name ~ "_postgres" >>:/var/lib/postgresql/data
+      <% input storage.database_volume | default("") %>
+      - << storage.database_volume if storage.database_volume != "" else service_name ~ "_postgres" >>:/var/lib/postgresql/data
       <%- endif %>
   <%- endif %>
 
-  <%- if not redis_external %>
+  <%- if not cache.external %>
   << service_name >>_redis:
     image: docker.io/library/redis:7-alpine
     restart: "<< restart_policy >>"
@@ -130,12 +133,12 @@ services:
     networks:
       - << service_name >>_backend
     volumes:
-      <%- if volume_mode == 'mount' %>
-      - << volume_mount_path >>/redis:/data
-      <%- elif volume_mode == 'local' or volume_mode == 'nfs' %>
+      <%- if storage.mode == 'bind' %>
+      - << storage.base_path >>/redis:/data
+      <%- elif storage.mode == 'volume' or storage.mode == 'nfs' %>
       <## Leave empty to append _redis to the service name. ##>
-      <% input volume_redis_name | default("") %>
-      - << volume_redis_name if volume_redis_name != "" else service_name ~ "_redis" >>:/data
+      <% input storage.cache_volume | default("") %>
+      - << storage.cache_volume if storage.cache_volume != "" else service_name ~ "_redis" >>:/data
       <%- endif %>
   <%- endif %>
 
@@ -147,39 +150,39 @@ networks:
     external: true
   <%- endif %>
 
-<%- if not database_external or not redis_external %>
-<%- if volume_mode == 'local' %>
+<%- if not database.external or not cache.external %>
+<%- if storage.mode == 'volume' %>
 volumes:
-  <%- if not database_external %>
-  << volume_postgres_name if volume_postgres_name != "" else service_name ~ "_postgres" >>:
+  <%- if not database.external %>
+  << storage.database_volume if storage.database_volume != "" else service_name ~ "_postgres" >>:
     driver: local
   <%- endif %>
-  <%- if not redis_external %>
-  << volume_redis_name if volume_redis_name != "" else service_name ~ "_redis" >>:
+  <%- if not cache.external %>
+  << storage.cache_volume if storage.cache_volume != "" else service_name ~ "_redis" >>:
     driver: local
   <%- endif %>
-<%- elif volume_mode == 'nfs' %>
+<%- elif storage.mode == 'nfs' %>
 <## Address of the NFSv4 server. Replace the example before mounting. ##>
-<% input volume_nfs_server | default("NFS_SERVER") %>
+<% input storage.nfs_server | default("NFS_SERVER") %>
 <## Export containing the postgres and redis directories. ##>
-<% input volume_nfs_path | default("/export/infisical") %>
-<% input volume_nfs_options | default("rw,nolock,soft") %>
+<% input storage.nfs_path | default("/export/infisical") %>
+<% input storage.nfs_options | default("rw,nolock,soft") %>
 volumes:
-  <%- if not database_external %>
-  << volume_postgres_name if volume_postgres_name != "" else service_name ~ "_postgres" >>:
+  <%- if not database.external %>
+  << storage.database_volume if storage.database_volume != "" else service_name ~ "_postgres" >>:
     driver: local
     driver_opts:
       type: nfs
-      o: addr=<< volume_nfs_server >>,nfsvers=4,<< volume_nfs_options >>
-      device: ":<< volume_nfs_path >>/postgres"
+      o: addr=<< storage.nfs_server >>,nfsvers=4,<< storage.nfs_options >>
+      device: ":<< storage.nfs_path >>/postgres"
   <%- endif %>
-  <%- if not redis_external %>
-  << volume_redis_name if volume_redis_name != "" else service_name ~ "_redis" >>:
+  <%- if not cache.external %>
+  << storage.cache_volume if storage.cache_volume != "" else service_name ~ "_redis" >>:
     driver: local
     driver_opts:
       type: nfs
-      o: addr=<< volume_nfs_server >>,nfsvers=4,<< volume_nfs_options >>
-      device: ":<< volume_nfs_path >>/redis"
+      o: addr=<< storage.nfs_server >>,nfsvers=4,<< storage.nfs_options >>
+      device: ":<< storage.nfs_path >>/redis"
   <%- endif %>
 <%- endif %>
 <%- endif %>

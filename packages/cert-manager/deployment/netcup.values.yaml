@@ -6,9 +6,9 @@
 <## Webhook API group shared by the Netcup chart and both DNS-01 solvers.
 @label Netcup webhook group
 ##>
-groupName: << group_name | default("com.netcup.webhook") >>
+groupName: << netcup.group_name | default("com.netcup.webhook") >>
 
 certManager:
   namespace: cert-manager
   <## Service account used by the cert-manager controller in this namespace. ##>
-  serviceAccountName: << cert_manager_service_account_name | default("cert-manager") >>
+  serviceAccountName: << access.service_account_name | default("cert-manager") >>

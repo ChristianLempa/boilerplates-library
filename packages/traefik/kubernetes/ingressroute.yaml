@@ -13,10 +13,10 @@ spec:
     - << routes.http_entrypoint | default("web") >>
 <%- endif %>
   routes:
-    <## @routes.http_host Hostname to match on the HTTP route.
+    <## @routes.http_hostname Hostname to match on the HTTP route.
     @example app.example.org
     ##>
-    - match: Host(`<< routes.http_host >>`)
+    - match: Host(`<< routes.http_hostname >>`)
       kind: Rule
       services:
         <## @routes.http_service_name Kubernetes service name to route traffic to ##>

@@ -51,13 +51,13 @@ longhornUI:
   @label UI Replicas
   @unit replicas
   ##>
-  replicas: << ui_replicas: range(1, 10) | default(1) >>
+  replicas: << resources.ui_replicas: range(1, 10) | default(1) >>
 <## Endpoint for the default backup target. Leave blank to omit it from the generated values.
 @example s3://bucket@us-west-1/
 ##>
-<% input backup_target | default("") %>
-<%- if backup_target != "" %>
+<% input backup.target | default("") %>
+<%- if backup.target != "" %>
 
 defaultBackupStore:
-  backupTarget: "<< backup_target >>"
+  backupTarget: "<< backup.target >>"
 <%- endif %>

@@ -2,10 +2,10 @@
 @label ACME Email
 @example admin@example.com
 ##>
-<% input tls_email | default("") %>
-<%- if tls_email != "" %>
+<% input acme.email | default("") %>
+<%- if acme.email != "" %>
 {
-	email << tls_email >>
+	email << acme.email >>
 }
 
 <%- endif %>

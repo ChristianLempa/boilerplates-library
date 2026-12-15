@@ -1,10 +1,10 @@
 terraform {
-  required_version = "<< terraform_required_version | default('>= 1.6.0') >>"
+  required_version = "<< terraform.required_version | default('>= 1.6.0') >>"
 
   required_providers {
     proxmox = {
       source  = "telmate/proxmox"
-      version = "<< proxmox_provider_version | default('3.0.2-rc07') >>"
+      version = "<< terraform.proxmox_provider_version | default('3.0.2-rc07') >>"
     }
   }
 }

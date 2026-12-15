@@ -22,7 +22,7 @@ Supply `DATABASE_PASSWORD`, `REDIS_PASSWORD` and `NETBOX_SECRET_KEY` in the Comp
 
 In the rendered `deployment/` directory, check the configuration with `docker compose config --quiet`, then start it with `docker compose up -d`.
 
-For Compose email, choose `starttls` to upgrade the SMTP connection or `ssl` for implicit TLS. Set the SMTP port to match your server. Replace a saved `tls` value with `none` to preserve the previous unencrypted behavior, or choose `starttls` if you intended to use STARTTLS. Helm email settings are independent.
+For Compose, set `email.encryption` to `starttls` to upgrade the SMTP connection, `tls` for implicit TLS (formerly `ssl`), or `none` for unencrypted SMTP. Match the port to your server. If migrating an older `tls` setting that did not enable encryption, review it before reuse. For Helm, enable `email.helm_enabled` separately. Set `email.helm_encryption` to `starttls` for the former `helm_email.use_tls` switch, or `none` for no encryption. Use `tls` instead for the former `helm_email.use_ssl` switch. Choose only one encryption mode.
 
 ## Helm
 

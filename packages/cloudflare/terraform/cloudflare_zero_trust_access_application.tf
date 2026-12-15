@@ -4,14 +4,14 @@
 <% input ip_policy.enabled | default(false) %>
 resource "cloudflare_zero_trust_access_application" "<< resource_name if resource_name != '' else 'ztna_app' >>" {
   zone_id          = data.cloudflare_zone.main.zone_id
-  name             = "<< app_name | default("application") >>"
+  name             = "<< access.app_name | default("application") >>"
   <## Public hostname protected by Access.
   @example app.home.arpa
   ##>
-  domain           = "<< domain >>"
+  domain           = "<< access.domain >>"
   type             = "self_hosted"
   <## Duration of an Access session, such as 15m, 1h or 24h. ##>
-  session_duration = "<< session_duration | default("15m") >>"
+  session_duration = "<< access.session_duration | default("15m") >>"
   policies         = [
 <%- if service_token.enabled %>
     {

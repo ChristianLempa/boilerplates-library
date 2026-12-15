@@ -3,40 +3,40 @@
   hosts: all
   gather_facts: false
   become: true
-<%- if secrets_file != "" %>
+<%- if security.secrets_file != "" %>
   vars_files:
-    - << secrets_file | tojson >>
+    - << security.secrets_file | tojson >>
 <%- endif %>
 
   vars:
     <## Kubeconfig used by the control machine for cluster operations.
     @label Local Kubeconfig
     ##>
-    <% input kubeconfig_local_path | default("{{ lookup('env', 'HOME') }}/.kube/k3s.yaml") %>
-    kubeconfig_path: << kubeconfig_local_path | tojson >>
+    <% input kubeconfig.local_path | default("{{ lookup('env', 'HOME') }}/.kube/k3s.yaml") %>
+    kubeconfig_path: << kubeconfig.local_path | tojson >>
     <## Host or IP that replaces the loopback address in a fetched kubeconfig.
     @label API endpoint
     @example 192.168.1.10
     ##>
-    <% input kubeconfig_server_endpoint | default("{{ hostvars['k3s-server-01'].ansible_host | default('k3s-server-01') }}") %>
-    kubeconfig_server_target: << kubeconfig_server_endpoint | tojson >>
+    <% input kubeconfig.server_endpoint | default("{{ hostvars['k3s-server-01'].ansible_host | default('k3s-server-01') }}") %>
+    kubeconfig_server_target: << kubeconfig.server_endpoint | tojson >>
     <## Fetch the admin kubeconfig before applying resources. Disable to reuse the local file. ##>
-    k3s_fetch_kubeconfig: "{{ fetch_kubeconfig | default(<< fetch_kubeconfig | default(true) | tojson >>) | bool }}"
+    k3s_fetch_kubeconfig: "{{ fetch_kubeconfig | default(<< kubeconfig.fetch | default(true) | tojson >>) | bool }}"
 
   tasks:
     - name: Validate that the kubeconfig source host exists in inventory
       ansible.builtin.assert:
         that:
           <## Inventory host that stores the K3s admin kubeconfig. ##>
-          - "'<< kubeconfig_source_host | default('k3s-server-01') >>' in hostvars"
-        fail_msg: "Inventory host '<< kubeconfig_source_host >>' was not found."
+          - "'<< kubeconfig.source_host | default('k3s-server-01') >>' in hostvars"
+        fail_msg: "Inventory host '<< kubeconfig.source_host >>' was not found."
       run_once: true
       when: k3s_fetch_kubeconfig
 
     - name: Read kubeconfig from the primary K3s server
       ansible.builtin.slurp:
-        src: "<< kubeconfig_source_path | default('/etc/rancher/k3s/k3s.yaml') >>"
-      delegate_to: "<< kubeconfig_source_host >>"
+        src: "<< kubeconfig.source_path | default('/etc/rancher/k3s/k3s.yaml') >>"
+      delegate_to: "<< kubeconfig.source_host >>"
       register: k3s_source_kubeconfig
       when: k3s_fetch_kubeconfig
       run_once: true
@@ -63,9 +63,9 @@
   hosts: all
   gather_facts: false
   become: true
-<%- if secrets_file != "" %>
+<%- if security.secrets_file != "" %>
   vars_files:
-    - << secrets_file | tojson >>
+    - << security.secrets_file | tojson >>
 <%- endif %>
   vars:
     <## @longhorn Prepare storage nodes and install the Helm chart independently. ##>
@@ -148,13 +148,13 @@
 - name: Configure K3s post-install platform services - Configure cluster add-ons
   hosts: all
   gather_facts: false
-<%- if secrets_file != "" %>
+<%- if security.secrets_file != "" %>
   vars_files:
-    - << secrets_file | tojson >>
+    - << security.secrets_file | tojson >>
 <%- endif %>
 
   vars:
-    kubeconfig_path: << kubeconfig_local_path | tojson >>
+    kubeconfig_path: << kubeconfig.local_path | tojson >>
     <## @cert_manager Install cert-manager and configure a Cloudflare DNS-01 ClusterIssuer independently. ##>
     k3s_cert_manager_install_enabled: >-
       {{ cert_manager_install_enabled | default(<< cert_manager.install_enabled | default(false) | tojson >>) | bool }}
@@ -342,7 +342,7 @@
                 entryPoints:
                   - "<< traefik_dashboard.entrypoint | default('websecure') >>"
                 routes:
-                  - match: "Host(`<< traefik_dashboard.host | default('traefik.example.internal') >>`)"
+                  - match: "Host(`<< traefik_dashboard.hostname | default('traefik.example.internal') >>`)"
                     kind: Rule
 <## Name of an existing middleware to protect the dashboard. Leave blank to omit the middleware.
 @example traefik-dashboard-auth

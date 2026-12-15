@@ -1,16 +1,19 @@
+<## @network
+@label Networking
+##>
 ---
 <% input service_name | default("netbox") %>
 <% input restart_policy: ["unless-stopped", "always", "on-failure", "no"] | default("unless-stopped") %>
 <## IANA time zone for the Compose services. Leave blank for the image defaults.
 @example Europe/Berlin
 ##>
-<% input container_timezone | default("") %>
+<% input timezone | default("") %>
 <## Use existing PostgreSQL servers for Compose and Helm instead of deploying PostgreSQL. ##>
-<% input database_external | default(false) %>
-<% input database_name | default("netbox") %>
-<% input database_user | default("netbox") %>
+<% input database.external | default(false) %>
+<% input database.name | default("netbox") %>
+<% input database.user | default("netbox") %>
 <## Enable NetBox metrics in both Compose and Helm. ##>
-<% input netbox_metrics_enabled | default(false) %>
+<% input metrics.enabled | default(false) %>
 <## @traefik Route the Compose service through an existing Traefik proxy. ##>
 <% input traefik.enabled | default(false) %>
 services:
@@ -18,8 +21,8 @@ services:
     image: docker.io/netboxcommunity/netbox:v4.5.10
     restart: << restart_policy >>
     environment:
-      <%- if container_timezone != "" %>
-      - TIME_ZONE=<< container_timezone >>
+      <%- if timezone != "" %>
+      - TIME_ZONE=<< timezone >>
       <%- endif %>
       <%- if traefik.enabled %>
       <## Public DNS name for the NetBox web service.
@@ -29,43 +32,43 @@ services:
       <%- else %>
       - ALLOWED_HOSTS=*
       <%- endif %>
-      <%- if database_external %>
+      <%- if database.external %>
       <## PostgreSQL hostname reachable from both Compose containers.
       @example postgres
       ##>
-      - DB_HOST=<< database_host >>
+      - DB_HOST=<< database.host >>
       <%- else %>
       - DB_HOST=<< service_name >>_postgres
       <%- endif %>
-      - DB_NAME=<< database_name >>
-      - DB_USER=${DATABASE_USER:-<< database_user >>}
+      - DB_NAME=<< database.name >>
+      - DB_USER=${DATABASE_USER:-<< database.user >>}
       - DB_PASSWORD=${DATABASE_PASSWORD:?Set DATABASE_PASSWORD}
       - REDIS_HOST=<< service_name >>_redis
       - REDIS_PASSWORD=${REDIS_PASSWORD:?Set REDIS_PASSWORD}
       - REDIS_CACHE_HOST=<< service_name >>_redis-cache
       - REDIS_CACHE_PASSWORD=${REDIS_PASSWORD:?Set REDIS_PASSWORD}
       - SECRET_KEY=${NETBOX_SECRET_KEY:?Set NETBOX_SECRET_KEY}
-      <%- if netbox_metrics_enabled %>
+      <%- if metrics.enabled %>
       - METRICS_ENABLED=true
       <%- endif %>
-      <## @smtp Outgoing email for Compose. Supply the password in the Compose environment. ##>
-      <%- if smtp.enabled | default(false) %>
+      <## @email Outgoing email for Compose. Supply the password in the Compose environment. ##>
+      <%- if email.enabled | default(false) %>
       <## Hostname of the SMTP server.
       @example smtp.home.arpa
       ##>
-      - EMAIL_SERVER=<< smtp.host >>
-      - EMAIL_PORT=<< smtp.port | default(25) >>
+      - EMAIL_SERVER=<< email.host >>
+      - EMAIL_PORT=<< int(email.port) | min(1) | max(65535) | default(25) >>
       <## Sender address for NetBox notifications.
       @example noreply@example.com
       ##>
-      - EMAIL_FROM=<< email(smtp.from_address) >>
-      - EMAIL_USERNAME=${EMAIL_USERNAME:-<< smtp.username >>}
+      - EMAIL_FROM=<< email(email.from_address) >>
+      - EMAIL_USERNAME=${EMAIL_USERNAME:-<< email.username >>}
       - EMAIL_PASSWORD=${EMAIL_PASSWORD:?Set EMAIL_PASSWORD}
-      <## Choose starttls to upgrade the connection, ssl for implicit TLS or none for unencrypted SMTP. ##>
-      <% input smtp.encryption: ["none", "starttls", "ssl"] | default("none") %>
-      <%- if smtp.encryption == "ssl" %>
+      <## Choose starttls to upgrade the connection, tls for implicit TLS or none for unencrypted SMTP. ##>
+      <% input email.encryption: ["none", "starttls", "tls"] | default("none") %>
+      <%- if email.encryption == "tls" %>
       - EMAIL_USE_SSL=True
-      <%- elif smtp.encryption == "starttls" %>
+      <%- elif email.encryption == "starttls" %>
       - EMAIL_USE_TLS=True
       <%- endif %>
       <%- endif %>
@@ -78,12 +81,12 @@ services:
     <%- if not traefik.enabled %>
     ports:
       <## Host port published when Compose runs without Traefik. ##>
-      - "<< ports_http | default(8000) >>:8080"
+      - "<< int(network.http_port) | min(1) | max(65535) | default(8000) >>:8080"
     <%- endif %>
     volumes:
-      - << volume_media_name if volume_media_name != "" else service_name ~ "_media" >>:/opt/netbox/netbox/media
-      - << volume_reports_name if volume_reports_name != "" else service_name ~ "_reports" >>:/opt/netbox/netbox/reports
-      - << volume_scripts_name if volume_scripts_name != "" else service_name ~ "_scripts" >>:/opt/netbox/netbox/scripts
+      - << storage.media_volume if storage.media_volume != "" else service_name ~ "_media" >>:/opt/netbox/netbox/media
+      - << storage.reports_volume if storage.reports_volume != "" else service_name ~ "_reports" >>:/opt/netbox/netbox/reports
+      - << storage.scripts_volume if storage.scripts_volume != "" else service_name ~ "_scripts" >>:/opt/netbox/netbox/scripts
     <%- if traefik.enabled %>
     labels:
       - traefik.enable=true
@@ -101,7 +104,7 @@ services:
       <%- endif %>
     <%- endif %>
     depends_on:
-      <%- if not database_external %>
+      <%- if not database.external %>
       - << service_name >>_postgres
       <%- endif %>
       - << service_name >>_redis
@@ -115,45 +118,45 @@ services:
       - /opt/netbox/netbox/manage.py
       - rqworker
     environment:
-      <%- if container_timezone != "" %>
-      - TIME_ZONE=<< container_timezone >>
+      <%- if timezone != "" %>
+      - TIME_ZONE=<< timezone >>
       <%- endif %>
-      <%- if database_external %>
-      - DB_HOST=<< database_host >>
+      <%- if database.external %>
+      - DB_HOST=<< database.host >>
       <%- else %>
       - DB_HOST=<< service_name >>_postgres
       <%- endif %>
-      - DB_NAME=<< database_name >>
-      - DB_USER=${DATABASE_USER:-<< database_user >>}
+      - DB_NAME=<< database.name >>
+      - DB_USER=${DATABASE_USER:-<< database.user >>}
       - DB_PASSWORD=${DATABASE_PASSWORD:?Set DATABASE_PASSWORD}
       - REDIS_HOST=<< service_name >>_redis
       - REDIS_PASSWORD=${REDIS_PASSWORD:?Set REDIS_PASSWORD}
       - REDIS_CACHE_HOST=<< service_name >>_redis-cache
       - REDIS_CACHE_PASSWORD=${REDIS_PASSWORD:?Set REDIS_PASSWORD}
       - SECRET_KEY=${NETBOX_SECRET_KEY:?Set NETBOX_SECRET_KEY}
-      <%- if netbox_metrics_enabled %>
+      <%- if metrics.enabled %>
       - METRICS_ENABLED=true
       <%- endif %>
-      <%- if smtp.enabled %>
-      - EMAIL_SERVER=<< smtp.host >>
-      - EMAIL_PORT=<< smtp.port >>
-      - EMAIL_FROM=<< smtp.from_address >>
-      - EMAIL_USERNAME=${EMAIL_USERNAME:-<< smtp.username >>}
+      <%- if email.enabled %>
+      - EMAIL_SERVER=<< email.host >>
+      - EMAIL_PORT=<< email.port >>
+      - EMAIL_FROM=<< email.from_address >>
+      - EMAIL_USERNAME=${EMAIL_USERNAME:-<< email.username >>}
       - EMAIL_PASSWORD=${EMAIL_PASSWORD:?Set EMAIL_PASSWORD}
-      <%- if smtp.encryption == "ssl" %>
+      <%- if email.encryption == "tls" %>
       - EMAIL_USE_SSL=True
-      <%- elif smtp.encryption == "starttls" %>
+      <%- elif email.encryption == "starttls" %>
       - EMAIL_USE_TLS=True
       <%- endif %>
       <%- endif %>
     networks:
       << service_name >>_backend:
     volumes:
-      - << volume_media_name if volume_media_name != "" else service_name ~ "_media" >>:/opt/netbox/netbox/media
-      - << volume_reports_name if volume_reports_name != "" else service_name ~ "_reports" >>:/opt/netbox/netbox/reports
-      - << volume_scripts_name if volume_scripts_name != "" else service_name ~ "_scripts" >>:/opt/netbox/netbox/scripts
+      - << storage.media_volume if storage.media_volume != "" else service_name ~ "_media" >>:/opt/netbox/netbox/media
+      - << storage.reports_volume if storage.reports_volume != "" else service_name ~ "_reports" >>:/opt/netbox/netbox/reports
+      - << storage.scripts_volume if storage.scripts_volume != "" else service_name ~ "_scripts" >>:/opt/netbox/netbox/scripts
     depends_on:
-      <%- if not database_external %>
+      <%- if not database.external %>
       - << service_name >>_postgres
       <%- endif %>
       - << service_name >>
@@ -169,7 +172,7 @@ services:
     networks:
       << service_name >>_backend:
     volumes:
-      - << volume_redis_name if volume_redis_name != "" else service_name ~ "_redis" >>:/data
+      - << storage.redis_volume if storage.redis_volume != "" else service_name ~ "_redis" >>:/data
 
   << service_name >>_redis-cache:
     image: docker.io/library/redis:8.6.2-alpine
@@ -180,21 +183,21 @@ services:
     networks:
       << service_name >>_backend:
     volumes:
-      - << volume_redis_cache_name if volume_redis_cache_name != "" else service_name ~ "_redis-cache" >>:/data
+      - << storage.redis_cache_volume if storage.redis_cache_volume != "" else service_name ~ "_redis-cache" >>:/data
 
-  <%- if not database_external %>
+  <%- if not database.external %>
   << service_name >>_postgres:
     image: docker.io/library/postgres:17.9
     restart: << restart_policy >>
     environment:
-      <%- if container_timezone != "" %>
-      - TZ=<< container_timezone >>
+      <%- if timezone != "" %>
+      - TZ=<< timezone >>
       <%- endif %>
-      - POSTGRES_USER=${DATABASE_USER:-<< database_user >>}
+      - POSTGRES_USER=${DATABASE_USER:-<< database.user >>}
       - POSTGRES_PASSWORD=${DATABASE_PASSWORD:?Set DATABASE_PASSWORD}
-      - POSTGRES_DB=<< database_name >>
+      - POSTGRES_DB=<< database.name >>
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U << database_user >>"]
+      test: ["CMD-SHELL", "pg_isready -U << database.user >>"]
       start_period: 30s
       interval: 10s
       timeout: 10s
@@ -202,7 +205,7 @@ services:
     networks:
       - << service_name >>_backend
     volumes:
-      - << volume_postgres_name if volume_postgres_name != "" else service_name ~ "_postgres" >>:/var/lib/postgresql/data
+      - << storage.database_volume if storage.database_volume != "" else service_name ~ "_postgres" >>:/var/lib/postgresql/data
   <%- endif %>
 
 networks:
@@ -214,24 +217,24 @@ networks:
   <%- endif %>
 
 <## Override the local database volume key. Blank volume names use the service name and a suffix. ##>
-<% input volume_postgres_name | default("") %>
-<% input volume_redis_name | default("") %>
-<% input volume_redis_cache_name | default("") %>
-<% input volume_media_name | default("") %>
-<% input volume_reports_name | default("") %>
-<% input volume_scripts_name | default("") %>
+<% input storage.database_volume | default("") %>
+<% input storage.redis_volume | default("") %>
+<% input storage.redis_cache_volume | default("") %>
+<% input storage.media_volume | default("") %>
+<% input storage.reports_volume | default("") %>
+<% input storage.scripts_volume | default("") %>
 volumes:
-  <%- if not database_external %>
-  << volume_postgres_name if volume_postgres_name != "" else service_name ~ "_postgres" >>:
+  <%- if not database.external %>
+  << storage.database_volume if storage.database_volume != "" else service_name ~ "_postgres" >>:
     driver: local
   <%- endif %>
-  << volume_redis_name if volume_redis_name != "" else service_name ~ "_redis" >>:
+  << storage.redis_volume if storage.redis_volume != "" else service_name ~ "_redis" >>:
     driver: local
-  << volume_redis_cache_name if volume_redis_cache_name != "" else service_name ~ "_redis-cache" >>:
+  << storage.redis_cache_volume if storage.redis_cache_volume != "" else service_name ~ "_redis-cache" >>:
     driver: local
-  << volume_media_name if volume_media_name != "" else service_name ~ "_media" >>:
+  << storage.media_volume if storage.media_volume != "" else service_name ~ "_media" >>:
     driver: local
-  << volume_reports_name if volume_reports_name != "" else service_name ~ "_reports" >>:
+  << storage.reports_volume if storage.reports_volume != "" else service_name ~ "_reports" >>:
     driver: local
-  << volume_scripts_name if volume_scripts_name != "" else service_name ~ "_scripts" >>:
+  << storage.scripts_volume if storage.scripts_volume != "" else service_name ~ "_scripts" >>:
     driver: local

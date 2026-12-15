@@ -12,14 +12,14 @@ service:
   <## Kubernetes Service type. ClusterIP exposes Portainer inside the cluster.
   @label Kubernetes Service type
   ##>
-  type: << network_mode | default("ClusterIP") >>
+  type: << service.type | default("ClusterIP") >>
 <## @ingress Route the Kubernetes service through an Ingress controller. ##>
 <%- if ingress.enabled | default(false) %>
 
 ingress:
   enabled: true
   hosts:
-    - host: << ingress.host | default("portainer.home.arpa") >>
+    - host: << ingress.hostname | default("portainer.home.arpa") >>
       paths:
         - path: /
           port: "9000"
@@ -28,18 +28,18 @@ ingress:
     <## Name of an existing TLS secret in the release namespace, not its contents. ##>
     - secretName: << ingress.tls_secret | default("portainer-tls") >>
       hosts:
-        - << ingress.host >>
+        - << ingress.hostname >>
 <%- endif %>
 <%- endif %>
 <## Let the chart provision storage or reuse a PersistentVolumeClaim.
 @label Kubernetes persistence
 ##>
-<% input volumes_mode: ["chart-managed", "existing-pvc"] | default("chart-managed") %>
-<%- if volumes_mode == 'existing-pvc' %>
+<% input storage.pvc_mode: ["chart-managed", "existing-pvc"] | default("chart-managed") %>
+<%- if storage.pvc_mode == 'existing-pvc' %>
 
 persistence:
   <## Existing PersistentVolumeClaim in the release namespace.
   @label PVC name
   ##>
-  existingClaim: << volumes_pvc_name | default("portainer") >>
+  existingClaim: << storage.pvc_name | default("portainer") >>
 <%- endif %>

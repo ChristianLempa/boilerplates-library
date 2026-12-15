@@ -1,3 +1,6 @@
+<## @network
+@label Networking
+##>
 ---
 services:
   << service_name | default("authentik") >>:
@@ -7,43 +10,43 @@ services:
     command: server
     environment:
       - AUTHENTIK_SECRET_KEY=${AUTHENTIK_SECRET_KEY:?Set AUTHENTIK_SECRET_KEY}
-      - AUTHENTIK_ERROR_REPORTING__ENABLED=<< authentik_error_reporting | default(false) | lower >>
+      - AUTHENTIK_ERROR_REPORTING__ENABLED=<< telemetry.error_reporting | default(false) | lower >>
       <## Use an existing PostgreSQL server instead of starting one with Compose or Helm. ##>
-      <%- if database_external | default(false) %>
+      <%- if database.external | default(false) %>
       <## Hostname reachable by the Compose server and worker.
       @label Compose database host
       @example postgres.home.arpa
       ##>
-      - AUTHENTIK_POSTGRESQL__HOST=<< database_host | default("") >>
-      - AUTHENTIK_POSTGRESQL__PORT=<< database_port | default(5432) >>
+      - AUTHENTIK_POSTGRESQL__HOST=<< database.host | default("") >>
+      - AUTHENTIK_POSTGRESQL__PORT=<< int(database.port) | min(1) | max(65535) | default(5432) >>
       <%- else %>
       - AUTHENTIK_POSTGRESQL__HOST=<< service_name >>_postgres
       - AUTHENTIK_POSTGRESQL__PORT=5432
       <%- endif %>
-      - AUTHENTIK_POSTGRESQL__USER=${DATABASE_USER:-<< database_user | default("authentik") >>}
-      - AUTHENTIK_POSTGRESQL__NAME=<< database_name | default("authentik") >>
+      - AUTHENTIK_POSTGRESQL__USER=${DATABASE_USER:-<< database.user | default("authentik") >>}
+      - AUTHENTIK_POSTGRESQL__NAME=<< database.name | default("authentik") >>
       - AUTHENTIK_POSTGRESQL__PASSWORD=${DATABASE_PASSWORD:?Set DATABASE_PASSWORD}
-      <## @compose_email Configure SMTP for both Compose services. Set EMAIL_PASSWORD in the environment. ##>
-      <%- if compose_email.enabled | default(false) %>
+      <## @email Configure SMTP for both Compose services. Set EMAIL_PASSWORD in the environment. ##>
+      <%- if email.enabled | default(false) %>
       <## SMTP server hostname.
       @example smtp.home.arpa
       ##>
-      - AUTHENTIK_EMAIL__HOST=<< compose_email.host >>
-      - AUTHENTIK_EMAIL__PORT=<< compose_email.port | default(25) >>
+      - AUTHENTIK_EMAIL__HOST=<< email.host >>
+      - AUTHENTIK_EMAIL__PORT=<< int(email.port) | min(1) | max(65535) | default(25) >>
       <## Sender address for outgoing mail.
       @example noreply@example.com
       ##>
-      - AUTHENTIK_EMAIL__FROM=<< compose_email.from_address >>
+      - AUTHENTIK_EMAIL__FROM=<< email.from_address >>
       <## SMTP account name, overridable with EMAIL_USERNAME.
       @example user@example.com
       ##>
-      - AUTHENTIK_EMAIL__USERNAME=${EMAIL_USERNAME:-<< compose_email.username >>}
+      - AUTHENTIK_EMAIL__USERNAME=${EMAIL_USERNAME:-<< email.username >>}
       - AUTHENTIK_EMAIL__PASSWORD=${EMAIL_PASSWORD:?Set EMAIL_PASSWORD}
-      <## Use starttls to upgrade the connection, ssl for implicit TLS or none for unencrypted SMTP. ##>
-      <% input compose_email.encryption: ["none", "starttls", "ssl"] | default("none") %>
-      <%- if compose_email.encryption == "ssl" %>
+      <## Use starttls to upgrade the connection, tls for implicit TLS or none for unencrypted SMTP. ##>
+      <% input email.encryption: ["none", "starttls", "tls"] | default("none") %>
+      <%- if email.encryption == "tls" %>
       - AUTHENTIK_EMAIL__USE_SSL=True
-      <%- elif compose_email.encryption == "starttls" %>
+      <%- elif email.encryption == "starttls" %>
       - AUTHENTIK_EMAIL__USE_TLS=True
       <%- endif %>
       <%- endif %>
@@ -56,18 +59,18 @@ services:
       - << service_name >>_backend
     <%- if not traefik.enabled %>
     ports:
-      - "<< ports_http | default(8000) >>:9000"
-      - "<< ports_https | default(8443) >>:9443"
+      - "<< int(network.http_port) | min(1) | max(65535) | default(8000) >>:9000"
+      - "<< int(network.https_port) | min(1) | max(65535) | default(8443) >>:9443"
     <%- endif %>
     volumes:
       <## Store Compose data in named Docker volumes, a host directory or NFS exports. ##>
-      <% input volume_mode: ["local", "mount", "nfs"] | default("local") %>
-      <%- if volume_mode == 'mount' %>
-      - << volume_mount_path | default("/data") >>/data:/data
-      - << volume_mount_path >>/templates:/templates
-      <%- elif volume_mode == 'local' or volume_mode == 'nfs' %>
-      - << volume_data_name if volume_data_name else service_name ~ "_data" >>:/data
-      - << volume_templates_name if volume_templates_name else service_name ~ "_templates" >>:/templates
+      <% input storage.mode: ["volume", "bind", "nfs"] | default("volume") %>
+      <%- if storage.mode == 'bind' %>
+      - << storage.base_path | default("/data") >>/data:/data
+      - << storage.base_path >>/templates:/templates
+      <%- elif storage.mode == 'volume' or storage.mode == 'nfs' %>
+      - << storage.data_volume if storage.data_volume else service_name ~ "_data" >>:/data
+      - << storage.templates_volume if storage.templates_volume else service_name ~ "_templates" >>:/templates
       <%- endif %>
     <%- if traefik.enabled %>
     labels:
@@ -104,7 +107,7 @@ services:
       - traefik.http.routers.<< service_name >>_https.tls.certresolver=<< traefik.tls_certresolver | default("cloudflare") >>
       <%- endif %>
     <%- endif %>
-    <%- if not database_external %>
+    <%- if not database.external %>
     depends_on:
       - << service_name >>_postgres
     <%- endif %>
@@ -115,26 +118,26 @@ services:
     command: worker
     environment:
       - AUTHENTIK_SECRET_KEY=${AUTHENTIK_SECRET_KEY:?Set AUTHENTIK_SECRET_KEY}
-      - AUTHENTIK_ERROR_REPORTING__ENABLED=<< authentik_error_reporting | lower >>
-      <%- if database_external %>
-      - AUTHENTIK_POSTGRESQL__HOST=<< database_host >>
-      - AUTHENTIK_POSTGRESQL__PORT=<< database_port >>
+      - AUTHENTIK_ERROR_REPORTING__ENABLED=<< telemetry.error_reporting | lower >>
+      <%- if database.external %>
+      - AUTHENTIK_POSTGRESQL__HOST=<< database.host >>
+      - AUTHENTIK_POSTGRESQL__PORT=<< database.port >>
       <%- else %>
       - AUTHENTIK_POSTGRESQL__HOST=<< service_name >>_postgres
       - AUTHENTIK_POSTGRESQL__PORT=5432
       <%- endif %>
-      - AUTHENTIK_POSTGRESQL__USER=${DATABASE_USER:-<< database_user >>}
-      - AUTHENTIK_POSTGRESQL__NAME=<< database_name >>
+      - AUTHENTIK_POSTGRESQL__USER=${DATABASE_USER:-<< database.user >>}
+      - AUTHENTIK_POSTGRESQL__NAME=<< database.name >>
       - AUTHENTIK_POSTGRESQL__PASSWORD=${DATABASE_PASSWORD:?Set DATABASE_PASSWORD}
-      <%- if compose_email.enabled %>
-      - AUTHENTIK_EMAIL__HOST=<< compose_email.host >>
-      - AUTHENTIK_EMAIL__PORT=<< compose_email.port >>
-      - AUTHENTIK_EMAIL__FROM=<< compose_email.from_address >>
-      - AUTHENTIK_EMAIL__USERNAME=${EMAIL_USERNAME:-<< compose_email.username >>}
+      <%- if email.enabled %>
+      - AUTHENTIK_EMAIL__HOST=<< email.host >>
+      - AUTHENTIK_EMAIL__PORT=<< email.port >>
+      - AUTHENTIK_EMAIL__FROM=<< email.from_address >>
+      - AUTHENTIK_EMAIL__USERNAME=${EMAIL_USERNAME:-<< email.username >>}
       - AUTHENTIK_EMAIL__PASSWORD=${EMAIL_PASSWORD:?Set EMAIL_PASSWORD}
-      <%- if compose_email.encryption == "ssl" %>
+      <%- if email.encryption == "tls" %>
       - AUTHENTIK_EMAIL__USE_SSL=True
-      <%- elif compose_email.encryption == "starttls" %>
+      <%- elif email.encryption == "starttls" %>
       - AUTHENTIK_EMAIL__USE_TLS=True
       <%- endif %>
       <%- endif %>
@@ -147,30 +150,30 @@ services:
       - << service_name >>_backend
     volumes:
       - /run/docker.sock:/run/docker.sock
-      <%- if volume_mode == 'mount' %>
-      - << volume_mount_path >>/data:/data
-      - << volume_mount_path >>/certs:/certs
-      - << volume_mount_path >>/templates:/templates
-      <%- elif volume_mode == 'local' or volume_mode == 'nfs' %>
-      - << volume_data_name if volume_data_name else service_name ~ "_data" >>:/data
-      - << volume_certs_name if volume_certs_name else service_name ~ "_certs" >>:/certs
-      - << volume_templates_name if volume_templates_name else service_name ~ "_templates" >>:/templates
+      <%- if storage.mode == 'bind' %>
+      - << storage.base_path >>/data:/data
+      - << storage.base_path >>/certs:/certs
+      - << storage.base_path >>/templates:/templates
+      <%- elif storage.mode == 'volume' or storage.mode == 'nfs' %>
+      - << storage.data_volume if storage.data_volume else service_name ~ "_data" >>:/data
+      - << storage.certs_volume if storage.certs_volume else service_name ~ "_certs" >>:/certs
+      - << storage.templates_volume if storage.templates_volume else service_name ~ "_templates" >>:/templates
       <%- endif %>
-    <%- if not database_external %>
+    <%- if not database.external %>
     depends_on:
       - << service_name >>_postgres
     <%- endif %>
   
-  <%- if not database_external %>
+  <%- if not database.external %>
   << service_name >>_postgres:
     image: docker.io/library/postgres:17.9
     restart: "<< restart_policy >>"
     environment:
-      - POSTGRES_USER=${DATABASE_USER:-<< database_user >>}
+      - POSTGRES_USER=${DATABASE_USER:-<< database.user >>}
       - POSTGRES_PASSWORD=${DATABASE_PASSWORD:?Set DATABASE_PASSWORD}
-      - POSTGRES_DB=<< database_name >>
+      - POSTGRES_DB=<< database.name >>
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U << database_user >>"]
+      test: ["CMD-SHELL", "pg_isready -U << database.user >>"]
       start_period: 30s
       interval: 10s
       timeout: 10s
@@ -178,10 +181,10 @@ services:
     networks:
       - << service_name >>_backend
     volumes:
-      <%- if volume_mode == 'mount' %>
-      - << volume_mount_path >>/postgres:/var/lib/postgresql/data
-      <%- elif volume_mode == 'local' or volume_mode == 'nfs' %>
-      - << volume_postgres_name if volume_postgres_name else service_name ~ "_postgres" >>:/var/lib/postgresql/data
+      <%- if storage.mode == 'bind' %>
+      - << storage.base_path >>/postgres:/var/lib/postgresql/data
+      <%- elif storage.mode == 'volume' or storage.mode == 'nfs' %>
+      - << storage.database_volume if storage.database_volume else service_name ~ "_postgres" >>:/var/lib/postgresql/data
       <%- endif %>
   <%- endif %>
 
@@ -194,52 +197,52 @@ networks:
   <%- endif %>
 
 <## Optional volume names. Leave empty to derive each name from the service name. ##>
-<% input volume_data_name | default("") %>
-<% input volume_certs_name | default("") %>
-<% input volume_templates_name | default("") %>
-<% input volume_postgres_name | default("") %>
-<%- if volume_mode == 'local' %>
+<% input storage.data_volume | default("") %>
+<% input storage.certs_volume | default("") %>
+<% input storage.templates_volume | default("") %>
+<% input storage.database_volume | default("") %>
+<%- if storage.mode == 'volume' %>
 volumes:
-  <%- if not database_external %>
-  << volume_postgres_name if volume_postgres_name else service_name ~ "_postgres" >>:
+  <%- if not database.external %>
+  << storage.database_volume if storage.database_volume else service_name ~ "_postgres" >>:
     driver: local
   <%- endif %>
-  << volume_data_name if volume_data_name else service_name ~ "_data" >>:
+  << storage.data_volume if storage.data_volume else service_name ~ "_data" >>:
     driver: local
-  << volume_certs_name if volume_certs_name else service_name ~ "_certs" >>:
+  << storage.certs_volume if storage.certs_volume else service_name ~ "_certs" >>:
     driver: local
-  << volume_templates_name if volume_templates_name else service_name ~ "_templates" >>:
+  << storage.templates_volume if storage.templates_volume else service_name ~ "_templates" >>:
     driver: local
-<%- elif volume_mode == 'nfs' %>
+<%- elif storage.mode == 'nfs' %>
 <## Address of the NFSv4 server hosting the Compose data directories. ##>
-<% input volume_nfs_server | default("NFS_SERVER") %>
-<% input volume_nfs_path | default("/export") %>
-<% input volume_nfs_options | default("rw,nolock,soft") %>
+<% input storage.nfs_server | default("NFS_SERVER") %>
+<% input storage.nfs_path | default("/export") %>
+<% input storage.nfs_options | default("rw,nolock,soft") %>
 volumes:
-  <%- if not database_external %>
-  << volume_postgres_name if volume_postgres_name else service_name ~ "_postgres" >>:
+  <%- if not database.external %>
+  << storage.database_volume if storage.database_volume else service_name ~ "_postgres" >>:
     driver: local
     driver_opts:
       type: nfs
-      o: addr=<< volume_nfs_server >>,nfsvers=4,<< volume_nfs_options >>
-      device: ":<< volume_nfs_path >>/postgres"
+      o: addr=<< storage.nfs_server >>,nfsvers=4,<< storage.nfs_options >>
+      device: ":<< storage.nfs_path >>/postgres"
   <%- endif %>
-  << volume_data_name if volume_data_name else service_name ~ "_data" >>:
+  << storage.data_volume if storage.data_volume else service_name ~ "_data" >>:
     driver: local
     driver_opts:
       type: nfs
-      o: addr=<< volume_nfs_server >>,nfsvers=4,<< volume_nfs_options >>
-      device: ":<< volume_nfs_path >>/data"
-  << volume_certs_name if volume_certs_name else service_name ~ "_certs" >>:
+      o: addr=<< storage.nfs_server >>,nfsvers=4,<< storage.nfs_options >>
+      device: ":<< storage.nfs_path >>/data"
+  << storage.certs_volume if storage.certs_volume else service_name ~ "_certs" >>:
     driver: local
     driver_opts:
       type: nfs
-      o: addr=<< volume_nfs_server >>,nfsvers=4,<< volume_nfs_options >>
-      device: ":<< volume_nfs_path >>/certs"
-  << volume_templates_name if volume_templates_name else service_name ~ "_templates" >>:
+      o: addr=<< storage.nfs_server >>,nfsvers=4,<< storage.nfs_options >>
+      device: ":<< storage.nfs_path >>/certs"
+  << storage.templates_volume if storage.templates_volume else service_name ~ "_templates" >>:
     driver: local
     driver_opts:  
       type: nfs
-      o: addr=<< volume_nfs_server >>,nfsvers=4,<< volume_nfs_options >>
-      device: ":<< volume_nfs_path >>/templates"
+      o: addr=<< storage.nfs_server >>,nfsvers=4,<< storage.nfs_options >>
+      device: ":<< storage.nfs_path >>/templates"
 <%- endif %>

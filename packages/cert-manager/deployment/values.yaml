@@ -19,14 +19,14 @@ crds:
   <## Let Helm manage cert-manager's custom resource definitions.
   @label Install CRDs
   ##>
-  enabled: << bool(crds_enabled) | default(true) >>
+  enabled: << bool(helm.crds_enabled) | default(true) >>
 <## Use the specified recursive resolvers for DNS-01 self-checks instead of querying authoritative servers directly.
 @label Use Only Recursive Nameservers
 ##>
-<%- if dns_recursive_nameservers_only | default(true) %>
+<%- if dns.recursive_nameservers_only | default(true) %>
 
 extraArgs:
   - --dns01-recursive-nameservers-only
   <## Comma-separated host:port pairs for DNS-01 challenge checks. ##>
-  - --dns01-recursive-nameservers=<< dns_recursive_nameservers | default("1.1.1.1:53,1.0.0.1:53") >>
+  - --dns01-recursive-nameservers=<< dns.recursive_nameservers | default("1.1.1.1:53,1.0.0.1:53") >>
 <%- endif %>

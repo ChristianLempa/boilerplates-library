@@ -1,3 +1,6 @@
+<## @network
+@label Networking
+##>
 ---
 services:
   << service_name | default("checkmk") >>:
@@ -7,9 +10,9 @@ services:
       <## Leave blank to mount the host's /etc/localtime instead of setting TZ.
       @example Europe/Berlin
       ##>
-      <% input container_timezone | default("") %>
-      <%- if container_timezone != "" %>
-      - TZ=<< container_timezone >>
+      <% input timezone | default("") %>
+      <%- if timezone != "" %>
+      - TZ=<< timezone >>
       <%- endif %>
       - CMK_PASSWORD=${CMK_PASSWORD:?Set CMK_PASSWORD}
       <## Site ID created by the container. Match the playbooks' Checkmk site if they target this deployment.
@@ -17,18 +20,18 @@ services:
       ##>
       - CMK_SITE_ID=<< cmk_site_id | default("cmk") >>
     tmpfs:
-      <## @user_uid Numeric owner of the site's temporary directory. ##>
-      <## @user_gid Numeric group of the site's temporary directory. ##>
-      - /opt/omd/sites/<< cmk_site_id >>/tmp:uid=<< int(user_uid) | default(1000) >>,gid=<< int(user_gid) | default(1000) >>
+      <## @security.uid Numeric owner of the site's temporary directory. ##>
+      <## @security.gid Numeric group of the site's temporary directory. ##>
+      - /opt/omd/sites/<< cmk_site_id >>/tmp:uid=<< int(security.uid) | default(1000) >>,gid=<< int(security.gid) | default(1000) >>
     volumes:
-      <%- if container_timezone == "" %>
+      <%- if timezone == "" %>
       - /etc/localtime:/etc/localtime:ro
       <%- endif %>
       <## Leave blank to append _data to the service name.
       @example checkmk_data
       ##>
-      <% input volume_data_name | default("") %>
-      - << volume_data_name if volume_data_name != "" else service_name ~ "_data" >>:/omd/sites:rw
+      <% input storage.data_volume | default("") %>
+      - << storage.data_volume if storage.data_volume != "" else service_name ~ "_data" >>:/omd/sites:rw
     <## @traefik Route the web UI through Traefik instead of publishing its HTTP port. ##>
     <% input bool(traefik.enabled) | default(false) %>
     <%- if traefik.enabled %>
@@ -41,16 +44,16 @@ services:
       <## Host port for direct HTTP access to the site.
       @label HTTP port
       ##>
-      - "<< int(ports_http) | default(5000) >>:5000"
+      - "<< int(network.http_port) | min(1) | max(65535) | default(5000) >>:5000"
     <%- endif %>
       <## Host port for the agent receiver.
       @label Agent port
       ##>
-      - "<< int(ports_agent) | default(8000) >>:8000"
+      - "<< int(network.agent_port) | min(1) | max(65535) | default(8000) >>:8000"
       <## Host UDP port for SNMP traps.
       @label SNMP trap port
       ##>
-      - "<< int(ports_snmp) | default(162) >>:162/udp"
+      - "<< int(network.snmp_port) | min(1) | max(65535) | default(162) >>:162/udp"
     <%- if traefik.enabled %>
     labels:
       - traefik.enable=true
@@ -77,7 +80,7 @@ services:
     <%- endif %>
 
 volumes:
-  << volume_data_name if volume_data_name != "" else service_name ~ "_data" >>:
+  << storage.data_volume if storage.data_volume != "" else service_name ~ "_data" >>:
     driver: local
 
 <%- if traefik.enabled %>

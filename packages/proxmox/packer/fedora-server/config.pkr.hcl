@@ -9,12 +9,12 @@ packer {
 
 variable "proxmox_api_url" {
   type    = string
-  default = "<< proxmox_api_url >>"
+  default = "<< packer.api_url >>"
 }
 
 variable "proxmox_api_token_id" {
   type    = string
-  default = "<< proxmox_api_token_id >>"
+  default = "<< packer.api_token_id >>"
 }
 
 variable "proxmox_api_token_secret" {
@@ -24,7 +24,7 @@ variable "proxmox_api_token_secret" {
 
 variable "ssh_username" {
   type    = string
-  default = "<< fedora_server_admin_username | default('admin') >>"
+  default = "<< fedora_server.admin_username | default('admin') >>"
 }
 
 variable "ssh_password" {
@@ -34,5 +34,5 @@ variable "ssh_password" {
 
 variable "http_interface" {
   type    = string
-  default = "<< packer_http_interface if packer_http_interface != '' else 'en0' >>"
+  default = "<< network.packer_http_interface if network.packer_http_interface != '' else 'en0' >>"
 }

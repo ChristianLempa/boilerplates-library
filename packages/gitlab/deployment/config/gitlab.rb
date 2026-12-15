@@ -1,16 +1,16 @@
 # GitLab Configuration
 <## Public GitLab URL, including any nonstandard port, without a trailing slash. ##>
-external_url '<< url(external_url) | default("http://localhost") >>'
+external_url '<< url(public_url) | default("http://localhost") >>'
 
 # Initial root user configuration (only used on first initialization)
 gitlab_rails['initial_root_password'] = ENV.fetch('GITLAB_ROOT_PASSWORD')
 <## Email address for the initial GitLab administrator.
 @example admin@home.arpa
 ##>
-gitlab_rails['initial_root_email'] = '<< email(root_email) >>'
+gitlab_rails['initial_root_email'] = '<< email(admin_email) >>'
 
 # GitLab Shell SSH settings
-gitlab_rails['gitlab_shell_ssh_port'] = << ports_ssh >>
+gitlab_rails['gitlab_shell_ssh_port'] = << network.ssh_port >>
 
 # Let's Encrypt and built-in TLS settings are currently not supported by the template
 # as we are using Traefik as a reverse proxy
@@ -33,12 +33,12 @@ registry_nginx['listen_https']    = false
 registry_nginx['listen_port']     = 5000
 <%- endif %>
 
-<## @authentik Sign in to GitLab through an Authentik OpenID Connect provider. ##>
-<%- if authentik.enabled | default(false) %>
+<## @auth.oidc_enabled Sign in to GitLab through an Authentik OpenID Connect provider. ##>
+<%- if auth.oidc_enabled | default(false) %>
 <## Base URL of the Authentik instance without a trailing slash. ##>
-<% input url(authentik.url) | default("https://auth.home.arpa") %>
+<% input url(auth.oidc_provider_url) | default("https://auth.home.arpa") %>
 <## Authentik application slug used in the OpenID issuer URL. ##>
-<% input authentik.slug | default("gitlab") %>
+<% input auth.oidc_application_slug | default("gitlab") %>
 # Authentik SSO settings
 gitlab_rails['omniauth_auto_link_user'] = ['openid_connect']
 gitlab_rails['omniauth_providers'] = [
@@ -50,7 +50,7 @@ gitlab_rails['omniauth_providers'] = [
       name: "openid_connect",
       scope: ["openid","profile","email"],
       response_type: "code",
-      issuer: "<< authentik.url >>/application/o/<< authentik.slug >>/",
+      issuer: "<< auth.oidc_provider_url >>/application/o/<< auth.oidc_application_slug >>/",
       discovery: true,
       client_auth_method: "query",
       uid_field: "email",
@@ -58,9 +58,9 @@ gitlab_rails['omniauth_providers'] = [
       pkce: true,
       client_options: {
         <## Public OAuth client identifier from the Authentik provider. ##>
-        identifier: "<< authentik.client_id | default("") >>",
+        identifier: "<< auth.oidc_client_id | default("") >>",
         secret: ENV.fetch('GITLAB_OIDC_CLIENT_SECRET'),
-        redirect_uri: "<< external_url >>/users/auth/openid_connect/callback"
+        redirect_uri: "<< public_url >>/users/auth/openid_connect/callback"
       }
     }
   }
@@ -82,20 +82,20 @@ gitlab_rails['smtp_port']             = << int(email.port) | min(1) | max(65535)
 gitlab_rails['smtp_user_name']        = "<< email.username | default("") >>"
 gitlab_rails['smtp_password']         = ENV.fetch('GITLAB_SMTP_PASSWORD')
 gitlab_rails['smtp_authentication']   = "login"
-<## Use STARTTLS, implicit TLS (ssl), or an unencrypted connection (none). ##>
-<% input email.encryption: ["none", "starttls", "ssl"] | default("starttls") %>
-gitlab_rails['smtp_ssl']              = << (email.encryption == 'ssl') | lower >>
+<## Use STARTTLS, implicit TLS (tls), or an unencrypted connection (none). ##>
+<% input email.encryption: ["none", "starttls", "tls"] | default("starttls") %>
+gitlab_rails['smtp_ssl']              = << (email.encryption == 'tls') | lower >>
 gitlab_rails['smtp_enable_starttls_auto'] = << (email.encryption == 'starttls') | lower >>
 <## Sender and reply-to address for notifications.
 @example noreply@example.com
 ##>
-gitlab_rails['gitlab_email_from']     = '<< email.from | default("") >>'
-gitlab_rails['gitlab_email_reply_to'] = '<< email.from >>'
+gitlab_rails['gitlab_email_from']     = '<< email.from_address | default("") >>'
+gitlab_rails['gitlab_email_reply_to'] = '<< email.from_address >>'
 <%- endif %>
 
 <## The homelab preset reduces memory and concurrency for lightly used instances. ##>
-<% input performance_preset: ["homelab", "default"] | default("homelab") %>
-<%- if performance_preset == 'homelab' %>
+<% input resources.preset: ["homelab", "default"] | default("homelab") %>
+<%- if resources.preset == 'homelab' %>
 # Performance optimizations for homelab/low-resource environments
 # NOTE: These settings reduce resource usage but may impact performance under high load
 postgresql['shared_buffers'] = "256MB"
@@ -106,15 +106,15 @@ puma['worker_processes'] = 1
 <%- endif %>
 
 # Prometheus monitoring
-prometheus_monitoring['enable'] = << prometheus_enabled | default(false) | lower >>
+prometheus_monitoring['enable'] = << metrics.enabled | default(false) | lower >>
 
 # Default UI settings
 <## Default GitLab UI theme ID (2 for dark mode). ##>
-gitlab_rails['gitlab_default_theme'] = << default_theme | default(2) >>
+gitlab_rails['gitlab_default_theme'] = << ui.default_theme | default(2) >>
 <## Default GitLab color mode ID (2 for dark mode). ##>
-gitlab_rails['gitlab_default_color_mode'] = << default_color_mode | default(2) >>
+gitlab_rails['gitlab_default_color_mode'] = << ui.default_color_mode | default(2) >>
 
 # Product usage data
 <## Disable product usage metrics uploads to GitLab. ##>
-<% input disable_usage_data | default(true) %>
-gitlab_rails['initial_gitlab_product_usage_data'] = << (not disable_usage_data) | lower >>
+<% input telemetry.disable_usage_data | default(true) %>
+gitlab_rails['initial_gitlab_product_usage_data'] = << (not telemetry.disable_usage_data) | lower >>

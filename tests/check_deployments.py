@@ -184,14 +184,14 @@ def compose(tools, path, package, values):
     absent = []
     if package == "n8n" and not swarm:
         absent.append("N8N_ENCRYPTION_KEY")
-        if values["database_type"] == "postgres":
+        if values["database.type"] == "postgres":
             absent.append("DATABASE_PASSWORD")
     elif package == "postgres":
         absent.append("DATABASE_PASSWORD" if swarm else "POSTGRES_PASSWORD")
     elif package == "nextcloud":
         absent.append("NEXTCLOUD_ADMIN_PASSWORD")
-        absent.append(f"{values['database_type'].upper()}_PASSWORD" if swarm else "DATABASE_PASSWORD")
-    elif package == "bind9" and values["tsig_enabled"]:
+        absent.append(f"{values['database.type'].upper()}_PASSWORD" if swarm else "DATABASE_PASSWORD")
+    elif package == "bind9" and values["dns.tsig_enabled"]:
         absent.append("BIND_TSIG_KEY_FILE")
     elif package == "netbird":
         absent.append("NETBIRD_CONFIG_FILE")
@@ -212,20 +212,25 @@ def compose(tools, path, package, values):
 
 def check_n8n(compose_model, stack, v):
     env = compose_model["services"]["n8n"]["environment"]
-    postgres = v["database_type"] == "postgres"
+    postgres = v["database.type"] == "postgres"
     equal(env.get("DB_TYPE"), "postgresdb" if postgres else None, "Compose DB_TYPE")
     if postgres:
-        equal(env["DB_POSTGRESDB_HOST"], v["database_host"], "Compose database host")
+        equal(env["DB_POSTGRESDB_HOST"], v["database.host"], "Compose database host")
     queue = v["queue.enabled"]
     internal = queue and not v["queue.redis_external"]
-    database = queue or v["database_enabled"]
+    database = queue or v["database.swarm_enabled"]
     services = stack["services"]
+    if v["traefik.swarm_enabled"] and not v["traefik.enabled"]:
+        direct = compose_model["services"]["n8n"]
+        equal(int(direct["ports"][0]["published"]), v["network.http_port"], "direct Compose port")
+        equal(services["n8n"]["environment"]["N8N_HOST"], v["traefik.swarm_hostname"], "Swarm router")
+        require("N8N_HOST" not in env, "Swarm router must not change Compose")
     equal("redis" in services, internal, "bundled Redis")
     equal("redis_data" in stack["volumes"], internal, "Redis storage")
     equal("n8n-worker" in services, queue and v["queue.embedded_worker"], "worker")
-    files = {"N8N_ENCRYPTION_KEY_FILE": v["encryption_key_secret_name"]}
+    files = {"N8N_ENCRYPTION_KEY_FILE": v["security.encryption_key_secret_name"]}
     if database:
-        files["DB_POSTGRESDB_PASSWORD_FILE"] = v["database_password_secret_name"]
+        files["DB_POSTGRESDB_PASSWORD_FILE"] = v["database.swarm_password_secret_name"]
     equal(set(stack["secrets"]), set(files.values()), "external secret names")
     for key in files.values():
         require(stack["secrets"][key]["external"], f"{key} must be external")
@@ -242,7 +247,7 @@ def check_n8n(compose_model, stack, v):
             equal(env[field], f"/run/secrets/{key}", f"{name} {field}")
         equal(env.get("DB_TYPE"), "postgresdb" if database else None, f"{name} DB_TYPE")
         for field, key in (("HOST", "host"), ("PORT", "port"), ("DATABASE", "name"), ("USER", "user")):
-            expected = str(v[f"swarm_database_{key}"]) if database else None
+            expected = str(v[f"database.swarm_{key}"]) if database else None
             equal(env.get(f"DB_POSTGRESDB_{field}"), expected, f"{name} database {field}")
         equal(env.get("EXECUTIONS_MODE"), "queue" if queue else None, f"{name} mode")
         host = "redis" if internal else v["queue.redis_host"]
@@ -255,13 +260,13 @@ def check_postgres(compose_model, stack, v):
     for prefix, model in (("", compose_model), ("swarm_", stack)):
         service = model["services"]["postgres"]
         env = service["environment"]
-        equal(env.get("POSTGRES_HOST_AUTH_METHOD"), v["postgres_host_auth_method"] or None, "host auth")
-        equal(env["POSTGRES_INITDB_ARGS"], v["postgres_initdb_args"], "initdb flags")
+        equal(env.get("POSTGRES_HOST_AUTH_METHOD"), v["auth.host_auth_method"] or None, "host auth")
+        equal(env["POSTGRES_INITDB_ARGS"], v["database.initdb_args"], "initdb flags")
         if prefix:
-            host = v["swarm_placement_host"]
+            host = v["swarm.node_hostname"]
             constraints = service["deploy"].get("placement", {}).get("constraints", [])
             equal(constraints, [f"node.hostname == {host}"] if host else [], "Swarm placement")
-        if v[prefix + "network_mode"] == "host":
+        if v[f"network.{prefix}mode"] == "host":
             require(not service.get("ports"), "host mode must not publish ports")
             if prefix:
                 equal(set(service["networks"]), {"host"}, "Swarm host attachment")
@@ -269,14 +274,14 @@ def check_postgres(compose_model, stack, v):
             else:
                 equal(service["network_mode"], "host", "Compose network mode")
             continue
-        network = v["network_name"]
+        network = v["network.name"]
         equal(set(service["networks"]), {network}, "network attachment")
         definition = model["networks"][network]
-        equal(bool(definition.get("external")), v["network_external"], "external network")
-        if not v["network_external"]:
+        equal(bool(definition.get("external")), v["network.external"], "external network")
+        if not v["network.external"]:
             equal(definition["driver"], "overlay" if prefix else "bridge", "network driver")
         port, = service["ports"]
-        equal((int(port["published"]), port["target"]), (v[prefix + "ports_postgres"], 5432), "ports")
+        equal((int(port["published"]), port["target"]), (v[f"network.{prefix}postgres_port"], 5432), "ports")
 
 
 def check_bind(tools, deployment, model, v):
@@ -286,17 +291,17 @@ def check_bind(tools, deployment, model, v):
     primary = text(deployment / "zones/db.primary.zone")
     require('include "/etc/bind/named.conf.zones";' in config, "missing zone include")
     require('file "/var/lib/bind/db.primary.zone";' in zones, "wrong primary zone path")
-    domain = v["domain_name"]
+    domain = v["dns.domain"]
     require(f'zone "{domain}"' in zones and f"SOA ns1.{domain}." in primary, "zone/SOA mismatch")
-    equal("dnssec-policy default;" in zones, bool(v["dnssec_enabled"]), "DNSSEC")
-    tsig = bool(v["tsig_enabled"])
+    equal("dnssec-policy default;" in zones, bool(v["dns.dnssec_enabled"]), "DNSSEC")
+    tsig = bool(v["dns.tsig_enabled"])
     equal('include "/etc/bind/tsig.key";' in config, tsig, "TSIG include")
     equal(zones.count('key "tsig-transfer-key"'), 2 if tsig else 0, "TSIG grants")
     equal("/etc/bind/tsig.key" in mounts, tsig, "TSIG mount")
     if tsig:
         key = mounts["/etc/bind/tsig.key"]
         equal((key["source"], key["read_only"]), (tools.docker["BIND_TSIG_KEY_FILE"], True), "TSIG key")
-    mode = v["volume_mode"]
+    mode = v["storage.mode"]
     if mode == "package":
         require("/etc/bind" not in mounts, "do not mask image zone files")
         for name in ("named.conf", "named.conf.zones"):
@@ -308,32 +313,32 @@ def check_bind(tools, deployment, model, v):
         return
     for folder, target in (("config", "/etc/bind"), ("zones", "/var/lib/bind"), ("cache", "/var/cache/bind")):
         mount = mounts[target]
-        if mode == "mount":
-            equal(mount["source"], f"{v['volume_mount_path']}/{folder}", target)
+        if mode == "bind":
+            equal(mount["source"], f"{v['storage.base_path']}/{folder}", target)
         else:
             volume = model["volumes"][mount["source"]]
             options = volume.get("driver_opts", {})
             equal(options.get("type"), "nfs" if mode == "nfs" else None, target)
             if mode == "nfs":
-                equal(options["device"], f":{v['volume_nfs_path']}/{folder}", target)
-                require(f"addr={v['volume_nfs_server']}," in options["o"], "wrong NFS server")
+                equal(options["device"], f":{v['storage.nfs_path']}/{folder}", target)
+                require(f"addr={v['storage.nfs_server']}," in options["o"], "wrong NFS server")
 
 
 def check_netcup(kube, helm, v):
     secret = kube["webhook-netcup-secret.yaml"]
     spec = secret["spec"]
     equal(secret["kind"], "ExternalSecret", "Netcup credential source")
-    equal(spec["secretStoreRef"]["name"], v["secret_store_name"], "secret store")
-    equal(spec["target"]["name"], v["webhook_netcup_secret_resource_name"], "target Secret")
+    equal(spec["secretStoreRef"]["name"], v["netcup.secret_store_name"], "secret store")
+    equal(spec["target"]["name"], v["netcup.secret_name"], "target Secret")
     keys = {"customer-number", "api-key", "api-password"}
     equal({d["secretKey"] for d in spec["data"]}, keys, "Netcup keys")
     for entry in spec["data"]:
-        equal(entry["remoteRef"]["key"], v["remote_secret_key"], "remote key")
+        equal(entry["remoteRef"]["key"], v["netcup.remote_secret_key"], "remote key")
         equal(entry["remoteRef"]["property"], entry["secretKey"], "remote property")
-    equal(helm["values.yaml"]["crds"]["enabled"], v["crds_enabled"], "cert-manager CRDs")
+    equal(helm["values.yaml"]["crds"]["enabled"], v["helm.crds_enabled"], "cert-manager CRDs")
     chart = helm["netcup.values.yaml"]
-    equal(chart["certManager"]["serviceAccountName"], v["cert_manager_service_account_name"], "service account")
-    equal(chart["groupName"], v["group_name"], "Helm webhook group")
+    equal(chart["certManager"]["serviceAccountName"], v["access.service_account_name"], "service account")
+    equal(chart["groupName"], v["netcup.group_name"], "Helm webhook group")
     equal(chart["certManager"]["namespace"], "cert-manager", "Helm namespace")
     equal(secret["metadata"]["namespace"], "cert-manager", "ExternalSecret namespace")
     for kind in ("Issuer", "ClusterIssuer"):
@@ -358,13 +363,13 @@ def check_txt(tools, output, v):
     require(isinstance(json.loads(literal), str) and not re.search(r"(?<!\$)\$\{|(?<!%)%\{", literal),
             "TXT content must be a quoted string without active HCL interpolation")
     result = tools.run("terraform", "console", "-no-color", stdin=f"base64encode({literal})\n")
-    equal(base64.b64decode(json.loads(result), validate=True), v["text_value"].encode(), "TXT bytes")
+    equal(base64.b64decode(json.loads(result), validate=True), v["dns.text_value"].encode(), "TXT bytes")
 
 
 def check_ubuntu(tools, output, v):
     for version in ("24.04", "26.04"):
         image = output / f"packer/ubuntu-{version}-lts"
-        username = v[f"ubuntu_{version.replace('.', '_')}_lts_admin_username"]
+        username = v[f"ubuntu_{version.replace('.', '_')}_lts.admin_username"]
         config = text(image / "config.pkr.hcl")
         block, = re.findall(r'variable "ssh_username"\s*\{([^}]+)\}', config)
         default, = re.findall(r"default\s*=\s*(.+)", block)
@@ -379,6 +384,39 @@ def check_ubuntu(tools, output, v):
         require(marker in user_data, f"{version}: cloud-init username must be JSON quoted")
         cloud, = tools.yaml(user_data.replace(marker, json.dumps(username)))
         equal(cloud["autoinstall"]["user-data"]["users"][0]["name"], username, "cloud-init account")
+
+
+def check_chart_email(package, values, v):
+    chart = values["authentik"] if package == "authentik" else values
+    equal("email" in chart, v["email.helm_enabled"], "Helm email independent of Compose")
+    if not v["email.helm_enabled"]:
+        return
+    mail = chart["email"]
+    mode = v["email.helm_encryption"]
+    equal(mail["port"], v["email.helm_port"], "Helm SMTP port")
+    if package == "authentik":
+        equal(mail["host"], v["email.helm_host"], "Helm SMTP host")
+        equal(mail["use_tls"], mode == "starttls", "Helm SMTP STARTTLS")
+    else:
+        equal(mail["server"], v["email.helm_host"], "Helm SMTP host")
+        equal((mail["useSSL"], mail["useTLS"]), (mode == "tls", mode == "starttls"), "Helm SMTP encryption")
+
+
+def check_workloads(kube, v):
+    for kind, prefix in (("deployment", ""), ("cronjob", ""), ("daemonset", "daemonset_"),
+                         ("statefulset", "statefulset_")):
+        spec = kube[kind + ".yaml"]["spec"]
+        if kind == "cronjob":
+            spec = spec["jobTemplate"]["spec"]
+        container, = spec["template"]["spec"]["containers"]
+        equal("resources" in container, v[f"resources.{prefix}enabled"], f"{kind} resources")
+        if "resources" in container:
+            equal(container["resources"]["limits"]["cpu"], v[f"resources.{prefix}cpu_limit"], f"{kind} CPU limit")
+    backend = kube["ingress.yaml"]["spec"]["rules"][0]["http"]["paths"][0]["backend"]["service"]
+    equal((backend["name"], backend["port"]["number"]), (v["ingress.service_name"], v["ingress.service_port"]),
+          "Ingress backend independent of Service")
+    port, = kube["service.yaml"]["spec"]["ports"]
+    equal((port["port"], port["targetPort"]), (v["service.port"], v["service.target_port"]), "Service ports")
 
 
 def downstream(tools, output, package, v):
@@ -402,17 +440,45 @@ def downstream(tools, output, package, v):
             tools.run("packer", "validate", "-syntax-only", image)
             for asset in re.findall(r'"(?:\$\{path.root\}/)?((?:files|http)/[^"$]+)"', text(image / "main.pkr.hcl")):
                 require(".." not in Path(asset).parts and (image / asset).is_file(), f"{image}: missing {asset}")
-    if package == "n8n":
+    if package in ("authentik", "netbox"):
+        check_chart_email(package, helm["values.yaml"], v)
+    if package == "kubernetes":
+        check_workloads(kube, v)
+    elif package == "n8n":
         check_n8n(models["compose.yaml"], models["swarm.compose.yaml"], v)
+    elif package == "arcane" and v["auth.oidc_enabled"]:
+        manager = models["compose.yaml"]["services"]["arcane"]
+        agent = models["agent.compose.yaml"]["services"]["arcane-agent"]
+        env = manager["environment"]
+        equal(env["OIDC_ISSUER_URL"], v["auth.oidc_issuer_url"], "OIDC issuer")
+        equal((env["PUID"], env["PGID"]), (str(v["security.uid"]), str(v["security.gid"])), "manager IDs")
+        for service, key in ((manager, "storage.data_path"), (agent, "storage.agent_data_volume")):
+            data, = [mount for mount in service["volumes"] if mount["target"] == "/app/data"]
+            equal(data["source"], v[key], key)
+    elif package in ("authentik", "netbox", "gitlab") and v["email.enabled"]:
+        implicit = v["email.encryption"] == "tls"
+        starttls = v["email.encryption"] == "starttls"
+        if package == "gitlab":
+            config = text(deployment / "config/gitlab.rb")
+            for field, enabled in (("smtp_ssl", implicit), ("smtp_enable_starttls_auto", starttls)):
+                require(re.search(rf"gitlab_rails\['{field}'\]\s*= {str(enabled).lower()}$", config, re.M), field)
+        else:
+            prefix = "AUTHENTIK_EMAIL__" if package == "authentik" else "EMAIL_"
+            services = models["compose.yaml"]["services"]
+            senders = [s["environment"] for s in services.values() if prefix + "PORT" in s.get("environment", {})]
+            equal(len(senders), 2, "SMTP on server and worker")
+            for env in senders:
+                equal(env.get(prefix + "USE_SSL") == "True", implicit, "SMTP implicit TLS")
+                equal(env.get(prefix + "USE_TLS") == "True", starttls, "SMTP STARTTLS")
     elif package == "postgres":
         check_postgres(models["compose.yaml"], models["swarm.compose.yaml"], v)
     elif package == "bind9":
         check_bind(tools, deployment, models["compose.yaml"], v)
-    elif package == "cert-manager" and v["issuer_solver_type"] == "netcup-dns01":
+    elif package == "cert-manager" and v["acme.solver_type"] == "netcup-dns01":
         check_netcup(kube, helm, v)
     elif package == "cloudflare":
         require("compose.yaml" in models, "missing Cloudflare tunnel deployment")
-        if v["record_type"] == "TXT":
+        if v["dns.record_type"] == "TXT":
             check_txt(tools, output, v)
     elif package == "mysql":
         secret = models["compose.yaml"]["secrets"]["mysql_root_password"]
@@ -420,7 +486,7 @@ def downstream(tools, output, package, v):
     elif package == "proxmox":
         check_ubuntu(tools, output, v)
     elif package == "nextcloud":
-        prefix = v["database_type"].upper()
+        prefix = v["database.type"].upper()
         database = "MYSQL_DATABASE" if prefix == "MYSQL" else "POSTGRES_DB"
         for name in ("compose.yaml", "swarm.compose.yaml"):
             services = models[name]["services"]

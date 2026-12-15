@@ -1,12 +1,13 @@
+<## @network
+@label Networking
+##>
 ---
 services:
   << service_name | default("adguardhome") >>:
     image: docker.io/adguard/adguardhome:v0.107.74
     restart: "<< restart_policy: ["unless-stopped", "always", "on-failure", "no"] | default("unless-stopped") >>"
-    <## Leave blank for Compose's default network, or choose bridge, macvlan or host.
-    @example macvlan
-    ##>
-    <% input network.mode | default("") %>
+    <## Use default for the Compose network, bridge for a named network, macvlan for a LAN address or host to share the host network. ##>
+    <% input network.mode: ["default", "bridge", "macvlan", "host"] | default("default") %>
     <## @traefik Route the web interface through an existing Traefik network. ##>
     <% input traefik.enabled | default(false) %>
     <%- if network.mode == 'host' %>
@@ -23,42 +24,42 @@ services:
         @label Macvlan IPv4 address
         @example 192.168.1.53
         ##>
-        ipv4_address: << network.macvlan_ipv4_address | default("IP_ADDRESS") >>
+        ipv4_address: << network.ipv4_address | default("IP_ADDRESS") >>
         <%- endif %>
       <%- endif %>
     <%- endif %>
-    <%- if not network.mode or network.mode == 'bridge' or traefik.enabled %>
+    <%- if network.mode == 'default' or network.mode == 'bridge' or traefik.enabled %>
     ports:
       <%- if not traefik.enabled %>
-      - "<< int(ports.http) | default(80) >>:80/tcp"
-      - "<< int(ports.https) | default(443) >>:443/tcp"
+      - "<< int(network.http_port) | min(1) | max(65535) | default(80) >>:80/tcp"
+      - "<< int(network.https_port) | min(1) | max(65535) | default(443) >>:443/tcp"
       <%- endif %>
-      <## @ports.initial Host port for the first-run wizard. ##>
+      <## @network.setup_port Host port for the first-run wizard. ##>
       <## Publish the wizard port until initial setup is complete. ##>
       <%- if initial_setup | default(true) %>
-      - "<< int(ports.initial) | default(3000) >>:3000/tcp"
+      - "<< int(network.setup_port) | min(1) | max(65535) | default(3000) >>:3000/tcp"
       <%- endif %>
-      - "<< ports.https >>:443/udp"
-      - "<< int(ports.dns) | default(53) >>:53/tcp"
-      - "<< ports.dns >>:53/udp"
+      - "<< network.https_port >>:443/udp"
+      - "<< int(network.dns_port) | min(1) | max(65535) | default(53) >>:53/tcp"
+      - "<< network.dns_port >>:53/udp"
       <## DNS over TLS listens on this TCP port. ##>
-      - "<< int(ports.tls) | default(853) >>:853/tcp"
-      - "<< int(ports.dnscrypt) | default(5443) >>:5443/tcp"
-      - "<< ports.dnscrypt >>:5443/udp"
+      - "<< int(network.dns_over_tls_port) | min(1) | max(65535) | default(853) >>:853/tcp"
+      - "<< int(network.dnscrypt_port) | min(1) | max(65535) | default(5443) >>:5443/tcp"
+      - "<< network.dnscrypt_port >>:5443/udp"
     <%- endif %>
     volumes:
       <## Use a local named volume, bind a host directory, or mount NFS exports. ##>
-      <% input volume.mode: ["local", "mount", "nfs"] | default("local") %>
-      <%- if volume.mode == 'mount' %>
-      - << volume.mount_path | default("/data") >>/work:/opt/adguardhome/work:rw
-      - << volume.mount_path >>/conf:/opt/adguardhome/conf:rw
+      <% input storage.mode: ["volume", "bind", "nfs"] | default("volume") %>
+      <%- if storage.mode == 'bind' %>
+      - << storage.base_path | default("/data") >>/work:/opt/adguardhome/work:rw
+      - << storage.base_path >>/conf:/opt/adguardhome/conf:rw
       <%- else %>
       <## Leave blank to use the service name followed by _work. ##>
-      <% input volume.work_name | default("") %>
+      <% input storage.work_volume | default("") %>
       <## Leave blank to use the service name followed by _conf. ##>
-      <% input volume.conf_name | default("") %>
-      - << volume.work_name if volume.work_name else service_name ~ "_work" >>:/opt/adguardhome/work
-      - << volume.conf_name if volume.conf_name else service_name ~ "_conf" >>:/opt/adguardhome/conf
+      <% input storage.config_volume | default("") %>
+      - << storage.work_volume if storage.work_volume else service_name ~ "_work" >>:/opt/adguardhome/work
+      - << storage.config_volume if storage.config_volume else service_name ~ "_conf" >>:/opt/adguardhome/conf
       <%- endif %>
     cap_add:
       - NET_ADMIN
@@ -99,14 +100,14 @@ networks:
     driver: macvlan
     driver_opts:
       <## Host interface connected to the LAN. ##>
-      parent: << network.macvlan_parent_interface | default("eth0") >>
+      parent: << network.parent | default("eth0") >>
     ipam:
       config:
         <## LAN subnet in CIDR notation.
         @example 192.168.1.0/24
         ##>
-        - subnet: << network.macvlan_subnet | default("IP_RANGE") >>
-          gateway: << network.macvlan_gateway | default("GATEWAY") >>
+        - subnet: << network.subnet | default("IP_RANGE") >>
+          gateway: << network.gateway | default("GATEWAY") >>
     name: << network.name >>
     <%- else %>
     driver: bridge
@@ -119,26 +120,26 @@ networks:
   <%- endif %>
 <%- endif %>
 
-<%- if volume.mode == 'local' %>
+<%- if storage.mode == 'volume' %>
 volumes:
-  << volume.work_name if volume.work_name else service_name ~ "_work" >>:
+  << storage.work_volume if storage.work_volume else service_name ~ "_work" >>:
     driver: local
-  << volume.conf_name if volume.conf_name else service_name ~ "_conf" >>:
+  << storage.config_volume if storage.config_volume else service_name ~ "_conf" >>:
     driver: local
-<%- elif volume.mode == 'nfs' %>
+<%- elif storage.mode == 'nfs' %>
 volumes:
-  << volume.work_name if volume.work_name else service_name ~ "_work" >>:
+  << storage.work_volume if storage.work_volume else service_name ~ "_work" >>:
     driver: local
     driver_opts:
       type: nfs
-      <## @volume.nfs_server Replace with your NFS server's address or hostname. ##>
-      <## @volume.nfs_path Parent export containing the work and conf directories. ##>
-      o: addr=<< volume.nfs_server | default("NFS_SERVER") >>,nfsvers=4,<< volume.nfs_options | default("rw,nolock,soft") >>
-      device: ":<< volume.nfs_path | default("/export") >>/work"
-  << volume.conf_name if volume.conf_name else service_name ~ "_conf" >>:
+      <## @storage.nfs_server Replace with your NFS server's address or hostname. ##>
+      <## @storage.nfs_path Parent export containing the work and conf directories. ##>
+      o: addr=<< storage.nfs_server | default("NFS_SERVER") >>,nfsvers=4,<< storage.nfs_options | default("rw,nolock,soft") >>
+      device: ":<< storage.nfs_path | default("/export") >>/work"
+  << storage.config_volume if storage.config_volume else service_name ~ "_conf" >>:
     driver: local
     driver_opts:
       type: nfs
-      o: addr=<< volume.nfs_server >>,nfsvers=4,<< volume.nfs_options >>
-      device: ":<< volume.nfs_path >>/conf"
+      o: addr=<< storage.nfs_server >>,nfsvers=4,<< storage.nfs_options >>
+      device: ":<< storage.nfs_path >>/conf"
 <%- endif %>

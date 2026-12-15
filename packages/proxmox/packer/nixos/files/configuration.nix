@@ -9,7 +9,7 @@
   boot.loader.grub.enable = true;
   boot.loader.grub.device = "/dev/vda";
 
-  networking.hostName = "<< nixos_vm_name >>";
+  networking.hostName = "<< nixos.vm_name >>";
   time.timeZone = "<< timezone >>";
 
   services.openssh.enable = true;
@@ -17,7 +17,7 @@
   boot.growPartition = true;
 
   <## Administrator on the installed guest. Packer connects to the live ISO as nixos. ##>
-  users.users.<< nixos_admin_username | default('nixos') >> = {
+  users.users.<< nixos.admin_username | default('nixos') >> = {
     isNormalUser = true;
     extraGroups = [ "wheel" ];
   };

@@ -10,10 +10,10 @@ packer {
 <## Packer endpoint shared by all image builds. Include the /api2/json suffix.
 @label Packer API URL
 ##>
-<% input url(proxmox_api_url) | default("https://proxmox.example.com:8006/api2/json") %>
+<% input url(packer.api_url) | default("https://proxmox.example.com:8006/api2/json") %>
 variable "proxmox_api_url" {
   type    = string
-  default = "<< proxmox_api_url >>"
+  default = "<< packer.api_url >>"
 }
 
 <## Public identifier only. Supply the matching secret through Packer.
@@ -21,7 +21,7 @@ variable "proxmox_api_url" {
 ##>
 variable "proxmox_api_token_id" {
   type    = string
-  default = "<< proxmox_api_token_id | default('packer@pve!token') >>"
+  default = "<< packer.api_token_id | default('packer@pve!token') >>"
 }
 
 variable "proxmox_api_token_secret" {
@@ -31,7 +31,7 @@ variable "proxmox_api_token_secret" {
 
 variable "ssh_username" {
   type    = string
-  default = "<< debian_12_admin_username | default('admin') >>"
+  default = "<< debian_12.admin_username | default('admin') >>"
 }
 
 variable "ssh_password" {
@@ -43,8 +43,8 @@ variable "ssh_password" {
 @label Packer HTTP interface
 @example en0
 ##>
-<% input packer_http_interface | default("") %>
+<% input network.packer_http_interface | default("") %>
 variable "http_interface" {
   type    = string
-  default = "<< packer_http_interface if packer_http_interface != '' else 'en0' >>"
+  default = "<< network.packer_http_interface if network.packer_http_interface != '' else 'en0' >>"
 }

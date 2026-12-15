@@ -9,12 +9,12 @@ packer {
 
 variable "proxmox_api_url" {
   type    = string
-  default = "<< proxmox_api_url >>"
+  default = "<< packer.api_url >>"
 }
 
 variable "proxmox_api_token_id" {
   type    = string
-  default = "<< proxmox_api_token_id >>"
+  default = "<< packer.api_token_id >>"
 }
 
 variable "proxmox_api_token_secret" {
@@ -24,18 +24,18 @@ variable "proxmox_api_token_secret" {
 
 variable "ssh_username" {
   type    = string
-  default = << ubuntu_24_04_lts_admin_username | default('admin') | replace('${', '$${') | replace('%{', '%%{') | tojson >>
+  default = << ubuntu_24_04_lts.admin_username | default('admin') | replace('${', '$${') | replace('%{', '%%{') | tojson >>
 }
 
 variable "ssh_password" {
   type      = string
   sensitive = true
 }
-<%- if packer_http_interface != "" %>
+<%- if network.packer_http_interface != "" %>
 
 variable "http_interface" {
   type    = string
-  default = "<< packer_http_interface >>"
+  default = "<< network.packer_http_interface >>"
 }
 <%- endif %>
 

@@ -2,7 +2,7 @@ resource "gitlab_project_environment" "<< resource_name if resource_name != "" e
 <## ID or full path of the existing project for environments, hooks, milestones, and project variables.
 @example group/project
 ##>
-  project             = "<< target_project >>"
+  project             = "<< projects.target >>"
   name                = "<< projects.environment_name | default("production") >>"
 <## Explain how this deployment environment is used.
 @example Production environment

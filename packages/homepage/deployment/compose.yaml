@@ -1,3 +1,6 @@
+<## @network
+@label Networking
+##>
 services:
   << service_name | default("homepage") >>:
     image: ghcr.io/gethomepage/homepage:v1.12.3
@@ -12,22 +15,22 @@ services:
       <## Hostname accepted by Homepage and matched by the Traefik router, without a scheme.
       @example homepage.home.arpa
       ##>
-      - HOMEPAGE_ALLOWED_HOSTS=<< traefik.host >>
+      - HOMEPAGE_ALLOWED_HOSTS=<< traefik.hostname >>
       <%- else %>
-      - HOMEPAGE_ALLOWED_HOSTS=localhost:<< ports_http >>,127.0.0.1:<< ports_http >>
+      - HOMEPAGE_ALLOWED_HOSTS=localhost:<< network.http_port >>,127.0.0.1:<< network.http_port >>
       <%- endif %>
-      <%- if container_timezone != "" %>
+      <%- if timezone != "" %>
       <## Leave blank to use the image's time zone.
       @example Europe/Berlin
       ##>
-      - TZ=<< container_timezone | default("") >>
+      - TZ=<< timezone | default("") >>
       <%- endif %>
       <## Select default to leave LOG_LEVEL unset.
       @label Log level
       ##>
-      <% input container_loglevel: ["default", "debug", "info", "warn", "error"] | default("default") %>
-      <%- if container_loglevel != "default" %>
-      - LOG_LEVEL=<< container_loglevel >>
+      <% input logging.level: ["default", "debug", "info", "warn", "error"] | default("default") %>
+      <%- if logging.level != "default" %>
+      - LOG_LEVEL=<< logging.level >>
       <%- endif %>
     <%- if traefik.enabled %>
     networks:
@@ -39,34 +42,34 @@ services:
       <## Port published on the Docker host.
       @label HTTP port
       ##>
-      - "<< int(ports_http) | default(3000) >>:3000"
+      - "<< int(network.http_port) | min(1) | max(65535) | default(3000) >>:3000"
     <%- endif %>
     volumes:
-      <## @volume Choose local Docker volumes, a host bind mount or NFS storage.
+      <## @storage Choose local Docker volumes, a host bind mount or NFS storage.
       @label Storage
       ##>
-      <% input volume.mode: ["local", "mount", "nfs"] | default("local") %>
-      <%- if volume.mode == 'mount' %>
-      <## @volume.mount_path Parent directory for the service's config, images and icons folders. ##>
-      - << volume.mount_path | default("/mnt/storage") >>/<< service_name >>/config:/app/config
-      - << volume.mount_path >>/<< service_name >>/images:/app/images
-      - << volume.mount_path >>/<< service_name >>/icons:/app/icons
+      <% input storage.mode: ["volume", "bind", "nfs"] | default("volume") %>
+      <%- if storage.mode == 'bind' %>
+      <## @storage.base_path Parent directory for the service's config, images and icons folders. ##>
+      - << storage.base_path | default("/mnt/storage") >>/<< service_name >>/config:/app/config
+      - << storage.base_path >>/<< service_name >>/images:/app/images
+      - << storage.base_path >>/<< service_name >>/icons:/app/icons
       <%- else %>
       <## Compose volume name. Leave blank to use the service name with _config.
       @example homepage_config
       ##>
-      <% input volume.config_name | default("") %>
+      <% input storage.config_volume | default("") %>
       <## Compose volume name. Leave blank to use the service name with _images.
       @example homepage_images
       ##>
-      <% input volume.images_name | default("") %>
+      <% input storage.images_volume | default("") %>
       <## Compose volume name. Leave blank to use the service name with _icons.
       @example homepage_icons
       ##>
-      <% input volume.icons_name | default("") %>
-      - << volume.config_name if volume.config_name != "" else service_name ~ "_config" >>:/app/config
-      - << volume.images_name if volume.images_name != "" else service_name ~ "_images" >>:/app/images
-      - << volume.icons_name if volume.icons_name != "" else service_name ~ "_icons" >>:/app/icons
+      <% input storage.icons_volume | default("") %>
+      - << storage.config_volume if storage.config_volume != "" else service_name ~ "_config" >>:/app/config
+      - << storage.images_volume if storage.images_volume != "" else service_name ~ "_images" >>:/app/images
+      - << storage.icons_volume if storage.icons_volume != "" else service_name ~ "_icons" >>:/app/icons
       <%- endif %>
     <%- if traefik.enabled %>
     labels:
@@ -74,12 +77,12 @@ services:
       - traefik.docker.network=<< traefik.network >>
       - traefik.http.services.<< service_name >>-web.loadbalancer.server.port=3000
       - traefik.http.routers.<< service_name >>-http.service=<< service_name >>-web
-      - traefik.http.routers.<< service_name >>-http.rule=Host(`<< traefik.host >>`)
+      - traefik.http.routers.<< service_name >>-http.rule=Host(`<< traefik.hostname >>`)
       - traefik.http.routers.<< service_name >>-http.entrypoints=<< traefik.entrypoint | default("web") >>
       <## Also serve HTTPS using a certificate resolver configured in Traefik. ##>
       <%- if traefik.tls_enabled | default(false) %>
       - traefik.http.routers.<< service_name >>-https.service=<< service_name >>-web
-      - traefik.http.routers.<< service_name >>-https.rule=Host(`<< traefik.host >>`)
+      - traefik.http.routers.<< service_name >>-https.rule=Host(`<< traefik.hostname >>`)
       - traefik.http.routers.<< service_name >>-https.entrypoints=<< traefik.tls_entrypoint | default("websecure") >>
       - traefik.http.routers.<< service_name >>-https.tls=true
       - traefik.http.routers.<< service_name >>-https.tls.certresolver=<< traefik.tls_certresolver | default("cloudflare") >>
@@ -92,39 +95,39 @@ networks:
     external: true
 <%- endif %>
 
-<%- if volume.mode == 'local' %>
+<%- if storage.mode == 'volume' %>
 volumes:
-  << volume.config_name if volume.config_name != "" else service_name ~ "_config" >>:
-  << volume.images_name if volume.images_name != "" else service_name ~ "_images" >>:
-  << volume.icons_name if volume.icons_name != "" else service_name ~ "_icons" >>:
-<%- elif volume.mode == 'nfs' %>
+  << storage.config_volume if storage.config_volume != "" else service_name ~ "_config" >>:
+  << storage.images_volume if storage.images_volume != "" else service_name ~ "_images" >>:
+  << storage.icons_volume if storage.icons_volume != "" else service_name ~ "_icons" >>:
+<%- elif storage.mode == 'nfs' %>
 <## Address of the NFS server reachable from each Docker host.
 @example nas.home.arpa
 ##>
-<% input volume.nfs_server | default("") %>
+<% input storage.nfs_server | default("") %>
 <## Export containing the config, images and icons directories.
 @example /export/app
 ##>
-<% input volume.nfs_path | default("") %>
+<% input storage.nfs_path | default("") %>
 <## Comma-separated mount options passed to Docker's local driver. ##>
-<% input volume.nfs_options | default("nfsvers=4,soft,timeo=180,intr") %>
+<% input storage.nfs_options | default("nfsvers=4,soft,timeo=180,intr") %>
 volumes:
-  << volume.config_name if volume.config_name != "" else service_name ~ "_config" >>:
+  << storage.config_volume if storage.config_volume != "" else service_name ~ "_config" >>:
     driver: local
     driver_opts:
       type: nfs
-      o: addr=<< volume.nfs_server >>,<< volume.nfs_options >>
-      device: ":<< volume.nfs_path >>/config"
-  << volume.images_name if volume.images_name != "" else service_name ~ "_images" >>:
+      o: addr=<< storage.nfs_server >>,<< storage.nfs_options >>
+      device: ":<< storage.nfs_path >>/config"
+  << storage.images_volume if storage.images_volume != "" else service_name ~ "_images" >>:
     driver: local
     driver_opts:
       type: nfs
-      o: addr=<< volume.nfs_server >>,<< volume.nfs_options >>
-      device: ":<< volume.nfs_path >>/images"
-  << volume.icons_name if volume.icons_name != "" else service_name ~ "_icons" >>:
+      o: addr=<< storage.nfs_server >>,<< storage.nfs_options >>
+      device: ":<< storage.nfs_path >>/images"
+  << storage.icons_volume if storage.icons_volume != "" else service_name ~ "_icons" >>:
     driver: local
     driver_opts:
       type: nfs
-      o: addr=<< volume.nfs_server >>,<< volume.nfs_options >>
-      device: ":<< volume.nfs_path >>/icons"
+      o: addr=<< storage.nfs_server >>,<< storage.nfs_options >>
+      device: ":<< storage.nfs_path >>/icons"
 <%- endif %>

@@ -7,8 +7,8 @@ image:
   repository: traefik
   tag: v3.7.1
   pullPolicy: IfNotPresent
-<## @http_redirect_enabled Automatically redirect HTTP traffic to HTTPS ##>
-<%- if bool(http_redirect_enabled) | default(true) %>
+<## @traefik.helm_redirect_https Automatically redirect HTTP traffic to HTTPS ##>
+<%- if bool(traefik.helm_redirect_https) | default(true) %>
 
 ports:
   web:
@@ -17,36 +17,36 @@ ports:
         entryPoint:
           to: websecure
           scheme: https
-          permanent: << bool(http_redirect_permanent) | default(true) | lower >>
+          permanent: << bool(traefik.helm_redirect_permanent) | default(true) | lower >>
 <%- endif %>
-<% input bool(helm_dashboard_enabled) | default(false) %>
-<% input bool(helm_prometheus_enabled) | default(false) %>
-<%- if helm_dashboard_enabled or accesslog_enabled or helm_prometheus_enabled %>
+<% input bool(dashboard.helm_enabled) | default(false) %>
+<% input bool(metrics.helm_enabled) | default(false) %>
+<%- if dashboard.helm_enabled or logging.access_log_enabled or metrics.helm_enabled %>
 
 additionalArguments:
-<%- if helm_dashboard_enabled %>
+<%- if dashboard.helm_enabled %>
   - "--api.dashboard=true"
 <%- endif %>
-<%- if accesslog_enabled %>
+<%- if logging.access_log_enabled %>
   - "--accesslog=true"
 <%- endif %>
-<%- if helm_prometheus_enabled %>
+<%- if metrics.helm_enabled %>
   - "--metrics.prometheus=true"
 <%- endif %>
 <%- endif %>
 <## @dashboard_route.enabled Create IngressRoute for Traefik dashboard ##>
 <% input bool(dashboard_route.enabled) | default(false) %>
 <%- if dashboard_route.enabled %>
- <## @dashboard_route.host Fully qualified dashboard hostname. Leave empty to omit the route. ##>
- <% input dashboard_route.host | default("") %>
- <%- if dashboard_route.host != '' %>
+ <## @dashboard_route.hostname Fully qualified dashboard hostname. Leave empty to omit the route. ##>
+ <% input dashboard_route.hostname | default("") %>
+ <%- if dashboard_route.hostname != '' %>
 
 ingressRoute:
   dashboard:
     enabled: true
     entryPoints:
       - websecure
-    matchRule: Host(`<< dashboard_route.host >>`)
+    matchRule: Host(`<< dashboard_route.hostname >>`)
     middlewares:
       <## @dashboard_route.middleware Authentication middleware name for dashboard protection ##>
       - name: << dashboard_route.middleware | default("traefik-dashboard-auth") >>

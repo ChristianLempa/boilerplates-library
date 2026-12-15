@@ -3,41 +3,41 @@
 <## Name of the virtual machine to record in NetBox.
 @example servername
 ##>
-<% input vm_name %>
+<% input vm.name %>
 data "netbox_cluster" "<< resource_name >>_cluster" {
   <## Existing NetBox cluster to look up by name. ##>
-  name = "<< cluster_name | default("clustername") >>"
+  name = "<< vm.cluster_name | default("clustername") >>"
 }
 
-<%- if site_name != "" %>
+<%- if vm.site_name != "" %>
 data "netbox_site" "<< resource_name >>_site" {
   <## Existing site name. Leave blank to skip site assignment. ##>
-  name = "<< site_name | default("") >>"
+  name = "<< vm.site_name | default("") >>"
 }
 <%- endif %>
 
 <## Existing device name for host assignment. Leave blank to skip the lookup. ##>
-<% input device_name | default("") %>
-<%- if device_name != "" %>
+<% input vm.device_name | default("") %>
+<%- if vm.device_name != "" %>
 data "netbox_devices" "<< resource_name >>_device_lookup" {
   limit = 1
 
   filter {
     name  = "name"
-    value = "<< device_name >>"
+    value = "<< vm.device_name >>"
   }
 }
 <%- endif %>
 
 resource "netbox_virtual_machine" "<< resource_name >>" {
-  name       = "<< vm_name >>"
+  name       = "<< vm.name >>"
   cluster_id = data.netbox_cluster.<< resource_name >>_cluster.id
-<%- if site_name != "" %>
+<%- if vm.site_name != "" %>
   site_id    = data.netbox_site.<< resource_name >>_site.id
 <%- endif %>
-  <% input status: ["active", "planned", "staged", "offline", "decommissioning"] | default("active") %>
-  status     = "<< status >>"
-<%- if device_name != "" %>
+  <% input vm.status: ["active", "planned", "staged", "offline", "decommissioning"] | default("active") %>
+  status     = "<< vm.status >>"
+<%- if vm.device_name != "" %>
   device_id  = data.netbox_devices.<< resource_name >>_device_lookup.devices[0].device_id
 <%- endif %>
 <## @resources Record VM capacity in NetBox. ##>
@@ -58,12 +58,12 @@ resource "netbox_virtual_machine" "<< resource_name >>" {
   ##>
   disk       = << resources.disk_gb: range(10, 1000, 10) | default(50) >>
 <%- endif %>
-<%- if description_enabled | default(false) %>
+<%- if vm.description_enabled | default(false) %>
   <## Notes to store with the VM record.
   @label VM description
   @multiline
   ##>
-  comments   = << description_text | default("") | tojson >>
+  comments   = << vm.description | default("") | tojson >>
 <%- endif %>
 
 }

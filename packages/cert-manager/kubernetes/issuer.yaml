@@ -2,16 +2,16 @@
 apiVersion: cert-manager.io/v1
 kind: Issuer
 metadata:
-  name: << issuer_resource_name | default("letsencrypt-prod") >>
+  name: << issuer.name | default("letsencrypt-prod") >>
 spec:
   acme:
-    email: << issuer_acme_email >>
-    server: << issuer_acme_server >>
+    email: << acme.email >>
+    server: << acme.server >>
     privateKeySecretRef:
       <## Secret where cert-manager stores the namespaced issuer's ACME account key. ##>
-      name: << issuer_account_secret_name | default("letsencrypt-prod-account-key") >>
+      name: << issuer.account_secret_name | default("letsencrypt-prod-account-key") >>
     solvers:
-<%- if issuer_solver_type == 'cloudflare-dns01' %>
+<%- if acme.solver_type == 'cloudflare-dns01' %>
       - dns01:
           cloudflare:
             apiTokenSecretRef:
@@ -20,30 +20,30 @@ spec:
               ##>
               name: << cloudflare.issuer_secret_name | default("cloudflare-api-token-secret") >>
               key: << cloudflare.issuer_secret_key | default("api-token") >>
-        <%- if issuer_dns_zones != "" %>
+        <%- if acme.dns_zones != "" %>
         selector:
           dnsZones:
-          <%- for zone in issuer_dns_zones.split(',') %>
+          <%- for zone in acme.dns_zones.split(',') %>
             - << zone | trim >>
           <%- endfor %>
         <%- endif %>
-<%- elif issuer_solver_type == 'netcup-dns01' %>
+<%- elif acme.solver_type == 'netcup-dns01' %>
       - dns01:
           webhook:
-            groupName: << group_name >>
+            groupName: << netcup.group_name >>
             solverName: netcup
             config:
-              secretRef: << webhook_netcup_secret_resource_name >>
+              secretRef: << netcup.secret_name >>
               secretNamespace: cert-manager
-        <%- if issuer_dns_zones != "" %>
+        <%- if acme.dns_zones != "" %>
         selector:
           dnsZones:
-          <%- for zone in issuer_dns_zones.split(',') %>
+          <%- for zone in acme.dns_zones.split(',') %>
             - << zone | trim >>
           <%- endfor %>
         <%- endif %>
 <%- else %>
       - http01:
           ingress:
-            ingressClassName: << issuer_http01_ingress_class >>
+            ingressClassName: << acme.http01_ingress_class >>
 <%- endif %>

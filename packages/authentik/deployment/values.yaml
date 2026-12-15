@@ -7,79 +7,81 @@ global:
   envFrom:
     - secretRef:
         <## Existing Kubernetes Secret containing the Authentik runtime environment. ##>
-        name: << authentik_existing_secret | default("authentik-runtime") >>
+        name: << security.existing_secret | default("authentik-runtime") >>
   image:
     repository: "ghcr.io/goauthentik/server"
     tag: "2026.2.2"
     pullPolicy: IfNotPresent
 authentik:
   postgresql:
-    name: << database_name >>
-    user: << database_user >>
-<%- if database_external %>
+    name: << database.name >>
+    user: << database.user >>
+<%- if database.external %>
     <## External PostgreSQL hostname as resolved from the Kubernetes cluster. ##>
-    host: << helm_database_host | default("authentik-postgresql") >>
-    port: << database_port >>
+    host: << database.helm_host | default("authentik-postgresql") >>
+    port: << database.port >>
 <%- endif %>
-<## @helm_email Configure outbound mail for the Kubernetes release. ##>
-<%- if helm_email.enabled | default(false) %>
+<## @email.helm_enabled Configure outbound mail for the Kubernetes release. ##>
+<%- if email.helm_enabled | default(false) %>
   email:
     <## SMTP server hostname.
     @example smtp.home.arpa
     ##>
-    host: << helm_email.host | default("") >>
-    port: << helm_email.port | default(587) >>
+    host: << email.helm_host | default("") >>
+    port: << int(email.helm_port) | min(1) | max(65535) | default(587) >>
     <## SMTP account name. Supply the password in the runtime Secret.
     @example user@example.com
     ##>
-    username: << helm_email.username | default("") >>
-    use_tls: << helm_email.use_tls | default(true) | lower >>
+    username: << email.helm_username | default("") >>
+    <## Upgrade SMTP using STARTTLS or leave the connection unencrypted. ##>
+    <% input email.helm_encryption: ["none", "starttls"] | default("starttls") %>
+    use_tls: << (email.helm_encryption == 'starttls') | lower >>
     <## Sender address for outgoing mail.
     @example authentik@home.arpa
     ##>
-    from: << helm_email.from_address | default("") >>
+    from: << email.helm_from_address | default("") >>
 <%- endif %>
   error_reporting:
-    enabled: << authentik_error_reporting | lower >>
-  log_level: << authentik_log_level: ["trace", "debug", "info", "warning", "error"] | default("error") >>
+    enabled: << telemetry.error_reporting | lower >>
+  log_level: << logging.level: ["trace", "debug", "info", "warning", "error"] | default("error") >>
 server:
   service:
     <## Kubernetes Service type for the Authentik server.
     @label Helm service type
     ##>
-    type: << network_mode | default("ClusterIP") >>
-<## @helm_traefik Expose the Kubernetes release through the Traefik ingress class. ##>
-<%- if helm_traefik.enabled | default(false) %>
+    type: << service.type | default("ClusterIP") >>
+<## @ingress Expose the Kubernetes release through the Traefik ingress class. ##>
+<%- if ingress.enabled | default(false) %>
   ingress:
     enabled: true
     ingressClassName: traefik
-<%- if helm_traefik.tls_enabled | default(false) %>
+<%- if ingress.tls_enabled | default(false) %>
 <## Request a certificate from a cert-manager ClusterIssuer. ##>
-<%- if helm_traefik.cert_manager_enabled | default(false) %>
+<%- if ingress.cert_manager_enabled | default(false) %>
     annotations:
-      cert-manager.io/cluster-issuer: << helm_traefik.cluster_issuer | default("letsencrypt-prod") >>
+      cert-manager.io/cluster-issuer: << ingress.cluster_issuer | default("letsencrypt-prod") >>
 <%- endif %>
 <%- endif %>
     hosts:
-      - << helm_traefik.host | default("authentik.home.arpa") >>
-<%- if helm_traefik.tls_enabled %>
+      - << ingress.hostname | default("authentik.home.arpa") >>
+<%- if ingress.tls_enabled %>
     tls:
       <## Kubernetes Secret name for the ingress certificate. ##>
-      - secretName: << helm_traefik.tls_secret | default("authentik-tls") >>
+      - secretName: << ingress.tls_secret | default("authentik-tls") >>
         hosts:
-          - << helm_traefik.host >>
+          - << ingress.hostname >>
 <%- endif %>
 <%- endif %>
 postgresql:
-<%- if database_external %>
+<%- if database.external %>
   enabled: false
 <%- else %>
   enabled: true
   auth:
-    database: << database_name >>
-    username: << database_user >>
+    database: << database.name >>
+    username: << database.user >>
     <## Kubernetes Secret with the user and administrator passwords for the bundled PostgreSQL chart. ##>
-    existingSecret: << database_secret_name | default("authentik-runtime") >>
+    existingSecret: << database.secret_name | default("authentik-runtime") >>
     secretKeys:
       userPasswordKey: AUTHENTIK_POSTGRESQL__PASSWORD
       adminPasswordKey: postgres-password

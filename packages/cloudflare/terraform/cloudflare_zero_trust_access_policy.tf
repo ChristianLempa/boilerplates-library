@@ -12,7 +12,7 @@ resource "cloudflare_zero_trust_access_policy" "<< resource_name if resource_nam
       token_id = "<< service_token.id | default("") >>"
     }
   }]
-  session_duration = "<< session_duration >>"
+  session_duration = "<< access.session_duration >>"
 }
 <%- endif %>
 <## @ip_policy Allow requests from the specified IP ranges. ##>
@@ -31,6 +31,6 @@ resource "cloudflare_zero_trust_access_policy" "<< resource_name if resource_nam
       }
     }
   ]
-  session_duration = "<< session_duration >>"
+  session_duration = "<< access.session_duration >>"
 }
 <%- endif %>

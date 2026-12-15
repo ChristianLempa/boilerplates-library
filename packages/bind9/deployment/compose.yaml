@@ -1,50 +1,53 @@
+<## @network
+@label Networking
+##>
 services:
   << service_name | default("bind9") >>:
     image: docker.io/ubuntu/bind9:9.20-24.10_edge
     <% input restart_policy: ["unless-stopped", "always", "on-failure", "no"] | default("unless-stopped") %>
     restart: "<< restart_policy >>"
-    <% input container_hostname | default("") %>
-    <%- if container_hostname != "" %>
-    hostname: << container_hostname >>
+    <% input network.hostname | default("") %>
+    <%- if network.hostname != "" %>
+    hostname: << network.hostname >>
     <%- endif %>
     environment:
       <## Time zone used for container logs.
       @example Europe/Berlin
       ##>
-      - TZ=<< container_timezone | default("") >>
+      - TZ=<< timezone | default("") >>
       - BIND9_USER=bind
     <## Publish port 53 on a bridge, assign a dedicated LAN address with macvlan or share the host network. ##>
-    <% input network_mode: ["bridge", "macvlan", "host"] | default("bridge") %>
-    <%- if network_mode == 'host' %>
+    <% input network.mode: ["bridge", "macvlan", "host"] | default("bridge") %>
+    <%- if network.mode == 'host' %>
     network_mode: host
-    <%- elif network_mode == 'bridge' or network_mode == 'macvlan' %>
+    <%- elif network.mode == 'bridge' or network.mode == 'macvlan' %>
     networks:
-      << network_name | default("bind9_network") >>:
-      <%- if network_mode == 'macvlan' %>
+      << network.name | default("bind9_network") >>:
+      <%- if network.mode == 'macvlan' %>
         <## Reserve this address outside your DHCP pool.
         @label IPv4 address
         @example 10.20.1.50
         ##>
-        ipv4_address: << macvlan.ipv4_address | default("") >>
+        ipv4_address: << network.ipv4_address | default("") >>
       <%- endif %>
     <%- endif %>
-    <%- if network_mode == 'bridge' %>
+    <%- if network.mode == 'bridge' %>
     ports:
       - "53:53/tcp"
       - "53:53/udp"
     <%- endif %>
     volumes:
-      <%- if tsig_enabled %>
+      <%- if dns.tsig_enabled %>
       - ${BIND_TSIG_KEY_FILE:?Set BIND_TSIG_KEY_FILE}:/etc/bind/tsig.key:ro
       <%- endif %>
       <## Choose package to mount the rendered config and zones directly. Seed storage first for local volumes, host mounts or NFS. ##>
-      <% input volume_mode: ["local", "package", "mount", "nfs"] | default("local") %>
-      <%- if volume_mode == 'mount' %>
-      - << volume_mount_path | default("/data") >>/config:/etc/bind:rw
-      - << volume_mount_path >>/zones:/var/lib/bind:rw
-      - << volume_mount_path >>/cache:/var/cache/bind:rw
+      <% input storage.mode: ["volume", "package", "bind", "nfs"] | default("volume") %>
+      <%- if storage.mode == 'bind' %>
+      - << storage.base_path | default("/data") >>/config:/etc/bind:rw
+      - << storage.base_path >>/zones:/var/lib/bind:rw
+      - << storage.base_path >>/cache:/var/cache/bind:rw
       <%- else %>
-      <%- if volume_mode == 'package' %>
+      <%- if storage.mode == 'package' %>
       - ./config/named.conf:/etc/bind/named.conf:ro
       - ./config/named.conf.zones:/etc/bind/named.conf.zones:ro
       - ./zones:/var/lib/bind:rw
@@ -52,84 +55,84 @@ services:
       <## Leave empty to derive the config volume name from the service name.
       @example bind9_config
       ##>
-      <% input volume_config_name | default("") %>
+      <% input storage.config_volume | default("") %>
       <## Leave empty to derive the zone volume name from the service name.
       @example bind9_zones
       ##>
-      <% input volume_zones_name | default("") %>
-      - << volume_config_name if volume_config_name else service_name ~ "_config" >>:/etc/bind
-      - << volume_zones_name if volume_zones_name else service_name ~ "_zones" >>:/var/lib/bind
+      <% input storage.zones_volume | default("") %>
+      - << storage.config_volume if storage.config_volume else service_name ~ "_config" >>:/etc/bind
+      - << storage.zones_volume if storage.zones_volume else service_name ~ "_zones" >>:/var/lib/bind
       <%- endif %>
       <## Leave empty to derive the cache volume name from the service name.
       @example bind9_cache
       ##>
-      <% input volume_cache_name | default("") %>
-      - << volume_cache_name if volume_cache_name else service_name ~ "_cache" >>:/var/cache/bind
+      <% input storage.cache_volume | default("") %>
+      - << storage.cache_volume if storage.cache_volume else service_name ~ "_cache" >>:/var/cache/bind
       <%- endif %>
 
-<%- if network_mode == 'bridge' or network_mode == 'macvlan' %>
+<%- if network.mode == 'bridge' or network.mode == 'macvlan' %>
 networks:
-  << network_name >>:
+  << network.name >>:
     <## Join an existing Docker network instead of creating one. ##>
-    <%- if network_external | default(false) %>
+    <%- if network.external | default(false) %>
     external: true
     <%- else %>
-    <%- if network_mode == 'macvlan' %>
+    <%- if network.mode == 'macvlan' %>
     driver: macvlan
     driver_opts:
       <## Host interface attached to the target LAN.
       @example eth0
       ##>
-      parent: << macvlan.parent_interface | default("") >>
+      parent: << network.parent | default("") >>
     ipam:
       config:
         <## Network in CIDR notation.
         @example 10.20.0.0/16
         ##>
-        - subnet: << macvlan.subnet | default("") >>
+        - subnet: << network.subnet | default("") >>
           <## Router address on this subnet.
           @example 10.20.0.1
           ##>
-          gateway: << macvlan.gateway | default("") >>
-    name: << network_name >>
-    <%- elif network_mode == 'bridge' %>
+          gateway: << network.gateway | default("") >>
+    name: << network.name >>
+    <%- elif network.mode == 'bridge' %>
     driver: bridge
     <%- endif %>
   <%- endif %>
 <%- endif %>
 
-<%- if volume_mode == 'local' or volume_mode == 'package' %>
+<%- if storage.mode == 'volume' or storage.mode == 'package' %>
 volumes:
-  <%- if volume_mode == 'local' %>
-  << volume_config_name if volume_config_name else service_name ~ "_config" >>:
+  <%- if storage.mode == 'volume' %>
+  << storage.config_volume if storage.config_volume else service_name ~ "_config" >>:
     driver: local
-  << volume_zones_name if volume_zones_name else service_name ~ "_zones" >>:
+  << storage.zones_volume if storage.zones_volume else service_name ~ "_zones" >>:
     driver: local
   <%- endif %>
-  << volume_cache_name if volume_cache_name else service_name ~ "_cache" >>:
+  << storage.cache_volume if storage.cache_volume else service_name ~ "_cache" >>:
     driver: local
-<%- elif volume_mode == 'nfs' %>
+<%- elif storage.mode == 'nfs' %>
 <## NFS server hosting the config, zones and cache directories. ##>
-<% input volume_nfs_server | default("NFS_SERVER") %>
-<% input volume_nfs_path | default("/export") %>
-<% input volume_nfs_options | default("rw,nolock,soft") %>
+<% input storage.nfs_server | default("NFS_SERVER") %>
+<% input storage.nfs_path | default("/export") %>
+<% input storage.nfs_options | default("rw,nolock,soft") %>
 volumes:
-  << volume_config_name if volume_config_name else service_name ~ "_config" >>:
+  << storage.config_volume if storage.config_volume else service_name ~ "_config" >>:
     driver: local
     driver_opts:
       type: nfs
-      o: addr=<< volume_nfs_server >>,<< volume_nfs_options >>
-      device: ":<< volume_nfs_path >>/config"
-  << volume_zones_name if volume_zones_name else service_name ~ "_zones" >>:
+      o: addr=<< storage.nfs_server >>,<< storage.nfs_options >>
+      device: ":<< storage.nfs_path >>/config"
+  << storage.zones_volume if storage.zones_volume else service_name ~ "_zones" >>:
     driver: local
     driver_opts:
       type: nfs
-      o: addr=<< volume_nfs_server >>,<< volume_nfs_options >>
-      device: ":<< volume_nfs_path >>/zones"
-  << volume_cache_name if volume_cache_name else service_name ~ "_cache" >>:
+      o: addr=<< storage.nfs_server >>,<< storage.nfs_options >>
+      device: ":<< storage.nfs_path >>/zones"
+  << storage.cache_volume if storage.cache_volume else service_name ~ "_cache" >>:
     driver: local
     driver_opts:
       type: nfs
-      o: addr=<< volume_nfs_server >>,<< volume_nfs_options >>
-      device: ":<< volume_nfs_path >>/cache"
+      o: addr=<< storage.nfs_server >>,<< storage.nfs_options >>
+      device: ":<< storage.nfs_path >>/cache"
 <%- endif %>

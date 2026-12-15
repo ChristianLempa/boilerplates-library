@@ -1,16 +1,22 @@
+<## @auth
+@label Authentication
+##>
+<## @network
+@label Networking
+##>
 <% input service_name | default("grafana") %>
 <% input restart_policy: ["unless-stopped", "always", "on-failure", "no"] | default("unless-stopped") %>
 <## Keep Grafana's default storage, select SQLite explicitly, or configure PostgreSQL. ##>
 <% input database.type: ["default", "sqlite", "postgres"] | default("default") %>
-<## @authentik Sign in through an existing Authentik OAuth2 provider. ##>
-<% input authentik.enabled | default(false) %>
+<## @auth.oauth2_enabled Sign in through an existing Authentik OAuth2 provider. ##>
+<% input auth.oauth2_enabled | default(false) %>
 <## @traefik Route Grafana through an existing Traefik Docker network instead of publishing the HTTP port. ##>
 <% input traefik.enabled | default(false) %>
 services:
   << service_name >>:
     image: docker.io/grafana/grafana:13.0.1
     restart: "<< restart_policy >>"
-    <%- if database.type == 'postgres' or authentik.enabled %>
+    <%- if database.type == 'postgres' or auth.oauth2_enabled %>
     environment:
       <%- if database.type == 'postgres' %>
       - GF_DATABASE_TYPE=postgres
@@ -28,19 +34,19 @@ services:
       - GF_DATABASE_PASSWORD=${GRAFANA_DB_PASSWORD:?Set GRAFANA_DB_PASSWORD}
       - GF_DATABASE_SSL_MODE=disable
       <%- endif %>
-      <%- if authentik.enabled %>
+      <%- if auth.oauth2_enabled %>
       - GF_AUTH_GENERIC_OAUTH_ENABLED=true
       <## Authentik application slug, also displayed on the login page. ##>
-      - GF_AUTH_GENERIC_OAUTH_NAME=<< authentik.slug | default("grafana") >>
+      - GF_AUTH_GENERIC_OAUTH_NAME=<< auth.oauth2_application_slug | default("grafana") >>
       <## Public client identifier from the Authentik OAuth2 provider. ##>
-      - GF_AUTH_GENERIC_OAUTH_CLIENT_ID=${GRAFANA_OAUTH_CLIENT_ID:-<< authentik.client_id >>}
+      - GF_AUTH_GENERIC_OAUTH_CLIENT_ID=${GRAFANA_OAUTH_CLIENT_ID:-<< auth.oauth2_client_id >>}
       - GF_AUTH_GENERIC_OAUTH_CLIENT_SECRET=${GRAFANA_OAUTH_CLIENT_SECRET:?Set GRAFANA_OAUTH_CLIENT_SECRET}
       - GF_AUTH_GENERIC_OAUTH_SCOPES=openid profile email
       <## Base URL of the Authentik instance without a trailing slash. ##>
-      - GF_AUTH_GENERIC_OAUTH_AUTH_URL=<< url(authentik.url) | default("https://auth.home.arpa") >>/application/o/authorize/
-      - GF_AUTH_GENERIC_OAUTH_TOKEN_URL=<< authentik.url >>/application/o/token/
-      - GF_AUTH_GENERIC_OAUTH_API_URL=<< authentik.url >>/application/o/userinfo/
-      - GF_AUTH_SIGNOUT_REDIRECT_URL=<< authentik.url >>/application/o/<< authentik.slug >>/end-session/
+      - GF_AUTH_GENERIC_OAUTH_AUTH_URL=<< url(auth.oauth2_provider_url) | default("https://auth.home.arpa") >>/application/o/authorize/
+      - GF_AUTH_GENERIC_OAUTH_TOKEN_URL=<< auth.oauth2_provider_url >>/application/o/token/
+      - GF_AUTH_GENERIC_OAUTH_API_URL=<< auth.oauth2_provider_url >>/application/o/userinfo/
+      - GF_AUTH_SIGNOUT_REDIRECT_URL=<< auth.oauth2_provider_url >>/application/o/<< auth.oauth2_application_slug >>/end-session/
       - GF_AUTH_OAUTH_AUTO_LOGIN=true
       <%- if traefik.enabled %>
       - GF_SERVER_ROOT_URL=https://<< traefik.hostname >>
@@ -60,12 +66,12 @@ services:
     <%- endif %>
     <%- if not traefik.enabled %>
     ports:
-      - "<< int(ports_http) | min(1) | max(65535) | default(3000) >>:3000"
+      - "<< int(network.http_port) | min(1) | max(65535) | default(3000) >>:3000"
     <%- endif %>
     <## Leave blank to use the service name followed by _data. ##>
-    <% input volume_data_name | default("") %>
+    <% input storage.data_volume | default("") %>
     volumes:
-      - << volume_data_name if volume_data_name != "" else service_name ~ "_data" >>:/var/lib/grafana
+      - << storage.data_volume if storage.data_volume != "" else service_name ~ "_data" >>:/var/lib/grafana
     <%- if traefik.enabled %>
     <## Public Grafana hostname without a scheme or port.
     @example grafana.home.arpa
@@ -104,9 +110,9 @@ services:
       timeout: 10s
       retries: 5
     <## Leave blank to use the service name followed by _db. ##>
-    <% input database.volume_name | default("") %>
+    <% input storage.database_volume | default("") %>
     volumes:
-      - << database.volume_name if database.volume_name != "" else service_name ~ "_db" >>:/var/lib/postgresql/data
+      - << storage.database_volume if storage.database_volume != "" else service_name ~ "_db" >>:/var/lib/postgresql/data
   <%- endif %>
 
 <%- if (database.type == "postgres" and not database.external) or traefik.enabled %>
@@ -123,9 +129,9 @@ networks:
 
 
 volumes:
-  << volume_data_name if volume_data_name != "" else service_name ~ "_data" >>:
+  << storage.data_volume if storage.data_volume != "" else service_name ~ "_data" >>:
     driver: local
   <%- if database.type == 'postgres' and not database.external %>
-  << database.volume_name if database.volume_name != "" else service_name ~ "_db" >>:
+  << storage.database_volume if storage.database_volume != "" else service_name ~ "_db" >>:
     driver: local
   <%- endif %>

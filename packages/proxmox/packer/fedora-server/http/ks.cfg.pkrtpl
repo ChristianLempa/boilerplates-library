@@ -3,7 +3,7 @@ lang << locale >>
 keyboard --xlayouts=<< keyboard_layout >>
 timezone << timezone >> --utc
 rootpw --lock
-user --name=<< fedora_server_admin_username >> --groups=wheel --plaintext --password=${ssh_password}
+user --name=<< fedora_server.admin_username >> --groups=wheel --plaintext --password=${ssh_password}
 reboot
 cdrom
 bootloader --location=mbr

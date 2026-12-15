@@ -1,3 +1,6 @@
+<## @swarm
+@label Swarm
+##>
 services:
   << service_name >>:
     image: docker.io/library/nginx:1.30.0-alpine
@@ -8,7 +11,7 @@ services:
     <%- if not traefik.enabled %>
     ports:
       - target: 80
-        published: << ports_http >>
+        published: << network.http_port >>
         protocol: tcp
         mode: host
     <%- endif %>
@@ -17,32 +20,32 @@ services:
     #   - ./data:/usr/share/nginx/html:ro
     deploy:
       <## Run a fixed replica count or one task on every eligible node. ##>
-      mode: << swarm_placement_mode: ["replicated", "global"] | default("replicated") >>
-      <%- if swarm_placement_mode == 'replicated' %>
+      mode: << swarm.mode: ["replicated", "global"] | default("replicated") >>
+      <%- if swarm.mode == 'replicated' %>
       <## Number of replicas for Swarm mode. A fixed host port limits placement to one task per node.
       @unit replicas
       ##>
-      replicas: << swarm_replicas: range(1, 20, 1) | default(1) >>
+      replicas: << swarm.replicas: range(1, 20, 1) | default(1) >>
       <%- endif %>
       <## Restrict placement to a single node by hostname. Leave empty to let Swarm choose.
       @example swarm-node-1
       ##>
-      <% input swarm_placement_host | default("") %>
-      <%- if swarm_placement_host != "" %>
+      <% input swarm.node_hostname | default("") %>
+      <%- if swarm.node_hostname != "" %>
       placement:
         constraints:
-          - node.hostname == << swarm_placement_host >>
+          - node.hostname == << swarm.node_hostname >>
       <%- endif %>
       <%- if traefik.enabled %>
       labels:
         - traefik.enable=true
         - traefik.docker.network=<< traefik.network >>
         - traefik.http.services.<< service_name >>-web.loadbalancer.server.port=80
-        - traefik.http.routers.<< service_name >>-web-http.rule=Host(`<< traefik.host >>`)
+        - traefik.http.routers.<< service_name >>-web-http.rule=Host(`<< traefik.hostname >>`)
         - traefik.http.routers.<< service_name >>-web-http.entrypoints=<< traefik.entrypoint >>
         - traefik.http.routers.<< service_name >>-web-http.service=<< service_name >>-web
         <%- if traefik.tls_enabled %>
-        - traefik.http.routers.<< service_name >>-web-https.rule=Host(`<< traefik.host >>`)
+        - traefik.http.routers.<< service_name >>-web-https.rule=Host(`<< traefik.hostname >>`)
         <## @traefik.swarm_tls_entrypoint HTTPS listener for the Swarm deployment.
         @label TLS entrypoint (Swarm)
         @example websecure

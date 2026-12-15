@@ -11,35 +11,35 @@ configs:
     kustomize.buildOptions: --enable-helm
   params:
     <## Serve HTTP behind a TLS-terminating ingress controller. ##>
-    server.insecure: << server_insecure | default(true) | lower >>
+    server.insecure: << security.server_insecure | default(true) | lower >>
 
 controller:
-  replicas: << controller_replicas | default(1) >>
+  replicas: << resources.controller_replicas | default(1) >>
   metrics:
-    enabled: << controller_metrics_enabled | default(true) | lower >>
+    enabled: << metrics.controller_enabled | default(true) | lower >>
     <## Create ServiceMonitors for components with metrics enabled. Requires the Prometheus Operator CRD.
     @label ServiceMonitors
     ##>
-    <% input metrics_service_monitor_enabled | default(false) %>
-    <%- if metrics_service_monitor_enabled and controller_metrics_enabled %>
+    <% input metrics.service_monitor_enabled | default(false) %>
+    <%- if metrics.service_monitor_enabled and metrics.controller_enabled %>
     serviceMonitor:
       enabled: true
     <%- endif %>
 
 repoServer:
-  replicas: << repo_server_replicas | default(1) >>
+  replicas: << resources.repo_server_replicas | default(1) >>
   metrics:
-    enabled: << repo_server_metrics_enabled | default(true) | lower >>
-    <%- if metrics_service_monitor_enabled and repo_server_metrics_enabled %>
+    enabled: << metrics.repo_server_enabled | default(true) | lower >>
+    <%- if metrics.service_monitor_enabled and metrics.repo_server_enabled %>
     serviceMonitor:
       enabled: true
     <%- endif %>
 
 server:
-  replicas: << server_replicas | default(1) >>
+  replicas: << resources.server_replicas | default(1) >>
   metrics:
-    enabled: << server_metrics_enabled | default(true) | lower >>
-    <%- if metrics_service_monitor_enabled and server_metrics_enabled %>
+    enabled: << metrics.server_enabled | default(true) | lower >>
+    <%- if metrics.service_monitor_enabled and metrics.server_enabled %>
     serviceMonitor:
       enabled: true
     <%- endif %>
@@ -80,11 +80,14 @@ server:
 
 dex:
   <## Deploy bundled Dex for single sign-on. ##>
-  enabled: << dex_enabled | default(true) | lower >>
+  enabled: << auth.dex_enabled | default(true) | lower >>
   metrics:
-    <%- if dex_enabled %>
-    enabled: << dex_metrics_enabled | default(false) | lower >>
-    <%- if metrics_service_monitor_enabled and dex_metrics_enabled %>
+    <## @auth
+@label Authentication
+##>
+<%- if auth.dex_enabled %>
+    enabled: << metrics.dex_enabled | default(false) | lower >>
+    <%- if metrics.service_monitor_enabled and metrics.dex_enabled %>
     serviceMonitor:
       enabled: true
     <%- endif %>
@@ -94,11 +97,11 @@ dex:
 
 redis:
   <## Deploy bundled Redis. Disable only when providing Redis separately. ##>
-  enabled: << redis_enabled | default(true) | lower >>
-  <%- if redis_enabled %>
+  enabled: << cache.enabled | default(true) | lower >>
+  <%- if cache.enabled %>
   metrics:
-    enabled: << redis_metrics_enabled | default(false) | lower >>
-    <%- if metrics_service_monitor_enabled and redis_metrics_enabled %>
+    enabled: << metrics.redis_enabled | default(false) | lower >>
+    <%- if metrics.service_monitor_enabled and metrics.redis_enabled %>
     serviceMonitor:
       enabled: true
     <%- endif %>

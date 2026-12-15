@@ -2,9 +2,9 @@ resource "cloudflare_zero_trust_tunnel_cloudflared_config" "<< resource_name if 
   <## Account that owns the tunnel.
   @label Tunnel account ID
   ##>
-  account_id = "<< tf_zero_trust_tunnel_config_account_id_value >>"
+  account_id = "<< tunnel.account_id >>"
   <## ID of an existing remotely managed tunnel, not its connector token. ##>
-  tunnel_id  = "<< tunnel_id >>"
+  tunnel_id  = "<< tunnel.id >>"
 
   config = {
     ingress = [
@@ -12,15 +12,15 @@ resource "cloudflare_zero_trust_tunnel_cloudflared_config" "<< resource_name if 
         <## Public hostname routed through the tunnel.
         @example app.home.arpa
         ##>
-        hostname = "<< ingress_hostname >>"
+        hostname = "<< ingress.hostname >>"
         <## Origin URL reachable from the connector.
         @example https://app.internal
         ##>
-        service  = "<< ingress_service >>"
+        service  = "<< ingress.service >>"
       },
       {
         <## Catch-all service for requests that match no hostname. ##>
-        service = "<< fallback_service | default("http_status:404") >>"
+        service = "<< ingress.fallback_service | default("http_status:404") >>"
       }
     ]
   }

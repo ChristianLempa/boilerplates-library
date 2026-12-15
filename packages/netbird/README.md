@@ -28,8 +28,8 @@ From the rendered `deployment/` directory, run `docker compose config --quiet` t
 
 Use the Terraform resources independently of the self-hosted deployment. Configure the NetBird provider separately. Lookups refer to objects that already exist; wire Terraform references yourself when creating related resources in one plan.
 
-`resource_name` sets the Terraform label; leave it blank to keep each resource’s default address. `network_resource_name` names the object in NetBird. When updating a saved customization, move the old `resource_name` value to `network_resource_name`, `terraform_resource_name` to `resource_name`, and `tf_network_resource_network_name` to `parent_network_name`.
+`resource_name` sets the Terraform label; leave it blank to keep each resource’s default address. Move saved `network_resource_name` to `network_resource.name` and `parent_network_name` to `network.parent_name`. Use `network.name` for the network being created, not the existing parent. For older customizations, move the original object name from `resource_name` to `network_resource.name` and the Terraform label from `terraform_resource_name` to `resource_name`.
 
-For saved reverse proxy customizations, change `target_type` from `host`, `domain`, or `subnet` to `network_resource`. The target type is inferred from the NetBird resource address. Keep `peer` and the existing names and backend settings unchanged. The public proxy domain remains separate from the backend.
+For saved reverse proxy customizations, change `target.type` (formerly `target_type`) from `host`, `domain`, or `subnet` to `network_resource`. The target type is inferred from the NetBird resource address. Keep `peer` and the existing names and backend settings unchanged. The public proxy domain remains separate from the backend.
 
 For password or PIN authentication, supply `auth_password` or `auth_pin` through Terraform's sensitive variable handling, not as Boilerplates inputs. Protect the Terraform state and review `terraform plan` before applying any changes.

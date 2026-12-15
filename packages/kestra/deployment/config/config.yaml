@@ -4,12 +4,12 @@ datasources:
 @label PostgreSQL JDBC URL
 @example jdbc:postgresql://database:5432/kestra
 ##>
-    url: << postgres_jdbc_url >>
+    url: << database.jdbc_url >>
     driverClassName: org.postgresql.Driver
 <## Database role that owns the Kestra schema.
 @example kestra
 ##>
-    username: << postgres_username >>
+    username: << database.user >>
 kestra:
   server:
     basic-auth:
@@ -28,6 +28,6 @@ kestra:
 <## Base URL that users open to reach Kestra.
 @example https://kestra.home.arpa/
 ##>
-  url: << url(kestra_public_url) >>
+  url: << url(public_url) >>
   tutorial-flows:
-    enabled: << tutorial_flows_enabled | default(false) | lower >>
+    enabled: << flows.tutorial_enabled | default(false) | lower >>

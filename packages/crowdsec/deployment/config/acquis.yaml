@@ -1,12 +1,12 @@
 <## Ingest auth.log and syslog from the host's /var/log directory. ##>
-<%- if host_logs_enabled | default(true) %>
+<%- if logs.host_enabled | default(true) %>
 filenames:
   - /var/log-host/auth.log
   - /var/log-host/syslog
 labels:
   type: syslog
 <%- endif %>
-<%- if host_logs_enabled and (docker_logs.enabled or traefik.accesslog_enabled) %>
+<%- if logs.host_enabled and (docker_logs.enabled or traefik.accesslog_enabled) %>
 ---
 <%- endif %>
 <%- if docker_logs.enabled %>

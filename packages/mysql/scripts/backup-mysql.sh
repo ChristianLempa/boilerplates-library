@@ -5,26 +5,27 @@ set -Eeuo pipefail
 SCRIPT_NAME="$(basename "$0")"
 
 CONTAINER_NAME_DEFAULT="<< container_name >>"
+<## @backup Configure SQL dumps and retention for the selected MySQL container. ##>
 <## Host directory for timestamped dumps. Use a private path writable by the backup job. ##>
-BACKUP_DIR_DEFAULT='<< backup_dir | pattern("^[^']+$") | default("/backups/mysql") >>'
+BACKUP_DIR_DEFAULT='<< backup.directory | pattern("^[^']+$") | default("/backups/mysql") >>'
 <## Filename prefix used to identify dumps for retention cleanup. ##>
-BACKUP_PREFIX_DEFAULT='<< backup_prefix | pattern("^[A-Za-z0-9_.-]+$") | default("backup_mysql") >>'
+BACKUP_PREFIX_DEFAULT='<< backup.prefix | pattern("^[A-Za-z0-9_.-]+$") | default("backup_mysql") >>'
 <## Database account with permission to dump the selected databases. ##>
-MYSQL_USER_DEFAULT='<< mysql_user | pattern("^[^']+$") | default("root") >>'
+MYSQL_USER_DEFAULT='<< backup.user | pattern("^[^']+$") | default("root") >>'
 <## Name one database or use all to dump every database. ##>
-MYSQL_DATABASE_DEFAULT='<< mysql_database | pattern("^[^']+$") | default("all") >>'
+MYSQL_DATABASE_DEFAULT='<< backup.database | pattern("^[^']+$") | default("all") >>'
 <## Name of the host environment variable holding the password, not its contents.
 @label Password environment variable
 ##>
-PASSWORD_ENV_DEFAULT="<< mysql_password_env | pattern("^([A-Za-z_][A-Za-z0-9_]*)?$") | default("MYSQL_PWD") >>"
+PASSWORD_ENV_DEFAULT="<< backup.password_env | pattern("^([A-Za-z_][A-Za-z0-9_]*)?$") | default("MYSQL_PWD") >>"
 <## Compress SQL dumps with gzip. ##>
-COMPRESS_BACKUP_DEFAULT="<< compress_backup | default(true) >>"
+COMPRESS_BACKUP_DEFAULT="<< backup.compress | default(true) >>"
 <## Remove matching dumps older than this many days. Zero disables cleanup. ##>
-RETENTION_DAYS_DEFAULT="<< int(retention_days) | min(0) | default(14) >>"
+RETENTION_DAYS_DEFAULT="<< int(backup.retention_days) | min(0) | default(14) >>"
 <## Point a latest symlink at the most recent successful dump. ##>
-CREATE_LATEST_SYMLINK_DEFAULT="<< create_latest_symlink | default(true) >>"
+CREATE_LATEST_SYMLINK_DEFAULT="<< backup.create_latest_symlink | default(true) >>"
 <## Check the container and print the plan without writing dumps or deleting old backups. ##>
-DRY_RUN_DEFAULT="<< dry_run | default(false) >>"
+DRY_RUN_DEFAULT="<< backup.dry_run | default(false) >>"
 
 CONTAINER_NAME="$CONTAINER_NAME_DEFAULT"
 BACKUP_DIR="$BACKUP_DIR_DEFAULT"

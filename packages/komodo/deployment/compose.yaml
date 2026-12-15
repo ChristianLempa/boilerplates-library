@@ -1,27 +1,33 @@
+<## @auth
+@label Authentication
+##>
+<## @network
+@label Networking
+##>
 ---
 services:
   << service_name | default("komodo") >>:
     image: ghcr.io/moghtech/komodo-core:2.1.2
     restart: "<< restart_policy: ["unless-stopped", "always", "on-failure", "no"] | default("unless-stopped") >>"
     container_name: << container_name | default("komodo") >>
-    hostname: << container_hostname | default("komodo") >>
+    hostname: << network.hostname | default("komodo") >>
     <## Connect Compose to an existing server instead of starting database containers. ##>
-    <% input database_external | default(false) %>
+    <% input database.external | default(false) %>
     <## Database backend to deploy alongside Komodo in Compose. ##>
-    <% input database_type: ["mongo", "ferretdb"] | default("mongo") %>
-    <%- if not database_external %>
+    <% input database.type: ["mongo", "ferretdb"] | default("mongo") %>
+    <%- if not database.external %>
     depends_on:
-      <%- if database_type == 'mongo' %>
+      <%- if database.type == 'mongo' %>
       - << service_name >>-mongo
-      <%- elif database_type == 'ferretdb' %>
+      <%- elif database.type == 'ferretdb' %>
       - << service_name >>-ferretdb
       <%- endif %>
     <%- endif %>
     <## Bridge mode uses a project bridge in Compose and an overlay in Swarm. ##>
-    <% input network_mode: ["bridge", "macvlan", "host"] | default("bridge") %>
+    <% input network.mode: ["bridge", "macvlan", "host"] | default("bridge") %>
     <## @traefik Route the web interface through Traefik instead of publishing a bridge port. ##>
     <% input traefik.enabled | default(false) %>
-    <%- if network_mode == 'host' %>
+    <%- if network.mode == 'host' %>
     network_mode: host
     <%- else %>
     networks:
@@ -29,69 +35,69 @@ services:
       <## Existing Docker network shared with the reverse proxy. ##>
       << traefik.network | default("traefik") >>:
       <%- endif %>
-      << network_name | default("komodo_network") >>:
-      <%- if network_mode == 'macvlan' %>
+      << network.name | default("komodo_network") >>:
+      <%- if network.mode == 'macvlan' %>
         <## Unused IPv4 address on the macvlan subnet.
         @example 10.20.1.50
         ##>
-        ipv4_address: << network_macvlan_ipv4_address | default("") >>
+        ipv4_address: << network.ipv4_address | default("") >>
       <%- endif %>
     <%- endif %>
-    <%- if network_mode == 'bridge' and not traefik.enabled %>
+    <%- if network.mode == 'bridge' and not traefik.enabled %>
     ports:
       <## Host port for direct HTTP access.
       @label HTTP port
       ##>
-      - "<< int(ports_http) | default(9120) >>:9120/tcp"
+      - "<< int(network.http_port) | min(1) | max(65535) | default(9120) >>:9120/tcp"
     <%- endif %>
     environment:
-      <%- if database_external %>
+      <%- if database.external %>
       <## External MongoDB-compatible host and port for Compose, without credentials. ##>
-      KOMODO_DATABASE_ADDRESS: "<< database_address | default("mongo:27017") >>"
-      <%- elif database_type == 'mongo' %>
-      <%- if network_mode == 'host' %>
+      KOMODO_DATABASE_ADDRESS: "<< database.address | default("mongo:27017") >>"
+      <%- elif database.type == 'mongo' %>
+      <%- if network.mode == 'host' %>
       KOMODO_DATABASE_ADDRESS: "localhost:27017"
       <%- else %>
       KOMODO_DATABASE_ADDRESS: "<< service_name >>-mongo:27017"
       <%- endif %>
-      <%- elif database_type == 'ferretdb' %>
-      <%- if network_mode == 'host' %>
+      <%- elif database.type == 'ferretdb' %>
+      <%- if network.mode == 'host' %>
       KOMODO_DATABASE_ADDRESS: "localhost:27017"
       <%- else %>
       KOMODO_DATABASE_ADDRESS: "<< service_name >>-ferretdb:27017"
       <%- endif %>
       <%- endif %>
-      KOMODO_DATABASE_DB_NAME: "<< database_name | default("komodo") >>"
+      KOMODO_DATABASE_DB_NAME: "<< database.name | default("komodo") >>"
       <## Compose uses this name for both Komodo and its database unless the environment overrides it. ##>
-      KOMODO_DATABASE_USERNAME: "${KOMODO_DATABASE_USERNAME:-<< database_username | default("komodo") >>}"
+      KOMODO_DATABASE_USERNAME: "${KOMODO_DATABASE_USERNAME:-<< database.user | default("komodo") >>}"
       KOMODO_DATABASE_PASSWORD: "${KOMODO_DATABASE_PASSWORD:?Set KOMODO_DATABASE_PASSWORD}"
       <## @environment Configure logging, optional Compose JWT settings and the Swarm database connection. ##>
       <%- if environment.enabled | default(true) %>
       <## Require KOMODO_JWT_SECRET from the Compose environment.
       @label Compose JWT secret reference
       ##>
-      <%- if environment.jwt_enabled | default(false) %>
+      <%- if auth.jwt_enabled | default(false) %>
       KOMODO_JWT_SECRET: "${KOMODO_JWT_SECRET:?Set KOMODO_JWT_SECRET}"
       <%- endif %>
-      LOG_LEVEL: "<< environment.log_level: ["debug", "info", "warn", "error"] | default("info") >>"
+      LOG_LEVEL: "<< logging.level: ["debug", "info", "warn", "error"] | default("info") >>"
       <%- endif %>
     volumes:
       <## Store data and repositories in local Docker volumes, a host directory or an NFS export. ##>
-      <% input volume_mode: ["local", "mount", "nfs"] | default("local") %>
-      <%- if volume_mode == 'mount' %>
+      <% input storage.mode: ["volume", "bind", "nfs"] | default("volume") %>
+      <%- if storage.mode == 'bind' %>
       <## Host directory containing the data and repos subdirectories.
       @example /data/app
       ##>
-      - << volume_mount_path | default("") >>/data:/app/data:rw
-      - << volume_mount_path >>/repos:/app/repos:rw
-      <%- elif volume_mode == 'local' or volume_mode == 'nfs' %>
+      - << storage.base_path | default("") >>/data:/app/data:rw
+      - << storage.base_path >>/repos:/app/repos:rw
+      <%- elif storage.mode == 'volume' or storage.mode == 'nfs' %>
       <## Leave Compose volume names blank to derive them from the service name.
       @example komodo-data
       ##>
-      <% input volume_data_name | default("") %>
-      <% input volume_repos_name | default("") %>
-      - << volume_data_name if volume_data_name != "" else service_name ~ "-data" >>:/app/data
-      - << volume_repos_name if volume_repos_name != "" else service_name ~ "-repos" >>:/app/repos
+      <% input storage.data_volume | default("") %>
+      <% input storage.repos_volume | default("") %>
+      - << storage.data_volume if storage.data_volume != "" else service_name ~ "-data" >>:/app/data
+      - << storage.repos_volume if storage.repos_volume != "" else service_name ~ "-repos" >>:/app/repos
       <%- endif %>
     <## @resources Limit Komodo Core in both deployments and reserve capacity in Swarm. ##>
     <%- if resources.enabled | default(false) %>
@@ -105,24 +111,24 @@ services:
     <## Public DNS name without a scheme or path.
     @example komodo.home.arpa
     ##>
-    <% input traefik.host %>
+    <% input traefik.hostname %>
     labels:
       - traefik.enable=true
       - traefik.docker.network=<< traefik.network >>
       - traefik.http.services.<< service_name >>-web.loadBalancer.server.port=9120
       - traefik.http.routers.<< service_name >>-http.service=<< service_name >>-web
-      - traefik.http.routers.<< service_name >>-http.rule=Host(`<< traefik.host >>`)
+      - traefik.http.routers.<< service_name >>-http.rule=Host(`<< traefik.hostname >>`)
       - traefik.http.routers.<< service_name >>-http.entrypoints=<< traefik.entrypoint | default("web") >>
       <%- if traefik.tls_enabled | default(false) %>
       - traefik.http.routers.<< service_name >>-https.service=<< service_name >>-web
-      - traefik.http.routers.<< service_name >>-https.rule=Host(`<< traefik.host >>`)
+      - traefik.http.routers.<< service_name >>-https.rule=Host(`<< traefik.hostname >>`)
       - traefik.http.routers.<< service_name >>-https.entrypoints=<< traefik.tls_entrypoint | default("websecure") >>
       - traefik.http.routers.<< service_name >>-https.tls=true
       - traefik.http.routers.<< service_name >>-https.tls.certresolver=<< traefik.tls_certresolver | default("cloudflare") >>
       <%- endif %>
     <%- endif %>
 
-  <%- if not database_external and database_type == 'mongo' %>
+  <%- if not database.external and database.type == 'mongo' %>
   << service_name >>-mongo:
     image: docker.io/library/mongo:8
     restart: "<< restart_policy >>"
@@ -130,38 +136,38 @@ services:
     labels:
       komodo.skip:
     environment:
-      MONGO_INITDB_ROOT_USERNAME: "${KOMODO_DATABASE_USERNAME:-<< database_username >>}"
+      MONGO_INITDB_ROOT_USERNAME: "${KOMODO_DATABASE_USERNAME:-<< database.user >>}"
       MONGO_INITDB_ROOT_PASSWORD: "${KOMODO_DATABASE_PASSWORD:?Set KOMODO_DATABASE_PASSWORD}"
-    <%- if network_mode == 'host' %>
+    <%- if network.mode == 'host' %>
     network_mode: host
     <%- else %>
     networks:
-      << network_name >>:
+      << network.name >>:
     <%- endif %>
     volumes:
-      <% input volume_mongo_data_name | default("") %>
-      <% input volume_mongo_config_name | default("") %>
-      - << volume_mongo_data_name if volume_mongo_data_name != "" else service_name ~ "-mongo-data" >>:/data/db
-      - << volume_mongo_config_name if volume_mongo_config_name != "" else service_name ~ "-mongo-config" >>:/data/configdb
-  <%- elif not database_external and database_type == 'ferretdb' %>
+      <% input storage.mongo_data_volume | default("") %>
+      <% input storage.mongo_config_volume | default("") %>
+      - << storage.mongo_data_volume if storage.mongo_data_volume != "" else service_name ~ "-mongo-data" >>:/data/db
+      - << storage.mongo_config_volume if storage.mongo_config_volume != "" else service_name ~ "-mongo-config" >>:/data/configdb
+  <%- elif not database.external and database.type == 'ferretdb' %>
   << service_name >>-postgres:
     image: ghcr.io/ferretdb/postgres-documentdb:17
     restart: "<< restart_policy >>"
     labels:
       komodo.skip:
     environment:
-      POSTGRES_USER: "${KOMODO_DATABASE_USERNAME:-<< database_username >>}"
+      POSTGRES_USER: "${KOMODO_DATABASE_USERNAME:-<< database.user >>}"
       POSTGRES_PASSWORD: "${KOMODO_DATABASE_PASSWORD:?Set KOMODO_DATABASE_PASSWORD}"
       POSTGRES_DB: postgres
-    <%- if network_mode == 'host' %>
+    <%- if network.mode == 'host' %>
     network_mode: host
     <%- else %>
     networks:
-      << network_name >>:
+      << network.name >>:
     <%- endif %>
     volumes:
-      <% input volume_postgres_data_name | default("") %>
-      - << volume_postgres_data_name if volume_postgres_data_name != "" else service_name ~ "-postgres-data" >>:/var/lib/postgresql/data
+      <% input storage.postgres_data_volume | default("") %>
+      - << storage.postgres_data_volume if storage.postgres_data_volume != "" else service_name ~ "-postgres-data" >>:/var/lib/postgresql/data
 
   << service_name >>-ferretdb:
     image: ghcr.io/ferretdb/ferretdb:2
@@ -171,93 +177,93 @@ services:
     depends_on:
       - << service_name >>-postgres
     environment:
-      <%- if network_mode == 'host' %>
-      FERRETDB_POSTGRESQL_URL: "postgres://${KOMODO_DATABASE_USERNAME:-<< database_username >>}:${KOMODO_DATABASE_PASSWORD:?Set KOMODO_DATABASE_PASSWORD}@localhost:5432/postgres"
+      <%- if network.mode == 'host' %>
+      FERRETDB_POSTGRESQL_URL: "postgres://${KOMODO_DATABASE_USERNAME:-<< database.user >>}:${KOMODO_DATABASE_PASSWORD:?Set KOMODO_DATABASE_PASSWORD}@localhost:5432/postgres"
       <%- else %>
-      FERRETDB_POSTGRESQL_URL: "postgres://${KOMODO_DATABASE_USERNAME:-<< database_username >>}:${KOMODO_DATABASE_PASSWORD:?Set KOMODO_DATABASE_PASSWORD}@<< service_name >>-postgres:5432/postgres"
+      FERRETDB_POSTGRESQL_URL: "postgres://${KOMODO_DATABASE_USERNAME:-<< database.user >>}:${KOMODO_DATABASE_PASSWORD:?Set KOMODO_DATABASE_PASSWORD}@<< service_name >>-postgres:5432/postgres"
       <%- endif %>
-    <%- if network_mode == 'host' %>
+    <%- if network.mode == 'host' %>
     network_mode: host
     <%- else %>
     networks:
-      << network_name >>:
+      << network.name >>:
     <%- endif %>
     volumes:
-      <% input volume_ferretdb_state_name | default("") %>
-      - << volume_ferretdb_state_name if volume_ferretdb_state_name != "" else service_name ~ "-ferretdb-state" >>:/state
+      <% input storage.ferretdb_state_volume | default("") %>
+      - << storage.ferretdb_state_volume if storage.ferretdb_state_volume != "" else service_name ~ "-ferretdb-state" >>:/state
   <%- endif %>
 
-<%- if volume_mode == 'local' or volume_mode == 'nfs' or not database_external %>
+<%- if storage.mode == 'volume' or storage.mode == 'nfs' or not database.external %>
 volumes:
-  <%- if volume_mode == 'local' %>
-  << volume_data_name if volume_data_name != "" else service_name ~ "-data" >>:
+  <%- if storage.mode == 'volume' %>
+  << storage.data_volume if storage.data_volume != "" else service_name ~ "-data" >>:
     driver: local
-  << volume_repos_name if volume_repos_name != "" else service_name ~ "-repos" >>:
+  << storage.repos_volume if storage.repos_volume != "" else service_name ~ "-repos" >>:
     driver: local
-  <%- elif volume_mode == 'nfs' %>
+  <%- elif storage.mode == 'nfs' %>
   <## NFS server hostname or address.
   @example nas.home.arpa
   ##>
-  <% input volume_nfs_server | default("") %>
+  <% input storage.nfs_server | default("") %>
   <## Comma-separated mount options for the NFS client.
   @example rw,nolock,soft
   ##>
-  <% input volume_nfs_options | default("") %>
+  <% input storage.nfs_options | default("") %>
   <## Exported base path containing data and repos.
   @example /export/app
   ##>
-  <% input volume_nfs_path | default("") %>
-  << volume_data_name if volume_data_name != "" else service_name ~ "-data" >>:
+  <% input storage.nfs_path | default("") %>
+  << storage.data_volume if storage.data_volume != "" else service_name ~ "-data" >>:
     driver: local
     driver_opts:
       type: nfs
-      o: addr=<< volume_nfs_server >>,<< volume_nfs_options >>
-      device: ":<< volume_nfs_path >>/data"
-  << volume_repos_name if volume_repos_name != "" else service_name ~ "-repos" >>:
+      o: addr=<< storage.nfs_server >>,<< storage.nfs_options >>
+      device: ":<< storage.nfs_path >>/data"
+  << storage.repos_volume if storage.repos_volume != "" else service_name ~ "-repos" >>:
     driver: local
     driver_opts:
       type: nfs
-      o: addr=<< volume_nfs_server >>,<< volume_nfs_options >>
-      device: ":<< volume_nfs_path >>/repos"
+      o: addr=<< storage.nfs_server >>,<< storage.nfs_options >>
+      device: ":<< storage.nfs_path >>/repos"
   <%- endif %>
-  <%- if not database_external and database_type == 'mongo' %>
-  << volume_mongo_data_name if volume_mongo_data_name != "" else service_name ~ "-mongo-data" >>:
+  <%- if not database.external and database.type == 'mongo' %>
+  << storage.mongo_data_volume if storage.mongo_data_volume != "" else service_name ~ "-mongo-data" >>:
     driver: local
-  << volume_mongo_config_name if volume_mongo_config_name != "" else service_name ~ "-mongo-config" >>:
+  << storage.mongo_config_volume if storage.mongo_config_volume != "" else service_name ~ "-mongo-config" >>:
     driver: local
-  <%- elif not database_external and database_type == 'ferretdb' %>
-  << volume_postgres_data_name if volume_postgres_data_name != "" else service_name ~ "-postgres-data" >>:
+  <%- elif not database.external and database.type == 'ferretdb' %>
+  << storage.postgres_data_volume if storage.postgres_data_volume != "" else service_name ~ "-postgres-data" >>:
     driver: local
-  << volume_ferretdb_state_name if volume_ferretdb_state_name != "" else service_name ~ "-ferretdb-state" >>:
+  << storage.ferretdb_state_volume if storage.ferretdb_state_volume != "" else service_name ~ "-ferretdb-state" >>:
     driver: local
   <%- endif %>
 <%- endif %>
 
-<%- if network_mode != 'host' %>
+<%- if network.mode != 'host' %>
 networks:
-  << network_name >>:
+  << network.name >>:
     <## Reuse a pre-existing network instead of creating one for Komodo. ##>
-    <%- if network_external | default(false) %>
+    <%- if network.external | default(false) %>
     external: true
     <%- else %>
-    <%- if network_mode == 'macvlan' %>
+    <%- if network.mode == 'macvlan' %>
     driver: macvlan
     driver_opts:
       <## Host interface attached to the macvlan network.
       @example eth0
       ##>
-      parent: << network_macvlan_parent_interface | default("") >>
+      parent: << network.parent | default("") >>
     ipam:
       config:
         <## IPv4 subnet in CIDR notation.
         @example 10.20.0.0/16
         ##>
-        - subnet: << network_macvlan_subnet | default("") >>
+        - subnet: << network.subnet | default("") >>
           <## Router address on this subnet.
           @example 10.20.0.1
           ##>
-          gateway: << network_macvlan_gateway | default("") >>
-    name: << network_name >>
+          gateway: << network.gateway | default("") >>
+    name: << network.name >>
     <%- else %>
     driver: bridge
     <%- endif %>

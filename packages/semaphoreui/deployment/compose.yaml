@@ -1,3 +1,6 @@
+<## @network
+@label Networking
+##>
 services:
   << service_name | default("semaphoreui") >>:
     image: docker.io/semaphoreui/semaphore:v2.18.1
@@ -32,14 +35,14 @@ services:
       - SEMAPHORE_PLAYBOOK_PATH=/tmp/semaphore/
       - SEMAPHORE_ACCESS_KEY_ENCRYPTION=${SEMAPHORE_ACCESS_KEY_ENCRYPTION:?Set SEMAPHORE_ACCESS_KEY_ENCRYPTION}
       <## Check SSH host keys against known hosts when running Ansible playbooks. ##>
-      - ANSIBLE_HOST_KEY_CHECKING=<< ansible_host_key_checking | default(false) >>
+      - ANSIBLE_HOST_KEY_CHECKING=<< security.ansible_host_key_checking | default(false) >>
     <%- if database.type == "sqlite" %>
     volumes:
       <## Leave blank to append _config to the service name.
       @example semaphoreui_config
       ##>
-      <% input database.config_volume | default("") %>
-      - << database.config_volume if database.config_volume != "" else service_name ~ "_config" >>:/etc/semaphore
+      <% input storage.config_volume | default("") %>
+      - << storage.config_volume if storage.config_volume != "" else service_name ~ "_config" >>:/etc/semaphore
     <%- endif %>
     <## @traefik Route the UI through a proxy instead of publishing a host port. ##>
     <% input traefik.enabled | default(false) %>
@@ -58,7 +61,7 @@ services:
       <## Published port for the web interface.
       @label HTTP port
       ##>
-      - "<< int(ports_http) | default(3000) | min(1) | max(65535) >>:3000"
+      - "<< int(network.http_port) | min(1) | max(65535) | default(3000) >>:3000"
     <%- else %>
     labels:
       - traefik.enable=true
@@ -89,7 +92,7 @@ services:
   <## Leave blank to append _db to the service name.
   @example semaphoreui_db
   ##>
-  <% input database.data_volume | default("") %>
+  <% input storage.database_volume | default("") %>
   <%- if database.type == "postgres" %>
   << service_name >>_db:
     image: docker.io/library/postgres:17.9
@@ -107,7 +110,7 @@ services:
       timeout: 10s
       retries: 5
     volumes:
-      - << database.data_volume if database.data_volume != "" else service_name ~ "_db" >>:/var/lib/postgresql/data
+      - << storage.database_volume if storage.database_volume != "" else service_name ~ "_db" >>:/var/lib/postgresql/data
   <%- elif database.type == "mysql" %>
   << service_name >>_db:
     image: docker.io/library/mysql:8.1
@@ -120,17 +123,17 @@ services:
     networks:
       - << service_name >>_backend
     volumes:
-      - << database.data_volume if database.data_volume != "" else service_name ~ "_db" >>:/var/lib/mysql
+      - << storage.database_volume if storage.database_volume != "" else service_name ~ "_db" >>:/var/lib/mysql
   <%- endif %>
   <%- endif %>
 
 <%- if database.type == "sqlite" %>
 volumes:
-  << database.config_volume if database.config_volume != "" else service_name ~ "_config" >>:
+  << storage.config_volume if storage.config_volume != "" else service_name ~ "_config" >>:
     driver: local
 <%- elif not database.external %>
 volumes:
-  << database.data_volume if database.data_volume != "" else service_name ~ "_db" >>:
+  << storage.database_volume if storage.database_volume != "" else service_name ~ "_db" >>:
     driver: local
 <%- endif %>
 

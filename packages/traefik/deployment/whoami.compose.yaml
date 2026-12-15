@@ -1,41 +1,41 @@
 ---
 services:
   whoami:
-    <## @container_hostname Container hostname (optional)
+    <## @network.hostname Container hostname (optional)
     @label Whoami container hostname
     ##>
-    hostname: << container_hostname | default("whoami") >>
+    hostname: << network.hostname | default("whoami") >>
     image: traefik/whoami:v1.11.0
-    <% input whoami_restart_policy: ["unless-stopped", "always", "on-failure", "no"] | default("unless-stopped") %>
-    restart: << whoami_restart_policy >>
+    <% input whoami.restart_policy: ["unless-stopped", "always", "on-failure", "no"] | default("unless-stopped") %>
+    restart: << whoami.restart_policy >>
     labels:
       - traefik.enable=true
-      <## @whoami_traefik_network Existing external network used by the running Traefik proxy. ##>
-      - traefik.docker.network=<< whoami_traefik_network | default("traefik") >>
+      <## @traefik.whoami_network Existing external network used by the running Traefik proxy. ##>
+      - traefik.docker.network=<< traefik.whoami_network | default("traefik") >>
       - traefik.http.services.whoami-web.loadbalancer.server.port=80
       - traefik.http.routers.whoami-http.service=whoami-web
-      <## @whoami_hostname Hostname that resolves to the proxy serving Whoami.
+      <## @traefik.hostname Hostname that resolves to the proxy serving Whoami.
       @example whoami.home.arpa
       ##>
-      - traefik.http.routers.whoami-http.rule=Host(`<< whoami_hostname >>`)
-      <## @traefik_entrypoint
+      - traefik.http.routers.whoami-http.rule=Host(`<< traefik.hostname >>`)
+      <## @traefik.entrypoint
       @label Whoami HTTP entrypoint
       ##>
-      - traefik.http.routers.whoami-http.entrypoints=<< traefik_entrypoint | default("web") >>
-      <%- if bool(whoami_traefik_tls_enabled) | default(false) %>
-      - traefik.http.routers.whoami-https.rule=Host(`<< whoami_hostname >>`)
-      <% input whoami_traefik_tls_entrypoint | default("websecure") %>
-      - traefik.http.routers.whoami-https.entrypoints=<< whoami_traefik_tls_entrypoint >>
+      - traefik.http.routers.whoami-http.entrypoints=<< traefik.entrypoint | default("web") >>
+      <%- if bool(traefik.whoami_tls_enabled) | default(false) %>
+      - traefik.http.routers.whoami-https.rule=Host(`<< traefik.hostname >>`)
+      <% input traefik.tls_entrypoint | default("websecure") %>
+      - traefik.http.routers.whoami-https.entrypoints=<< traefik.tls_entrypoint >>
       - traefik.http.routers.whoami-https.tls=true
-      <## @whoami_traefik_tls_certresolver Resolver configured on the running proxy.
+      <## @traefik.tls_certresolver Resolver configured on the running proxy.
       @label Whoami certificate resolver
       ##>
-      <% input whoami_traefik_tls_certresolver | default("cloudflare") %>
-      - traefik.http.routers.whoami-https.tls.certresolver=<< whoami_traefik_tls_certresolver >>
+      <% input traefik.tls_certresolver | default("cloudflare") %>
+      - traefik.http.routers.whoami-https.tls.certresolver=<< traefik.tls_certresolver >>
       <%- endif %>
     networks:
-      - << whoami_traefik_network >>
+      - << traefik.whoami_network >>
 
 networks:
-  << whoami_traefik_network >>:
+  << traefik.whoami_network >>:
     external: true

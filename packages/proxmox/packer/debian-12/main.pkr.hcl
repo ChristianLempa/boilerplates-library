@@ -1,4 +1,4 @@
-source "proxmox-iso" "<< debian_12_packer_source_name | default('pkr-debian-12') >>" {
+source "proxmox-iso" "<< debian_12.source_name | default('pkr-debian-12') >>" {
   proxmox_url              = var.proxmox_api_url
   username                 = var.proxmox_api_token_id
   token                    = var.proxmox_api_token_secret
@@ -8,13 +8,13 @@ source "proxmox-iso" "<< debian_12_packer_source_name | default('pkr-debian-12')
   @label Packer target node
   @example prx-prod-1
   ##>
-  <% input proxmox_node %>
-  node                 = "<< proxmox_node >>"
-  vm_name              = "<< debian_12_vm_name | default('pkr-debian-12') >>"
-  template_description = "<< debian_12_template_description | default('Debian 12 (Bookworm)') >>"
+  <% input packer.node %>
+  node                 = "<< packer.node >>"
+  vm_name              = "<< debian_12.vm_name | default('pkr-debian-12') >>"
+  template_description = "<< debian_12.template_description | default('Debian 12 (Bookworm)') >>"
 
-  iso_file         = "<< debian_12_iso_file | default('local:iso/debian-12.11.0-amd64-netinst.iso') >>"
-  iso_storage_pool = "<< iso_storage_pool | default('local') >>"
+  iso_file         = "<< debian_12.iso_file | default('local:iso/debian-12.11.0-amd64-netinst.iso') >>"
+  iso_storage_pool = "<< storage.iso_pool | default('local') >>"
   unmount_iso      = true
   qemu_agent       = true
 
@@ -23,33 +23,33 @@ source "proxmox-iso" "<< debian_12_packer_source_name | default('pkr-debian-12')
   <## CPU cores per socket. Leave blank for one core on Ubuntu and two on the other builds.
   @example 2
   ##>
-  <% input packer_cpu_cores | default("") %>
+  <% input resources.packer_cpu_cores | default("") %>
 
-  cores   = "<< packer_cpu_cores if packer_cpu_cores != '' else '2' >>"
-  sockets = "<< int(cpu_sockets) | default(1) | min(1) >>"
+  cores   = "<< resources.packer_cpu_cores if resources.packer_cpu_cores != '' else '2' >>"
+  sockets = "<< int(resources.packer_cpu_sockets) | default(1) | min(1) >>"
   <## RAM assigned to each Packer build.
   @label Packer memory
   @unit MiB
   ##>
-  memory  = "<< int(memory) | default(2048) | min(1) >>"
+  memory  = "<< int(resources.packer_memory_mb) | default(2048) | min(1) >>"
 
   cloud_init              = true
-  cloud_init_storage_pool = "<< cloud_init_storage_pool | default('rbd') >>"
+  cloud_init_storage_pool = "<< storage.cloud_init_pool | default('rbd') >>"
 
   vga {
     type = "virtio"
   }
 
   disks {
-    disk_size    = "<< disk_size | default('20G') >>"
+    disk_size    = "<< storage.packer_disk_size | default('20G') >>"
     format       = "raw"
-    storage_pool = "<< disk_storage_pool | default('rbd') >>"
+    storage_pool = "<< storage.disk_pool | default('rbd') >>"
     type         = "virtio"
   }
 
   network_adapters {
     model    = "virtio"
-    bridge   = "<< network_bridge | default('vmbr1') >>"
+    bridge   = "<< network.packer_bridge | default('vmbr1') >>"
     firewall = "false"
   }
 
@@ -69,7 +69,7 @@ source "proxmox-iso" "<< debian_12_packer_source_name | default('pkr-debian-12')
   ]
 
   boot           = "c"
-  boot_wait      = "<< debian_12_boot_wait | default('10s') >>"
+  boot_wait      = "<< debian_12.boot_wait | default('10s') >>"
   communicator   = "ssh"
   http_content = {
     "preseed.cfg" = templatefile("${path.root}/http/preseed.cfg.pkrtpl", { ssh_password = var.ssh_password })
@@ -79,14 +79,14 @@ source "proxmox-iso" "<< debian_12_packer_source_name | default('pkr-debian-12')
   ssh_username = var.ssh_username
   ssh_password = var.ssh_password
 
-  ssh_timeout            = "<< debian_12_ssh_timeout | default('35m') >>"
+  ssh_timeout            = "<< debian_12.ssh_timeout | default('35m') >>"
   ssh_pty                = true
   ssh_handshake_attempts = 15
 }
 
 build {
-  name = "<< debian_12_packer_source_name >>"
-  sources = ["source.proxmox-iso.<< debian_12_packer_source_name >>"]
+  name = "<< debian_12.source_name >>"
+  sources = ["source.proxmox-iso.<< debian_12.source_name >>"]
 
   provisioner "shell" {
     inline = [

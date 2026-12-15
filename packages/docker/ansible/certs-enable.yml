@@ -3,7 +3,7 @@
   hosts: all
   become: true
   vars:
-    certs_path: "<< certs_path >>"
+    certs_path: "<< tls.certs_path >>"
 
   tasks:
     - name: Check if docker certs are existing

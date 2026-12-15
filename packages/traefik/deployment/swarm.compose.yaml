@@ -1,3 +1,6 @@
+<## @swarm
+@label Swarm
+##>
 ---
 services:
   <## @service_name
@@ -8,131 +11,131 @@ services:
     command:
       - "--global.checkNewVersion=false"
       - "--global.sendAnonymousUsage=false"
-       <%- if container_loglevel != 'auto' %>
-      - "--log.level=<< container_loglevel >>"
+       <%- if logging.level != 'auto' %>
+      - "--log.level=<< logging.level >>"
       <%- else %>
       - "--log.level=info"
       <%- endif %>
       - "--ping=true"
       - "--ping.entryPoint=ping"
-      <%- if accesslog_enabled %>
+      <%- if logging.access_log_enabled %>
       - "--accesslog=true"
       <%- endif %>
-      <%- if dashboard_enabled %>
+      <%- if dashboard.enabled %>
       - "--api.dashboard=true"
       - "--api.insecure=true"
       <%- endif %>
-      <%- if prometheus_enabled %>
+      <%- if metrics.enabled %>
       - "--metrics.prometheus=true"
       - "--metrics.prometheus.entryPoint=metrics"
       - "--metrics.prometheus.addRoutersLabels=true"
       <%- endif %>
       - "--entrypoints.ping.address=:8082"
-      <%- if prometheus_enabled %>
+      <%- if metrics.enabled %>
       - "--entrypoints.metrics.address=:9090"
       <%- endif %>
       - "--entrypoints.web.address=:80"
       - "--entrypoints.web.http.encodedCharacters.allowEncodedSlash=true"
-       <%- if tls.enabled %>
-       <%- if tls.redirect %>
+       <%- if traefik.tls_enabled %>
+       <%- if traefik.redirect_https %>
       - "--entrypoints.web.http.redirections.entryPoint.to=websecure"
       - "--entrypoints.web.http.redirections.entryPoint.scheme=https"
       <%- endif %>
-       - "--entrypoints.websecure.address=:443"
+      - "--entrypoints.websecure.address=:443"
       - "--entrypoints.websecure.http.encodedCharacters.allowEncodedSlash=true"
-      <## @tls.swarm_certresolver DNS challenge provider for Swarm. Create the referenced external Docker secrets before deploying.
+      <## @traefik.swarm_acme_provider DNS challenge provider for Swarm. Create the referenced external Docker secrets before deploying.
       @label Swarm DNS provider
       ##>
-      <% input tls.swarm_certresolver: ["cloudflare", "porkbun", "godaddy", "digitalocean", "route53", "azure", "namecheap", "ovh"] | default("cloudflare") %>
-      - "--certificatesresolvers.<< tls.swarm_certresolver >>.acme.email=<< tls.acme_email >>"
-      - "--certificatesresolvers.<< tls.swarm_certresolver >>.acme.caServer=https://acme-v02.api.letsencrypt.org/directory"
-      - "--certificatesresolvers.<< tls.swarm_certresolver >>.acme.storage=/var/traefik/certs/acme.json"
-      <%- if tls.swarm_certresolver == 'azure' %>
-      - "--certificatesresolvers.<< tls.swarm_certresolver >>.acme.dnsChallenge.provider=azuredns"
+      <% input traefik.swarm_acme_provider: ["cloudflare", "porkbun", "godaddy", "digitalocean", "route53", "azure", "namecheap", "ovh"] | default("cloudflare") %>
+      - "--certificatesresolvers.<< traefik.swarm_acme_provider >>.acme.email=<< traefik.acme_email >>"
+      - "--certificatesresolvers.<< traefik.swarm_acme_provider >>.acme.caServer=https://acme-v02.api.letsencrypt.org/directory"
+      - "--certificatesresolvers.<< traefik.swarm_acme_provider >>.acme.storage=/var/traefik/certs/acme.json"
+      <%- if traefik.swarm_acme_provider == 'azure' %>
+      - "--certificatesresolvers.<< traefik.swarm_acme_provider >>.acme.dnsChallenge.provider=azuredns"
       <%- else %>
-      - "--certificatesresolvers.<< tls.swarm_certresolver >>.acme.dnsChallenge.provider=<< tls.swarm_certresolver >>"
+      - "--certificatesresolvers.<< traefik.swarm_acme_provider >>.acme.dnsChallenge.provider=<< traefik.swarm_acme_provider >>"
       <%- endif %>
-      - "--certificatesresolvers.<< tls.swarm_certresolver >>.acme.dnsChallenge.resolvers=<< tls.acme_dns_resolvers >>"
-      <## @tls.min_version Lowest TLS version allowed by the Swarm proxy. ##>
-      <% input tls.min_version: ["VersionTLS12", "VersionTLS13"] | default("VersionTLS12") %>
-      - "--tls.options.default.minVersion=<< tls.min_version >>"
-       <%- if tls.secure_ciphers %>
+      - "--certificatesresolvers.<< traefik.swarm_acme_provider >>.acme.dnsChallenge.resolvers=<< traefik.acme_dns_resolvers >>"
+      <## @traefik.tls_min_version Lowest TLS version allowed by the Swarm proxy. ##>
+      <% input traefik.tls_min_version: ["VersionTLS12", "VersionTLS13"] | default("VersionTLS12") %>
+      - "--tls.options.default.minVersion=<< traefik.tls_min_version >>"
+       <%- if traefik.tls_secure_ciphers %>
       - "--tls.options.default.cipherSuites=TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256,TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384,TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256,TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384,TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256,TLS_ECDHE_ECDSA_WITH_CHACHA20_POLY1305_SHA256"
       <%- endif %>
-      <%- if tls.skipverify %>
+      <%- if traefik.tls_skip_verify %>
       - "--serversTransport.insecureSkipVerify=true"
       <%- endif %>
        <%- endif %>
       - "--providers.swarm.endpoint=unix:///var/run/docker.sock"
       - "--providers.swarm.exposedByDefault=false"
-      <## @swarm_traefik_network Overlay network Traefik uses to reach routed Swarm services. ##>
-      - "--providers.swarm.network=<< swarm_traefik_network | default("traefik") >>"
+      <## @traefik.swarm_network Overlay network Traefik uses to reach routed Swarm services. ##>
+      - "--providers.swarm.network=<< traefik.swarm_network | default("traefik") >>"
     ports:
       - target: 80
-        <## @swarm_ports_http Published port for the web entrypoint. ##>
-        published: << int(swarm_ports_http) | default(80) >>
+        <## @network.swarm_http_port Published port for the web entrypoint. ##>
+        published: << int(network.swarm_http_port) | min(1) | max(65535) | default(80) >>
         protocol: tcp
-        <## @ports_publish_mode Swarm port publishing mode. Host mode is recommended for edge proxies. ##>
-        mode: << ports_publish_mode: ["host", "ingress"] | default("host") >>
+        <## @swarm.publish_mode Swarm port publishing mode. Host mode is recommended for edge proxies. ##>
+        mode: << swarm.publish_mode: ["host", "ingress"] | default("host") >>
       - target: 443
-        <## @swarm_ports_https Published port for the websecure entrypoint. ##>
-        published: << int(swarm_ports_https) | default(443) >>
+        <## @network.swarm_https_port Published port for the websecure entrypoint. ##>
+        published: << int(network.swarm_https_port) | min(1) | max(65535) | default(443) >>
         protocol: tcp
-        mode: << ports_publish_mode >>
-      <%- if dashboard_enabled %>
+        mode: << swarm.publish_mode >>
+      <%- if dashboard.enabled %>
       - target: 8080
-        published: << ports_dashboard >>
+        published: << network.dashboard_port >>
         protocol: tcp
-        mode: << ports_publish_mode >>
+        mode: << swarm.publish_mode >>
       <%- endif %>
-      <%- if prometheus_enabled %>
+      <%- if metrics.enabled %>
       - target: 9090
-        <## @ports_metrics Published port for Prometheus metrics. ##>
-        published: << int(ports_metrics) | default(9090) >>
+        <## @network.metrics_port Published port for Prometheus metrics. ##>
+        published: << int(network.metrics_port) | min(1) | max(65535) | default(9090) >>
         protocol: tcp
-        mode: << ports_publish_mode >>
+        mode: << swarm.publish_mode >>
       <%- endif %>
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock:ro
-      <%- if storage.mode == 'mount' %>
-      <## @storage.swarm_mount_path Host path used for certificate storage. ##>
-      - << storage.swarm_mount_path | default("/data/traefik/certs") >>:/var/traefik/certs:rw
-      <%- elif storage.mode == 'local' or storage.mode == 'nfs' %>
+      <%- if storage.mode == 'bind' %>
+      <## @storage.swarm_certs_path Host path used for certificate storage. ##>
+      - << storage.swarm_certs_path | default("/data/traefik/certs") >>:/var/traefik/certs:rw
+      <%- elif storage.mode == 'volume' or storage.mode == 'nfs' %>
       - << service_name >>_certs:/var/traefik/certs:rw
       <%- endif %>
     environment:
-      - TZ=<< container_timezone >>
-      <%- if tls.enabled %>
-      <%- if tls.swarm_certresolver == 'cloudflare' %>
+      - TZ=<< timezone >>
+      <%- if traefik.tls_enabled %>
+      <%- if traefik.swarm_acme_provider == 'cloudflare' %>
       - CF_DNS_API_TOKEN_FILE=/run/secrets/<< service_name >>_token
-      <%- elif tls.swarm_certresolver == 'porkbun' %>
+      <%- elif traefik.swarm_acme_provider == 'porkbun' %>
       - PORKBUN_API_KEY_FILE=/run/secrets/<< service_name >>_token
       - PORKBUN_SECRET_API_KEY_FILE=/run/secrets/<< service_name >>_token_key
-      <%- elif tls.swarm_certresolver == 'route53' %>
+      <%- elif traefik.swarm_acme_provider == 'route53' %>
       - AWS_SHARED_CREDENTIALS_FILE=/run/secrets/<< service_name >>_aws_credentials
-      <## @tls.swarm_acme_region AWS region for Route53. ##>
-      - AWS_REGION=<< tls.swarm_acme_region | default("us-east-1") >>
-      <%- elif tls.swarm_certresolver == 'digitalocean' %>
+      <## @traefik.swarm_acme_region AWS region for Route53. ##>
+      - AWS_REGION=<< traefik.swarm_acme_region | default("us-east-1") >>
+      <%- elif traefik.swarm_acme_provider == 'digitalocean' %>
       - DO_AUTH_TOKEN_FILE=/run/secrets/<< service_name >>_token
-      <%- elif tls.swarm_certresolver == 'godaddy' %>
+      <%- elif traefik.swarm_acme_provider == 'godaddy' %>
       - GODADDY_API_KEY_FILE=/run/secrets/<< service_name >>_token
       - GODADDY_API_SECRET_FILE=/run/secrets/<< service_name >>_token_key
-      <%- elif tls.swarm_certresolver == 'azure' %>
+      <%- elif traefik.swarm_acme_provider == 'azure' %>
       - AZURE_CLIENT_ID_FILE=/run/secrets/<< service_name >>_token
       - AZURE_CLIENT_SECRET_FILE=/run/secrets/<< service_name >>_token_key
-      - AZURE_TENANT_ID=<< tls.swarm_acme_tenant_id >>
-      - AZURE_SUBSCRIPTION_ID=<< tls.swarm_acme_subscription_id >>
-      <## @tls.swarm_acme_resource_group Azure DNS resource group. ##>
-      - AZURE_RESOURCE_GROUP=<< tls.swarm_acme_resource_group >>
-      <%- elif tls.swarm_certresolver == 'namecheap' %>
+      - AZURE_TENANT_ID=<< traefik.swarm_acme_tenant_id >>
+      - AZURE_SUBSCRIPTION_ID=<< traefik.swarm_acme_subscription_id >>
+      <## @traefik.swarm_acme_resource_group Azure DNS resource group. ##>
+      - AZURE_RESOURCE_GROUP=<< traefik.swarm_acme_resource_group >>
+      <%- elif traefik.swarm_acme_provider == 'namecheap' %>
       - NAMECHEAP_API_KEY_FILE=/run/secrets/<< service_name >>_token
-      <## @tls.swarm_acme_username Namecheap API username.
+      <## @traefik.swarm_acme_username Namecheap API username.
       @example namecheap-user
       ##>
-      - NAMECHEAP_API_USER=<< tls.swarm_acme_username >>
-      <%- elif tls.swarm_certresolver == 'ovh' %>
-      <## @tls.swarm_acme_endpoint OVH API endpoint. ##>
-      - OVH_ENDPOINT=<< tls.swarm_acme_endpoint | default("ovh-eu") >>
+      - NAMECHEAP_API_USER=<< traefik.swarm_acme_username >>
+      <%- elif traefik.swarm_acme_provider == 'ovh' %>
+      <## @traefik.swarm_acme_endpoint OVH API endpoint. ##>
+      - OVH_ENDPOINT=<< traefik.swarm_acme_endpoint | default("ovh-eu") >>
       - OVH_APPLICATION_KEY_FILE=/run/secrets/<< service_name >>_token
       - OVH_APPLICATION_SECRET_FILE=/run/secrets/<< service_name >>_token_key
       - OVH_CONSUMER_KEY_FILE=/run/secrets/<< service_name >>_consumer_key
@@ -145,56 +148,56 @@ services:
       retries: 3
       start_period: 10s
     networks:
-      - << swarm_traefik_network >>
-    <%- if tls.enabled %>
+      - << traefik.swarm_network >>
+    <%- if traefik.tls_enabled %>
     secrets:
-      <%- if tls.swarm_certresolver == 'route53' %>
+      <%- if traefik.swarm_acme_provider == 'route53' %>
       - << service_name >>_aws_credentials
       <%- else %>
       - << service_name >>_token
-      <%- if tls.swarm_certresolver == 'azure' or tls.swarm_certresolver == 'godaddy' or tls.swarm_certresolver == 'ovh' or tls.swarm_certresolver == 'porkbun' %>
+      <%- if traefik.swarm_acme_provider == 'azure' or traefik.swarm_acme_provider == 'godaddy' or traefik.swarm_acme_provider == 'ovh' or traefik.swarm_acme_provider == 'porkbun' %>
       - << service_name >>_token_key
       <%- endif %>
-      <%- if tls.swarm_certresolver == 'ovh' %>
+      <%- if traefik.swarm_acme_provider == 'ovh' %>
       - << service_name >>_consumer_key
       <%- endif %>
       <%- endif %>
     <%- endif %>
     deploy:
-      <## @swarm_placement_mode Run on every eligible manager (global) or set a replica count. Use replicated with one replica for ACME; multiple tasks cannot coordinate writes to acme.json. ##>
-      mode: << swarm_placement_mode: ["global", "replicated"] | default("replicated") >>
-      <%- if swarm_placement_mode == 'replicated' %>
-      <## @swarm_replicas Keep one replica for ACME. Multiple replicas require externally managed certificates.
+      <## @swarm.mode Run on every eligible manager (global) or set a replica count. Use replicated with one replica for ACME; multiple tasks cannot coordinate writes to acme.json. ##>
+      mode: << swarm.mode: ["global", "replicated"] | default("replicated") >>
+      <%- if swarm.mode == 'replicated' %>
+      <## @swarm.replicas Keep one replica for ACME. Multiple replicas require externally managed certificates.
       @unit replicas
       ##>
-      replicas: << swarm_replicas: range(1, 10, 1) | default(1) >>
+      replicas: << swarm.replicas: range(1, 10, 1) | default(1) >>
       <%- endif %>
       placement:
         constraints:
           - node.role == manager
-          <## @swarm_placement_host Optional manager-node hostname constraint. The selected node must be a Swarm manager.
+          <## @swarm.node_hostname Optional manager-node hostname constraint. The selected node must be a Swarm manager.
           @example swarm-node-1
           ##>
-          <% input swarm_placement_host | default("") %>
-          <%- if swarm_placement_host != '' %>
-          - node.hostname == << swarm_placement_host >>
+          <% input swarm.node_hostname | default("") %>
+          <%- if swarm.node_hostname != '' %>
+          - node.hostname == << swarm.node_hostname >>
           <%- endif %>
       restart_policy:
         condition: any
 
-<%- if tls.enabled %>
+<%- if traefik.tls_enabled %>
 secrets:
-  <%- if tls.swarm_certresolver == 'route53' %>
+  <%- if traefik.swarm_acme_provider == 'route53' %>
   << service_name >>_aws_credentials:
     external: true
   <%- else %>
   << service_name >>_token:
     external: true
-  <%- if tls.swarm_certresolver == 'azure' or tls.swarm_certresolver == 'godaddy' or tls.swarm_certresolver == 'ovh' or tls.swarm_certresolver == 'porkbun' %>
+  <%- if traefik.swarm_acme_provider == 'azure' or traefik.swarm_acme_provider == 'godaddy' or traefik.swarm_acme_provider == 'ovh' or traefik.swarm_acme_provider == 'porkbun' %>
   << service_name >>_token_key:
     external: true
   <%- endif %>
-  <%- if tls.swarm_certresolver == 'ovh' %>
+  <%- if traefik.swarm_acme_provider == 'ovh' %>
   << service_name >>_consumer_key:
     external: true
   <%- endif %>
@@ -202,16 +205,16 @@ secrets:
 <%- endif %>
 
 networks:
-  << swarm_traefik_network >>:
-    <%- if traefik_network_external %>
+  << traefik.swarm_network >>:
+    <%- if traefik.network_external %>
     external: true
     <%- else %>
     driver: overlay
     attachable: true
-    name: << swarm_traefik_network >>
+    name: << traefik.swarm_network >>
     <%- endif %>
 
-<%- if storage.mode == 'local' %>
+<%- if storage.mode == 'volume' %>
 volumes:
   << service_name >>_certs:
     driver: local

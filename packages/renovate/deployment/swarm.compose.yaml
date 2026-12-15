@@ -1,14 +1,17 @@
+<## @swarm
+@label Swarm
+##>
 ---
 services:
   << service_name >>:
     image: ghcr.io/mend/renovate-ce:14.5.0-full
-    hostname: << container_hostname >>
+    hostname: << network.hostname >>
     <%- if traefik.enabled %>
     networks:
       << traefik.network >>:
     <%- else %>
     ports:
-      - "<< ports_http >>:8080"
+      - "<< network.http_port >>:8080"
     <%- endif %>
     environment:
       - MEND_RNV_ACCEPT_TOS=y
@@ -19,28 +22,28 @@ services:
       - MEND_RNV_WEBHOOK_SECRET=${WEBHOOK_SECRET:?Set WEBHOOK_SECRET}
       - MEND_RNV_SERVER_PORT=8080
       - RENOVATE_AUTODISCOVER=<< renovate_autodiscover | lower >>
-      <%- if container_timezone != "" %>
-      - TZ=<< container_timezone >>
+      <%- if timezone != "" %>
+      - TZ=<< timezone >>
       <%- endif %>
-      <%- if container_loglevel != "inherit" %>
-      - LOG_LEVEL=<< container_loglevel >>
+      <%- if logging.level != "inherit" %>
+      - LOG_LEVEL=<< logging.level >>
       <%- endif %>
     deploy:
       <## Global runs one worker on each eligible node. Replicated allows a fixed count and optional host constraint. ##>
-      mode: << swarm_placement_mode: ["replicated", "global"] | default("replicated") >>
-      <%- if swarm_placement_mode == 'replicated' %>
+      mode: << swarm.mode: ["replicated", "global"] | default("replicated") >>
+      <%- if swarm.mode == 'replicated' %>
       <## Number of worker instances scheduled by Swarm.
       @unit replicas
       ##>
-      replicas: << swarm_replicas: range(1, 10, 1) | default(1) >>
+      replicas: << swarm.replicas: range(1, 10, 1) | default(1) >>
       <## Leave blank to allow placement on any eligible node.
       @example swarm-node-1
       ##>
-      <% input swarm_placement_host | default("") %>
-      <%- if swarm_placement_host != "" %>
+      <% input swarm.node_hostname | default("") %>
+      <%- if swarm.node_hostname != "" %>
       placement:
         constraints:
-          - node.hostname == << swarm_placement_host >>
+          - node.hostname == << swarm.node_hostname >>
       <%- endif %>
       <%- endif %>
       <%- if traefik.enabled %>

@@ -1,3 +1,6 @@
+<## @network
+@label Networking
+##>
 services:
   << service_name | default("caddy") >>:
     image: docker.io/library/caddy:2.11.2-alpine
@@ -5,21 +8,21 @@ services:
     <## Leave blank to omit the TZ environment variable.
     @example UTC
     ##>
-    <% input container_timezone | default("") %>
-    <%- if container_timezone != "" %>
+    <% input timezone | default("") %>
+    <%- if timezone != "" %>
     environment:
-      - TZ=<< container_timezone >>
+      - TZ=<< timezone >>
     <%- endif %>
     ports:
       <## Host port mapped to TCP port 80.
       @label HTTP port
       ##>
-      - "<< int(ports_http) | default(80) >>:80"
+      - "<< int(network.http_port) | min(1) | max(65535) | default(80) >>:80"
       <## Host port mapped to both TCP and UDP port 443.
       @label HTTPS port
       ##>
-      - "<< int(ports_https) | default(443) >>:443"
-      - "<< ports_https >>:443/udp"
+      - "<< int(network.https_port) | min(1) | max(65535) | default(443) >>:443"
+      - "<< network.https_port >>:443/udp"
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - ./config:/etc/caddy/config:ro
@@ -27,47 +30,47 @@ services:
       <% input bool(webserver.enabled) | default(false) %>
       <%- if webserver.enabled %>
       <## Mount a host directory or use a Docker-managed NFS volume. ##>
-      <% input webserver.content_type: ["mount", "nfs"] | default("mount") %>
-      <%- if webserver.content_type == 'mount' %>
-      - << webserver.content_mount_path | default("./data") >>:/srv:ro
-      <%- elif webserver.content_type == 'nfs' %>
+      <% input storage.mode: ["bind", "nfs"] | default("bind") %>
+      <%- if storage.mode == 'bind' %>
+      - << storage.content_path | default("./data") >>:/srv:ro
+      <%- elif storage.mode == 'nfs' %>
       <## Leave blank to use caddy_site for the NFS volume. ##>
-      <% input webserver.volume_site_name | default("") %>
-      - << webserver.volume_site_name if webserver.volume_site_name != "" else 'caddy_site' >>:/srv:ro
+      <% input storage.site_volume | default("") %>
+      - << storage.site_volume if storage.site_volume != "" else 'caddy_site' >>:/srv:ro
       <%- endif %>
       <%- endif %>
       <## Leave blank to store certificates and account data in caddy_data. ##>
-      <% input volume_data_name | default("") %>
-      - << volume_data_name if volume_data_name != "" else 'caddy_data' >>:/data
+      <% input storage.data_volume | default("") %>
+      - << storage.data_volume if storage.data_volume != "" else 'caddy_data' >>:/data
       <## Leave blank to use caddy_config for persisted configuration. ##>
-      <% input volume_config_name | default("") %>
-      - << volume_config_name if volume_config_name != "" else 'caddy_config' >>:/config
+      <% input storage.config_volume | default("") %>
+      - << storage.config_volume if storage.config_volume != "" else 'caddy_config' >>:/config
     networks:
-      - << docker_network | default("caddy") >>
+      - << network.name | default("caddy") >>
 
 networks:
-  << docker_network >>:
+  << network.name >>:
     <## Join an existing Docker network instead of creating a bridge network. ##>
-    <%- if docker_network_external | default(false) %>
+    <%- if network.external | default(false) %>
     external: true
     <%- else %>
     driver: bridge
-    name: << docker_network >>
+    name: << network.name >>
     <%- endif %>
 
 volumes:
 <%- if webserver.enabled %>
-<%- if webserver.content_type == 'nfs' %>
-  << webserver.volume_site_name if webserver.volume_site_name != "" else 'caddy_site' >>:
+<%- if storage.mode == 'nfs' %>
+  << storage.site_volume if storage.site_volume != "" else 'caddy_site' >>:
     driver: local
     driver_opts:
       type: nfs
-      <## @webserver.content_nfs_server Hostname or address of the NFSv4 server. ##>
-      <## @webserver.content_nfs_options Additional mount options after addr and nfsvers. ##>
-      o: addr=<< webserver.content_nfs_server | default("192.0.2.1") >>,nfsvers=4,<< webserver.content_nfs_options | default("rw,nolock,soft") >>
+      <## @storage.nfs_server Hostname or address of the NFSv4 server. ##>
+      <## @storage.nfs_options Additional mount options after addr and nfsvers. ##>
+      o: addr=<< storage.nfs_server | default("192.0.2.1") >>,nfsvers=4,<< storage.nfs_options | default("rw,nolock,soft") >>
       <## Absolute path to the exported site directory on the NFS server. ##>
-      device: ":<< webserver.content_nfs_path | default("/path/to/export") >>"
+      device: ":<< storage.nfs_path | default("/path/to/export") >>"
 <%- endif %>
 <%- endif %>
-  << volume_data_name if volume_data_name != "" else 'caddy_data' >>:
-  << volume_config_name if volume_config_name != "" else 'caddy_config' >>:
+  << storage.data_volume if storage.data_volume != "" else 'caddy_data' >>:
+  << storage.config_volume if storage.config_volume != "" else 'caddy_config' >>:

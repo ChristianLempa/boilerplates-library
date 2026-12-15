@@ -5,8 +5,8 @@ variable "proxmox_api_url" {
   @label Terraform API URL
   @example https://proxmox.example.com:8006/api2/json
   ##>
-  <% input url(tf_provider_proxmox_api_url) %>
-  default     = "<< tf_provider_proxmox_api_url >>"
+  <% input url(terraform.proxmox_api_url) %>
+  default     = "<< terraform.proxmox_api_url >>"
 }
 
 
@@ -16,5 +16,5 @@ variable "proxmox_skip_tls_verify" {
   <## Disable Terraform's certificate verification only for self-signed lab endpoints without a CA bundle.
   @label Skip TLS verification
   ##>
-  default     = << proxmox_skip_tls_verify | default(false) | lower >>
+  default     = << terraform.proxmox_skip_tls_verify | default(false) | lower >>
 }

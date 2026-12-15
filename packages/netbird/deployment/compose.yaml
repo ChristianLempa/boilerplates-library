@@ -1,3 +1,6 @@
+<## @network
+@label Networking
+##>
 <## Public DNS hostname for the dashboard and API, without a scheme or port.
 @example netbird.example.com
 ##>
@@ -36,8 +39,8 @@ services:
       <## Registration address for the bundled Traefik ACME account.
       @example admin@example.com
       ##>
-      <% input email(traefik.letsencrypt_email) %>
-      - "--certificatesresolvers.<< traefik.tls_certresolver >>.acme.email=<< traefik.letsencrypt_email >>"
+      <% input email(traefik.acme_email) %>
+      - "--certificatesresolvers.<< traefik.tls_certresolver >>.acme.email=<< traefik.acme_email >>"
       - "--certificatesresolvers.<< traefik.tls_certresolver >>.acme.storage=/letsencrypt/acme.json"
       <%- endif %>
     ports:
@@ -135,8 +138,8 @@ services:
       - "127.0.0.1:8081:80"
       <%- endif %>
       <## Public UDP port used by the embedded STUN service. ##>
-      <% input int(stun_port) | default(3478) %>
-      - "<< stun_port >>:<< stun_port >>/udp"
+      <% input int(network.stun_port) | min(1) | max(65535) | default(3478) %>
+      - "<< network.stun_port >>:<< network.stun_port >>/udp"
     volumes:
       - netbird_data:/var/lib/netbird
       - ${NETBIRD_CONFIG_FILE:?Set NETBIRD_CONFIG_FILE}:/etc/netbird/config.yaml:ro
@@ -190,11 +193,11 @@ networks:
 volumes:
   netbird_data:
     <## Docker volume for the SQLite database and embedded identity provider. ##>
-    name: << data_volume_name | default("netbird_data") >>
+    name: << storage.data_volume | default("netbird_data") >>
     driver: local
   <%- if traefik.enabled and traefik.mode == 'integrated' and traefik.tls_enabled %>
   netbird_traefik_letsencrypt:
     <## Docker volume for the bundled proxy's ACME certificate storage. ##>
-    name: << traefik.letsencrypt_volume_name | default("netbird_traefik_letsencrypt") >>
+    name: << storage.letsencrypt_volume | default("netbird_traefik_letsencrypt") >>
     driver: local
   <%- endif %>

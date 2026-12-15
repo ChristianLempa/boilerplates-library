@@ -1,3 +1,6 @@
+<## @network
+@label Networking
+##>
 services:
   << service_name | default("gitea") >>:
     image: docker.io/gitea/gitea:1.26.1
@@ -5,10 +8,10 @@ services:
     restart: "<< restart_policy >>"
     <% input database.type: ["sqlite", "postgres", "mysql"] | default("sqlite") %>
     environment:
-      <## @user_uid Linux user ID that owns the repository files. ##>
-      <## @user_gid Linux group ID that owns the repository files. ##>
-      - USER_UID=<< int(user_uid) | default(1000) >>
-      - USER_GID=<< int(user_gid) | default(1000) >>
+      <## @security.uid Linux user ID that owns the repository files. ##>
+      <## @security.gid Linux group ID that owns the repository files. ##>
+      - USER_UID=<< int(security.uid) | default(1000) >>
+      - USER_GID=<< int(security.gid) | default(1000) >>
       <%- if database.type != 'sqlite' %>
       - GITEA__database__DB_TYPE=<< database.type >>
       <## Connect to an existing server instead of starting one in this stack. ##>
@@ -26,14 +29,14 @@ services:
       <## Host port advertised in SSH clone URLs.
       @label SSH port
       ##>
-      - GITEA__server__SSH_PORT=<< int(ports_ssh) | default(2221) >>
+      - GITEA__server__SSH_PORT=<< int(network.ssh_port) | min(1) | max(65535) | default(2221) >>
       <## @traefik Route HTTP through Traefik instead of publishing a host port. ##>
       <% input traefik.enabled | default(false) %>
       <%- if not traefik.enabled %>
       <## Base URL for generated links, including the port for direct HTTP access.
       @label Public URL
       ##>
-      - GITEA__server__ROOT_URL=<< url(gitea_url) | default("https://git.home.arpa") >>
+      - GITEA__server__ROOT_URL=<< url(public_url) | default("https://git.home.arpa") >>
       <%- else %>
       - GITEA__server__ROOT_URL=https://<< traefik.hostname >>
       <%- endif %>
@@ -52,13 +55,13 @@ services:
       <## Host port for direct web access.
       @label HTTP port
       ##>
-      - "<< int(ports_http) | default(3000) >>:3000"
+      - "<< int(network.http_port) | min(1) | max(65535) | default(3000) >>:3000"
       <%- endif %>
-      - "<< ports_ssh >>:22"
+      - "<< network.ssh_port >>:22"
     volumes:
       <## Leave blank to use the service name followed by _data. ##>
-      <% input volume_data_name | default("") %>
-      - << volume_data_name if volume_data_name != "" else service_name ~ "_data" >>:/data
+      <% input storage.data_volume | default("") %>
+      - << storage.data_volume if storage.data_volume != "" else service_name ~ "_data" >>:/data
       - /etc/timezone:/etc/timezone:ro
       - /etc/localtime:/etc/localtime:ro
     <%- if traefik.enabled %>
@@ -114,8 +117,8 @@ services:
       retries: 5
     volumes:
       <## Leave blank to derive the database volume from the service name. ##>
-      <% input database.volume_name | default("") %>
-      - << database.volume_name if database.volume_name != "" else service_name ~ "_db" >>:/var/lib/postgresql/data
+      <% input storage.database_volume | default("") %>
+      - << storage.database_volume if storage.database_volume != "" else service_name ~ "_db" >>:/var/lib/postgresql/data
   <%- elif database.type == 'mysql' and not database.external %>
   << service_name >>_db:
     image: docker.io/library/mysql:8.1
@@ -128,14 +131,14 @@ services:
     networks:
       - << service_name >>_backend
     volumes:
-      - << database.volume_name if database.volume_name != "" else service_name ~ "_db" >>:/var/lib/mysql
+      - << storage.database_volume if storage.database_volume != "" else service_name ~ "_db" >>:/var/lib/mysql
   <%- endif %>
 
 volumes:
-  << volume_data_name if volume_data_name != "" else service_name ~ "_data" >>:
+  << storage.data_volume if storage.data_volume != "" else service_name ~ "_data" >>:
     driver: local
   <%- if database.type != 'sqlite' and not database.external %>
-  << database.volume_name if database.volume_name != "" else service_name ~ "_db" >>:
+  << storage.database_volume if storage.database_volume != "" else service_name ~ "_db" >>:
     driver: local
   <%- endif %>
 

@@ -7,7 +7,7 @@ infisical:
   enabled: true
   name: << release_name | default("infisical") >>
   <## Keep one replica for initial bootstrap, then scale out after testing. ##>
-  replicaCount: << replica_count | default(1) >>
+  replicaCount: << resources.replicas | default(1) >>
 
   image:
     repository: infisical/infisical
@@ -17,35 +17,35 @@ infisical:
   # This Kubernetes Secret must contain AUTH_SECRET, ENCRYPTION_KEY,
   # and connection credentials. Provision it outside Boilerplates.
   <## Existing Kubernetes Secret with application keys and connection credentials. ##>
-  kubeSecretRef: << infisical_secret_name | default("infisical-secrets") >>
+  kubeSecretRef: << security.existing_secret | default("infisical-secrets") >>
 
   service:
-    type: << service_type: ["ClusterIP", "NodePort", "LoadBalancer"] | default("ClusterIP") >>
+    type: << service.type: ["ClusterIP", "NodePort", "LoadBalancer"] | default("ClusterIP") >>
 
   extraEnv:
     - name: SITE_URL
-      value: "<< infisical_site_url >>"
-    <%- if infisical_allow_internal_ip_connections %>
+      value: "<< public_url >>"
+    <%- if security.allow_internal_ip_connections %>
     - name: ALLOW_INTERNAL_IP_CONNECTIONS
       value: "true"
     <%- endif %>
-    <%- if smtp.enabled %>
+    <%- if email.enabled %>
     - name: SMTP_HOST
-      value: "<< smtp.host >>"
+      value: "<< email.host >>"
     - name: SMTP_PORT
-      value: "<< smtp.port >>"
+      value: "<< email.port >>"
     - name: SMTP_FROM_ADDRESS
-      value: "<< smtp.from_address >>"
+      value: "<< email.from_address >>"
     - name: SMTP_FROM_NAME
-      value: "<< smtp.from_name >>"
+      value: "<< email.from_name >>"
     - name: SMTP_USERNAME
-      value: "<< smtp.username >>"
+      value: "<< email.username >>"
     - name: SMTP_SECURE
-      value: "<< smtp.secure | lower >>"
+      value: "<< email.secure | lower >>"
     - name: SMTP_REQUIRE_TLS
-      value: "<< smtp.require_tls | lower >>"
+      value: "<< email.require_tls | lower >>"
     - name: SMTP_IGNORE_TLS
-      value: "<< smtp.ignore_tls | lower >>"
+      value: "<< email.ignore_tls | lower >>"
     <%- endif %>
 
   autoBootstrap:
@@ -56,16 +56,16 @@ infisical:
 
   resources:
     requests:
-      cpu: << resources_cpu_request | default("250m") >>
-      memory: << resources_memory_request | default("512Mi") >>
+      cpu: << resources.cpu_request | default("250m") >>
+      memory: << resources.memory_request | default("512Mi") >>
     limits:
-      memory: << resources_memory_limit | default("1000Mi") >>
+      memory: << resources.memory_limit | default("1000Mi") >>
 
 <## @ingress Expose the Helm release through a Kubernetes Ingress. ##>
 <%- if ingress.enabled | default(true) %>
 ingress:
   enabled: true
-  hostName: << ingress.host | default("infisical.home.arpa") >>
+  hostName: << ingress.hostname | default("infisical.home.arpa") >>
   ingressClassName: << ingress.class_name | default("traefik") >>
   nginx:
     <## Install the chart's NGINX controller. Leave off when using an existing ingress controller. ##>
@@ -79,15 +79,15 @@ ingress:
     <%- if ingress.tls_enabled | default(true) %>
     traefik.ingress.kubernetes.io/router.tls: "true"
     <## Ask cert-manager to issue the ingress certificate using an existing ClusterIssuer. ##>
-    <%- if ingress.certmanager_enabled | default(false) %>
-    cert-manager.io/cluster-issuer: << ingress.certmanager_issuer | default("letsencrypt-prod") >>
+    <%- if ingress.cert_manager_enabled | default(false) %>
+    cert-manager.io/cluster-issuer: << ingress.cluster_issuer | default("letsencrypt-prod") >>
     <%- endif %>
     <%- endif %>
   <%- if ingress.tls_enabled %>
   tls:
     - secretName: << ingress.tls_secret | default("infisical-tls") >>
       hosts:
-        - << ingress.host >>
+        - << ingress.hostname >>
   <%- endif %>
 <%- else %>
 ingress:
@@ -109,7 +109,7 @@ postgresql:
     enabled: true
     existingConnectionStringSecret:
       <## Existing Kubernetes Secret containing the external PostgreSQL connection URI. ##>
-      name: << database_secret_name | default("infisical-postgres") >>
+      name: << database.secret_name | default("infisical-postgres") >>
       key: DB_CONNECTION_URI
 redis:
   enabled: false

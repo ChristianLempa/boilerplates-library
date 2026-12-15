@@ -1,14 +1,17 @@
+<## @network
+@label Networking
+##>
 ---
 apiVersion: v1
 kind: ServiceAccount
 metadata:
 <## Also names the ClusterRole and ClusterRoleBinding used by the DaemonSet. ##>
-  name: << service_account_name | default("kube-vip") >>
+  name: << access.service_account_name | default("kube-vip") >>
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRole
 metadata:
-  name: << service_account_name >>
+  name: << access.service_account_name >>
 rules:
   - apiGroups:
       - ""
@@ -47,36 +50,36 @@ rules:
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRoleBinding
 metadata:
-  name: << service_account_name >>
+  name: << access.service_account_name >>
 roleRef:
   apiGroup: rbac.authorization.k8s.io
   kind: ClusterRole
-  name: << service_account_name >>
+  name: << access.service_account_name >>
 subjects:
   - kind: ServiceAccount
-    name: << service_account_name >>
+    name: << access.service_account_name >>
     namespace: kube-system
 ---
 apiVersion: apps/v1
 kind: DaemonSet
 metadata:
-  name: << daemonset_name | default("kube-vip-ds") >>
+  name: << daemonset.name | default("kube-vip-ds") >>
 spec:
   selector:
     matchLabels:
       app.kubernetes.io/name: kube-vip
-      app.kubernetes.io/instance: << daemonset_name >>
+      app.kubernetes.io/instance: << daemonset.name >>
   template:
     metadata:
       labels:
         app.kubernetes.io/name: kube-vip
-        app.kubernetes.io/instance: << daemonset_name >>
+        app.kubernetes.io/instance: << daemonset.name >>
     spec:
       hostNetwork: true
       dnsPolicy: ClusterFirstWithHostNet
-      serviceAccountName: << service_account_name >>
+      serviceAccountName: << access.service_account_name >>
 <## Schedule only on nodes labeled as control-plane or master. ##>
-<%- if control_plane_only | default(true) %>
+<%- if control_plane.only | default(true) %>
       affinity:
         nodeAffinity:
           requiredDuringSchedulingIgnoredDuringExecution:
@@ -104,13 +107,13 @@ spec:
               value: "true"
             - name: port
 <## Kubernetes API port exposed by the control-plane VIP. ##>
-              value: "<< int(control_plane_port) | default(6443) >>"
+              value: "<< int(control_plane.port) | default(6443) >>"
             - name: vip_interface
 <## Host interface used for ARP announcements and VIP binding. ##>
-              value: "<< interface | default("eth0") >>"
+              value: "<< network.interface | default("eth0") >>"
             - name: vip_subnet
 <## Prefix length for the advertised VIP. ##>
-              value: "<< vip_subnet | default("32") >>"
+              value: "<< network.vip_subnet | default("32") >>"
             - name: cp_enable
 <## @control_plane Advertise a floating virtual IP for the Kubernetes API. ##>
               value: "<< control_plane.enabled | default(true) | lower >>"
@@ -120,35 +123,35 @@ spec:
               value: "false"
             - name: svc_enable
 <## Watch and advertise Kubernetes Services of type LoadBalancer. ##>
-              value: "<< services_enabled | default(false) | lower >>"
+              value: "<< service.enabled | default(false) | lower >>"
             - name: svc_election
 <## Elect a separate leader for each Service when service mode is enabled. ##>
-              value: "<< service_election_enabled | default(false) | lower >>"
+              value: "<< service.election_enabled | default(false) | lower >>"
             - name: vip_leaderelection
-              value: "<< leader_election_enabled | default(true) | lower >>"
+              value: "<< election.enabled | default(true) | lower >>"
             - name: vip_leaseduration
 <## Seconds before a leader's lease expires. Keep this above the renew deadline. ##>
-              value: "<< int(lease_duration) | default(5) >>"
+              value: "<< int(election.lease_duration) | default(5) >>"
             - name: vip_renewdeadline
 <## Seconds the leader can spend trying to renew its lease. ##>
-              value: "<< int(renew_deadline) | default(3) >>"
+              value: "<< int(election.renew_deadline) | default(3) >>"
             - name: vip_retryperiod
 <## Seconds between election attempts. Keep this below the renew deadline. ##>
-              value: "<< int(retry_period) | default(1) >>"
+              value: "<< int(election.retry_period) | default(1) >>"
 <%- if control_plane.enabled %>
             - name: address
 <## Reserved virtual IP for the Kubernetes API. ##>
               value: "<< control_plane.address | default("192.168.1.30") >>"
 <%- endif %>
 <## Use a dedicated interface for Service advertisements. ##>
-<%- if services_interface_enabled | default(false) %>
+<%- if service.interface_enabled | default(false) %>
             - name: vip_servicesinterface
-              value: "<< services_interface | default("eth1") >>"
+              value: "<< service.interface | default("eth1") >>"
 <%- endif %>
 <## Watch Services in one namespace instead of the entire cluster. ##>
-<%- if watch_services_namespace_enabled | default(false) %>
+<%- if service.watch_namespace_enabled | default(false) %>
             - name: svc_namespace
-              value: "<< watch_services_namespace | default("apps") >>"
+              value: "<< service.watch_namespace | default("apps") >>"
 <%- endif %>
           securityContext:
             capabilities:

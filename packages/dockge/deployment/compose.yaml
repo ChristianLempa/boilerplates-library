@@ -1,3 +1,6 @@
+<## @network
+@label Networking
+##>
 ---
 services:
   << service_name | default("dockge") >>:
@@ -8,15 +11,15 @@ services:
       <## IANA time zone for the container.
       @example Europe/Berlin
       ##>
-      - TZ=<< container_timezone | default("") >>
+      - TZ=<< timezone | default("") >>
       <## Absolute directory for Compose stacks. Dockge mounts it at the same path on the host and in the container. ##>
-      - DOCKGE_STACKS_DIR=<< stacks_path | default("/stacks") >>
+      - DOCKGE_STACKS_DIR=<< storage.stacks_path | default("/stacks") >>
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock:ro
       <## Leave blank to use the service name followed by _data. ##>
-      <% input volume_data_name | default("") %>
-      - << volume_data_name if volume_data_name != "" else service_name ~ "_data" >>:/app/data
-      - << stacks_path >>:<< stacks_path >>
+      <% input storage.data_volume | default("") %>
+      - << storage.data_volume if storage.data_volume != "" else service_name ~ "_data" >>:/app/data
+      - << storage.stacks_path >>:<< storage.stacks_path >>
     <## @traefik Route HTTP through Traefik instead of publishing a host port. ##>
     <% input traefik.enabled | default(false) %>
     <%- if traefik.enabled %>
@@ -29,7 +32,7 @@ services:
       <## Host port for direct web access.
       @label HTTP port
       ##>
-      - "<< int(ports_http) | default(5001) >>:5001"
+      - "<< int(network.http_port) | min(1) | max(65535) | default(5001) >>:5001"
     <%- endif %>
     <%- if traefik.enabled %>
     <## @traefik.hostname DNS name pointing to the proxy, without a scheme or port.
@@ -60,7 +63,7 @@ services:
 
 
 volumes:
-  << volume_data_name if volume_data_name != "" else service_name ~ "_data" >>:
+  << storage.data_volume if storage.data_volume != "" else service_name ~ "_data" >>:
     driver: local
 
 <%- if traefik.enabled %>

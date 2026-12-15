@@ -1,14 +1,17 @@
+<## @network
+@label Networking
+##>
 services:
   << service_name | default("twingate") >>:
     image: docker.io/twingate/connector:1.88.0
     restart: '<< restart_policy: ["unless-stopped", "always", "on-failure", "no"] | default("unless-stopped") >>'
     container_name: << container_name | default("twingate-connector") >>
-    hostname: << container_hostname | default("twingate-connector") >>
+    hostname: << network.hostname | default("twingate-connector") >>
     environment:
       <## Time zone for the Compose container.
       @example Europe/Berlin
       ##>
-      - TZ=<< container_timezone | default("") >>
+      - TZ=<< timezone | default("") >>
       <## Network name before .twingate.com in your Twingate URL.
       @example acme
       ##>
@@ -16,13 +19,13 @@ services:
       - TWINGATE_ACCESS_TOKEN=${TWINGATE_ACCESS_TOKEN:?Set TWINGATE_ACCESS_TOKEN}
       - TWINGATE_REFRESH_TOKEN=${TWINGATE_REFRESH_TOKEN:?Set TWINGATE_REFRESH_TOKEN}
       <## Connector log level: 1 = ERROR, 2 = WARN, 3 = INFO, 4 = DEBUG. ##>
-      - TWINGATE_LOG_LEVEL=<< twingate_log_level: range(1, 4, 1) | default(1) >>
+      - TWINGATE_LOG_LEVEL=<< logging.verbosity: range(1, 4, 1) | default(1) >>
       <## Local DNS server IP. Leave empty to use the default resolver.
       @label DNS server
       ##>
-      <% input twingate_dns | default("") %>
-      <%- if twingate_dns != "" %>
-      - TWINGATE_DNS=<< twingate_dns >>
+      <% input network.dns_servers | default("") %>
+      <%- if network.dns_servers != "" %>
+      - TWINGATE_DNS=<< network.dns_servers >>
       <%- endif %>
     sysctls:
       net.ipv4.ping_group_range: "0 2147483647"

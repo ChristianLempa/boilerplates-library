@@ -3,34 +3,34 @@
   hosts: all
   gather_facts: false
 <## Optional path to an external Ansible vars file, not its contents. ##>
-<% input secrets_file | default("") %>
-<%- if secrets_file != "" %>
+<% input security.secrets_file | default("") %>
+<%- if security.secrets_file != "" %>
   vars_files:
-    - << secrets_file | tojson >>
+    - << security.secrets_file | tojson >>
 <%- endif %>
 
   vars:
     <## Download k3sup on the control machine instead of using an existing binary. ##>
-    install_k3sup_binary: << install_k3sup_binary | default(false) | lower >>
+    install_k3sup_binary: << k3sup.install_binary | default(false) | lower >>
     <## Run k3sup install on the first server if K3s is not present. ##>
-    bootstrap_control_plane: << bootstrap_control_plane | default(true) | lower >>
+    bootstrap_control_plane: << control_plane.bootstrap | default(true) | lower >>
     <## Join the selected inventory hosts to the control plane as agents. ##>
-    join_agent_nodes: << join_agent_nodes | default(true) | lower >>
-    k3sup_binary_path: << k3sup_install_path | default("/usr/local/bin/k3sup") | tojson >>
+    join_agent_nodes: << agent.join | default(true) | lower >>
+    k3sup_binary_path: << k3sup.install_path | default("/usr/local/bin/k3sup") | tojson >>
     <## Keep the kubeconfig on the control machine or copy it to a managed host. ##>
-    <% input kubeconfig_destination_mode: ["local", "remote"] | default("local") %>
-    kubeconfig_destination_mode: << kubeconfig_destination_mode | tojson >>
+    <% input kubeconfig.destination_mode: ["local", "remote"] | default("local") %>
+    kubeconfig_destination_mode: << kubeconfig.destination_mode | tojson >>
     <## Inventory name of the first K3s server. Its ansible_host is used as the SSH target. ##>
-    <% input k3s_server_host | default("k3s-server-01") %>
-    k3s_server_target: "{{ hostvars['<< k3s_server_host >>'].ansible_host | default('<< k3s_server_host >>') }}"
-<%- if kubeconfig_destination_mode == 'remote' %>
-    k3s_generated_kubeconfig_path: "/tmp/<< k3s_context_name >>-kubeconfig"
+    <% input control_plane.host | default("k3s-server-01") %>
+    k3s_server_target: "{{ hostvars['<< control_plane.host >>'].ansible_host | default('<< control_plane.host >>') }}"
+<%- if kubeconfig.destination_mode == 'remote' %>
+    k3s_generated_kubeconfig_path: "/tmp/<< kubeconfig.context_name >>-kubeconfig"
 <%- else %>
     <## Where k3sup writes the kubeconfig during bootstrap. The post-install playbook has a separate path.
     @label Bootstrap kubeconfig
     ##>
-    <% input local_kubeconfig_path | default("{{ lookup('env', 'HOME') }}/.kube/config") %>
-    k3s_generated_kubeconfig_path: << local_kubeconfig_path | tojson >>
+    <% input kubeconfig.bootstrap_path | default("{{ lookup('env', 'HOME') }}/.kube/config") %>
+    k3s_generated_kubeconfig_path: << kubeconfig.bootstrap_path | tojson >>
 <%- endif %>
 
   tasks:
@@ -43,8 +43,8 @@
     - name: Validate that the first server host exists in inventory
       ansible.builtin.assert:
         that:
-          - "'<< k3s_server_host >>' in hostvars"
-        fail_msg: "Inventory host '<< k3s_server_host >>' was not found."
+          - "'<< control_plane.host >>' in hostvars"
+        fail_msg: "Inventory host '<< control_plane.host >>' was not found."
       run_once: true
 
     - name: Resolve k3sup release asset
@@ -87,7 +87,7 @@
     - name: Install k3sup binary on the control machine
       ansible.builtin.get_url:
         <## Release tag downloaded when Ansible installs the binary. ##>
-        url: "https://github.com/alexellis/k3sup/releases/download/<< k3sup_version | default('0.13.15') >>/{{ k3sup_release_asset }}"
+        url: "https://github.com/alexellis/k3sup/releases/download/<< k3sup.version | default('0.13.15') >>/{{ k3sup_release_asset }}"
         dest: "{{ k3sup_binary_path }}"
         mode: "0755"
       delegate_to: localhost
@@ -116,7 +116,7 @@
     - name: Check whether K3s is already present on the first server
       ansible.builtin.stat:
         path: /etc/rancher/k3s/k3s.yaml
-      delegate_to: "<< k3s_server_host >>"
+      delegate_to: "<< control_plane.host >>"
       register: k3s_server_install_state
       run_once: true
 
@@ -128,32 +128,32 @@
           - --ip
           - "{{ k3s_server_target }}"
           - --user
-          - << k3s_server_user | default('ubuntu') | tojson >>
+          - << control_plane.user | default('ubuntu') | tojson >>
           - --ssh-port
-          - "<< k3s_server_ssh_port: range(1, 65535, 1) | default(22) >>"
+          - "<< control_plane.ssh_port: range(1, 65535, 1) | default(22) >>"
           - --local-path
           - "{{ k3s_generated_kubeconfig_path }}"
           - --merge=false
           - --context
           <## Name of the kubectl context written by k3sup. ##>
-          - << k3s_context_name | default('homelab-k3s') | tojson >>
+          - << kubeconfig.context_name | default('homelab-k3s') | tojson >>
 <## Run remote k3sup operations with sudo on the target hosts. ##>
-<%- if k3sup_use_sudo | default(true) %>
+<%- if k3sup.use_sudo | default(true) %>
           - --sudo
 <%- endif %>
 <## Path on the control machine to the SSH key for k3sup. Leave empty to use its default.
 @example ~/.ssh/id_ed25519
 ##>
-<% input k3s_server_ssh_key_path | default("") %>
-<%- if k3s_server_ssh_key_path != "" %>
+<% input control_plane.ssh_key_path | default("") %>
+<%- if control_plane.ssh_key_path != "" %>
           - --ssh-key
-          - << k3s_server_ssh_key_path | tojson >>
+          - << control_plane.ssh_key_path | tojson >>
 <%- endif %>
 <## Extra K3s server flags. Use mode 600 to restrict kubeconfig access to the owner. ##>
-<% input extra_server_args | default("--write-kubeconfig-mode 644 --disable servicelb") %>
-<%- if extra_server_args != "" %>
+<% input control_plane.extra_args | default("--write-kubeconfig-mode 644 --disable servicelb") %>
+<%- if control_plane.extra_args != "" %>
           - --k3s-extra-args
-          - << extra_server_args | tojson >>
+          - << control_plane.extra_args | tojson >>
 <%- endif %>
       delegate_to: localhost
       when:
@@ -164,7 +164,7 @@
     - name: Resolve inventory hosts for K3s agents
       ansible.builtin.set_fact:
         <## Inventory pattern for agent nodes. It must match at least one host when joining agents. ##>
-        k3s_agent_inventory_hosts: "{{ query('inventory_hostnames', '<< k3s_agent_hosts_pattern | default("k3s_agents") >>') }}"
+        k3s_agent_inventory_hosts: "{{ query('inventory_hostnames', '<< agent.hosts_pattern | default("k3s_agents") >>') }}"
       when: join_agent_nodes
       run_once: true
 
@@ -172,7 +172,7 @@
       ansible.builtin.assert:
         that:
           - k3s_agent_inventory_hosts | length > 0
-        fail_msg: "No inventory hosts matched '<< k3s_agent_hosts_pattern >>'."
+        fail_msg: "No inventory hosts matched '<< agent.hosts_pattern >>'."
       when: join_agent_nodes
       run_once: true
 
@@ -197,27 +197,27 @@
           - --server-ip
           - "{{ k3s_server_target }}"
           - --user
-          - << k3s_agent_user | default('ubuntu') | tojson >>
+          - << agent.user | default('ubuntu') | tojson >>
           - --server-user
-          - << k3s_server_user | tojson >>
+          - << control_plane.user | tojson >>
           - --ssh-port
-          - "<< k3s_agent_ssh_port: range(1, 65535, 1) | default(22) >>"
+          - "<< agent.ssh_port: range(1, 65535, 1) | default(22) >>"
           - --server-ssh-port
-          - "<< k3s_server_ssh_port >>"
-<%- if k3sup_use_sudo %>
+          - "<< control_plane.ssh_port >>"
+<%- if k3sup.use_sudo %>
           - --sudo
 <%- endif %>
-<%- if k3s_server_ssh_key_path != "" %>
+<%- if control_plane.ssh_key_path != "" %>
           - --ssh-key
-          - << k3s_server_ssh_key_path | tojson >>
+          - << control_plane.ssh_key_path | tojson >>
 <%- endif %>
 <## Extra K3s flags passed to each joining agent.
 @example --node-label role=worker
 ##>
-<% input extra_agent_args | default("") %>
-<%- if extra_agent_args != "" %>
+<% input agent.extra_args | default("") %>
+<%- if agent.extra_args != "" %>
           - --k3s-extra-args
-          - << extra_agent_args | tojson >>
+          - << agent.extra_args | tojson >>
 <%- endif %>
       delegate_to: localhost
       loop: "{{ k3s_agent_install_state.results | default([]) }}"
@@ -228,7 +228,7 @@
         - not (item.stat.exists | default(false))
       run_once: true
 
-<%- if kubeconfig_destination_mode == 'remote' %>
+<%- if kubeconfig.destination_mode == 'remote' %>
     <## @remote_kubeconfig Copy the generated kubeconfig to a managed inventory host. ##>
     <% input remote_kubeconfig.path | default("/home/ubuntu/.kube/config") %>
     - name: Ensure remote kubeconfig directory exists

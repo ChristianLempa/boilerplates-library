@@ -1,5 +1,5 @@
 resource "gitlab_project_variable" "<< resource_name if resource_name != "" else "variable" >>" {
-  project           = "<< target_project >>"
+  project           = "<< projects.target >>"
 <## CI/CD variable name only. Supply the value to Terraform separately.
 @example DOCKER_REGISTRY
 ##>

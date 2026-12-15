@@ -1,3 +1,9 @@
+<## @auth
+@label Authentication
+##>
+<## @network
+@label Networking
+##>
 ---
 services:
   << service_name | default("arcane") >>:
@@ -12,90 +18,90 @@ services:
       <## Public URL users open, including the scheme and any nonstandard port.
       @example https://arcane.example.com
       ##>
-      APP_URL: "<< url(app_url) | default("http://localhost:3552") >>"
+      APP_URL: "<< url(public_url) | default("http://localhost:3552") >>"
       <## User ID for the manager process. Use -1 to omit PUID.
       @example 1000
       ##>
-      <% input int(puid) | min(-1) | default(-1) %>
-      <%- if puid != -1 %>
-      PUID: "<< puid >>"
+      <% input int(security.uid) | min(-1) | default(-1) %>
+      <%- if security.uid != -1 %>
+      PUID: "<< security.uid >>"
       <%- endif %>
       <## Group ID for the manager process. Use -1 to omit PGID.
       @example 1000
       ##>
-      <% input int(pgid) | min(-1) | default(-1) %>
-      <%- if pgid != -1 %>
-      PGID: "<< pgid >>"
+      <% input int(security.gid) | min(-1) | default(-1) %>
+      <%- if security.gid != -1 %>
+      PGID: "<< security.gid >>"
       <%- endif %>
       ENCRYPTION_KEY: "${ARCANE_ENCRYPTION_KEY:?Set ARCANE_ENCRYPTION_KEY}"
       JWT_SECRET: "${ARCANE_JWT_SECRET:?Set ARCANE_JWT_SECRET}"
       <## Time zone shared by the manager and the agent.
       @example Europe/Berlin
       ##>
-      TZ: "<< container_timezone | default("") >>"
+      TZ: "<< timezone | default("") >>"
       <## Explicitly enable analytics. Leave off to use Arcane's own setting. ##>
-      <%- if analytics_enabled | default(false) %>
+      <%- if telemetry.analytics_enabled | default(false) %>
       ANALYTICS_DISABLED: "false"
       <%- endif %>
-      <## @oidc Configure sign-in through an OpenID Connect provider.
+      <## @auth.oidc_enabled Configure sign-in through an OpenID Connect provider.
       @label OIDC
       ##>
-      <%- if oidc.enabled | default(false) %>
+      <%- if auth.oidc_enabled | default(false) %>
       OIDC_ENABLED: "true"
       <## Public identifier of the application registered with the provider. ##>
-      OIDC_CLIENT_ID: "<< oidc.client_id >>"
+      OIDC_CLIENT_ID: "<< auth.oidc_client_id >>"
       OIDC_CLIENT_SECRET: "${ARCANE_OIDC_CLIENT_SECRET:?Set ARCANE_OIDC_CLIENT_SECRET}"
       <## Use the provider's issuer URL without a trailing slash.
       @example https://auth.example.com/application/o/arcane
       ##>
-      OIDC_ISSUER_URL: "<< url(oidc.issuer_url) >>"
-      <%- if oidc.provider_name | default("") %>
-      OIDC_PROVIDER_NAME: "<< oidc.provider_name >>"
+      OIDC_ISSUER_URL: "<< url(auth.oidc_issuer_url) >>"
+      <%- if auth.oidc_provider_name | default("") %>
+      OIDC_PROVIDER_NAME: "<< auth.oidc_provider_name >>"
       <%- endif %>
       <## Leave blank for openid email profile. Add the groups scope for role mappings.
       @example openid email profile groups
       ##>
-      <%- if oidc.scopes | default("") %>
-      OIDC_SCOPES: "<< oidc.scopes >>"
+      <%- if auth.oidc_scopes | default("") %>
+      OIDC_SCOPES: "<< auth.oidc_scopes >>"
       <%- endif %>
       <## Claim that carries group membership.
       @example groups
       ##>
-      <%- if oidc.groups_claim | default("") %>
-      OIDC_GROUPS_CLAIM: "<< oidc.groups_claim >>"
+      <%- if auth.oidc_groups_claim | default("") %>
+      OIDC_GROUPS_CLAIM: "<< auth.oidc_groups_claim >>"
       <%- endif %>
       <## JSON array mapping provider groups to Arcane roles.
       @example [{"claimValue":"docker-admins","roleId":"role_admin"}]
       ##>
-      <%- if oidc.role_mappings | default("") %>
-      OIDC_ROLE_MAPPINGS: '<< oidc.role_mappings >>'
+      <%- if auth.oidc_role_mappings | default("") %>
+      OIDC_ROLE_MAPPINGS: '<< auth.oidc_role_mappings >>'
       <%- endif %>
       <%- endif %>
     volumes:
-      - << docker_socket_path | default("/var/run/docker.sock") >>:/var/run/docker.sock
-      <% input volume.mode: ["local", "mount", "nfs"] | default("local") %>
+      - << security.docker_socket_path | default("/var/run/docker.sock") >>:/var/run/docker.sock
+      <% input storage.mode: ["volume", "bind", "nfs"] | default("volume") %>
       <## Host directory for manager data. Leave blank to use a local named volume.
       @example /opt/arcane/data
       ##>
-      <% input volume.mount_path | default("") %>
+      <% input storage.data_path | default("") %>
       <## Leave blank to use the service name followed by -data. ##>
-      <% input volume.data_name | default("") %>
-      <%- if volume.mode == 'mount' and volume.mount_path %>
-      - << volume.mount_path >>:/app/data
+      <% input storage.data_volume | default("") %>
+      <%- if storage.mode == 'bind' and storage.data_path %>
+      - << storage.data_path >>:/app/data
       <%- else %>
-      - << volume.data_name if volume.data_name else service_name ~ "-data" >>:/app/data
+      - << storage.data_volume if storage.data_volume else service_name ~ "-data" >>:/app/data
       <%- endif %>
       <## Optional host directory for projects and Compose stacks under /app/data/projects. ##>
-      <%- if volume.project_mount_path | default("") %>
-      - << volume.project_mount_path >>:/app/data/projects
+      <%- if storage.project_path | default("") %>
+      - << storage.project_path >>:/app/data/projects
       <%- endif %>
       <## Optional host directory for the build workspace at /builds. ##>
-      <%- if volume.builds_mount_path | default("") %>
-      - << volume.builds_mount_path >>:/builds
+      <%- if storage.builds_path | default("") %>
+      - << storage.builds_path >>:/builds
       <%- endif %>
       <## Optional host directory for volume backups at /backups. ##>
-      <%- if volume.backups_mount_path | default("") %>
-      - << volume.backups_mount_path >>:/backups
+      <%- if storage.backups_path | default("") %>
+      - << storage.backups_path >>:/backups
       <%- endif %>
     <## @traefik Route the manager through an existing Traefik network. ##>
     <%- if traefik.enabled | default(false) %>
@@ -104,7 +110,7 @@ services:
     <%- endif %>
     <%- if not traefik.enabled %>
     ports:
-      - "<< int(ports_http) | default(3552) >>:3552"
+      - "<< int(network.http_port) | min(1) | max(65535) | default(3552) >>:3552"
     <%- endif %>
     <%- if traefik.enabled %>
     labels:
@@ -129,24 +135,24 @@ services:
       <%- endif %>
     <%- endif %>
 
-<%- if volume.mode == 'local' or (volume.mode == 'mount' and not volume.mount_path) %>
+<%- if storage.mode == 'volume' or (storage.mode == 'bind' and not storage.data_path) %>
 volumes:
-  << volume.data_name if volume.data_name else service_name ~ "-data" >>:
+  << storage.data_volume if storage.data_volume else service_name ~ "-data" >>:
     driver: local
-<%- elif volume.mode == 'nfs' %>
+<%- elif storage.mode == 'nfs' %>
 volumes:
-  << volume.data_name if volume.data_name else service_name ~ "-data" >>:
+  << storage.data_volume if storage.data_volume else service_name ~ "-data" >>:
     driver: local
     driver_opts:
       type: nfs
-      <## @volume.nfs_server NFS server reachable from the manager host.
+      <## @storage.nfs_server NFS server reachable from the manager host.
       @example nas.home.arpa
       ##>
-      o: addr=<< volume.nfs_server | default("") >>,nfsvers=4,<< volume.nfs_options | default("rw") >>
+      o: addr=<< storage.nfs_server | default("") >>,nfsvers=4,<< storage.nfs_options | default("rw") >>
       <## Export path for the manager's data.
       @example /export/arcane
       ##>
-      device: ":<< volume.nfs_path | default("") >>"
+      device: ":<< storage.nfs_path | default("") >>"
 <%- endif %>
 
 <%- if traefik.enabled %>

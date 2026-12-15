@@ -1,10 +1,13 @@
+<## @network
+@label Networking
+##>
 services:
   << service_name | default("alloy") >>:
     image: docker.io/grafana/alloy:v1.16.0
     restart: "<< restart_policy: ["unless-stopped", "always", "on-failure", "no"] | default("unless-stopped") >>"
     <## Override the hostname used to identify this collector in logs and metrics. ##>
-    <%- if container_hostname | default("") %>
-    hostname: << container_hostname >>
+    <%- if network.hostname | default("") %>
+    hostname: << network.hostname >>
     <%- endif %>
     <## @traefik Route the Alloy UI through an existing Traefik network. ##>
     <%- if traefik.enabled | default(false) %>
@@ -17,12 +20,12 @@ services:
       - --server.http.listen-addr=127.0.0.1:12345
     <%- if not traefik.enabled %>
     ports:
-      - "<< int(ports_webui) | default(12345) >>:12345"
+      - "<< int(network.http_port) | min(1) | max(65535) | default(12345) >>:12345"
     <%- endif %>
     volumes:
       <## Leave blank to use the service name followed by _data. ##>
-      <% input volume_data_name | default("") %>
-      - << volume_data_name if volume_data_name else service_name ~ "_data" >>:/alloy/data
+      <% input storage.data_volume | default("") %>
+      - << storage.data_volume if storage.data_volume else service_name ~ "_data" >>:/alloy/data
       - ./config:/etc/alloy/alloy.d/:ro
       <## @logs Collect Docker and host logs for Loki. ##>
       <% input logs.enabled | default(false) %>
@@ -72,5 +75,5 @@ networks:
 <%- endif %>
 
 volumes:
-  << volume_data_name if volume_data_name else service_name ~ "_data" >>:
+  << storage.data_volume if storage.data_volume else service_name ~ "_data" >>:
     driver: local

@@ -2,12 +2,12 @@
 # Homepage configuration
 # See https://fontawesome.com/icons for icons options
 
-title: "<< homer_title | default("Dashboard") >>"
-subtitle: "<< homer_subtitle | default("Dashboard") >>"
+title: "<< dashboard.title | default("Dashboard") >>"
+subtitle: "<< dashboard.subtitle | default("Dashboard") >>"
 <## Logo file path relative to assets/.
 @label Logo path
 ##>
-logo: "<< homer_logo | default("logo-file.png") >>"
+logo: "<< dashboard.logo | default("logo-file.png") >>"
 # icon: "fas fa-home"  # Optional icon instead of logo
 
 header: true

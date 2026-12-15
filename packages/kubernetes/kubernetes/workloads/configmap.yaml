@@ -2,7 +2,7 @@
 apiVersion: v1
 kind: ConfigMap
 metadata:
-  name: << workloads.configmap_name | default("app-config") >>
+  name: << configmap.name | default("app-config") >>
 data:
   # Add your configuration key-value pairs here
   # Example:

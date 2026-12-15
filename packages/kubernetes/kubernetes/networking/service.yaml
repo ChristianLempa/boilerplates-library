@@ -2,24 +2,24 @@
 apiVersion: v1
 kind: Service
 metadata:
-  name: << networking.service_name | default("app-service") >>
+  name: << service.name | default("app-service") >>
 spec:
-  <% input networking.service_type: ["ClusterIP", "NodePort", "LoadBalancer", "ExternalName"] | default("ClusterIP") %>
-  type: << networking.service_type >>
+  <% input service.type: ["ClusterIP", "NodePort", "LoadBalancer", "ExternalName"] | default("ClusterIP") %>
+  type: << service.type >>
   selector:
-    <## @networking.app_selector Value of the app.kubernetes.io/name label on the Pods selected by this Service.
+    <## @service.app_selector Value of the app.kubernetes.io/name label on the Pods selected by this Service.
     @label Service app selector
     @example app
     ##>
-    app.kubernetes.io/name: << networking.app_selector >>
+    app.kubernetes.io/name: << service.app_selector >>
   ports:
-    - name: << networking.protocol: ["TCP", "UDP", "SCTP"] | default("TCP") | lower >>
-      protocol: << networking.protocol >>
-      <## @networking.service_port Service port.
+    - name: << service.protocol: ["TCP", "UDP", "SCTP"] | default("TCP") | lower >>
+      protocol: << service.protocol >>
+      <## @service.port Service port.
       @example 80
       ##>
-      port: << int(networking.service_port) | default(80) >>
-      <## @networking.target_port Target Port.
+      port: << int(service.port) | default(80) >>
+      <## @service.target_port Target Port.
       @example 8080
       ##>
-      targetPort: << int(networking.target_port) | default(8080) >>
+      targetPort: << int(service.target_port) | default(8080) >>

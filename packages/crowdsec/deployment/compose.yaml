@@ -1,9 +1,12 @@
+<## @network
+@label Networking
+##>
 services:
   << service_name | default("crowdsec") >>:
     image: crowdsecurity/crowdsec:<< image_tag | default("v1.7.6") >>
     container_name: << container_name | default("crowdsec") >>
     environment:
-      - TZ=<< container_timezone | default("UTC") >>
+      - TZ=<< timezone | default("UTC") >>
       <## Space-separated collections to install at startup. AppSec adds its own collections automatically. ##>
       <% input collections | default("crowdsecurity/linux crowdsecurity/sshd crowdsecurity/traefik") %>
       <## @appsec Inspect requests forwarded by a compatible remediation component.
@@ -14,7 +17,7 @@ services:
       <## @docker_logs Read matching containers' logs through the host Docker socket. ##>
       <%- if docker_logs.enabled | default(false) %>
       <## Set the group ID that owns the Docker socket on this host. ##>
-      - GID=<< docker_logs.group_id | default(998) >>
+      - GID=<< security.docker_socket_gid | default(998) >>
       <%- endif %>
       <## @console Enroll the engine in CrowdSec Console using ENROLL_KEY at deployment. ##>
       <%- if console.enabled | default(false) %>
@@ -36,8 +39,8 @@ services:
       <## Leave blank to use crowdsec_data for the engine's persistent data.
       @example crowdsec_data
       ##>
-      <% input volume_data_name | default("") %>
-      - << volume_data_name if volume_data_name != '' else 'crowdsec_data' >>:/var/lib/crowdsec/data
+      <% input storage.data_volume | default("") %>
+      - << storage.data_volume if storage.data_volume != '' else 'crowdsec_data' >>:/var/lib/crowdsec/data
       - /var/log:/var/log-host:ro
       <%- if docker_logs.enabled %>
       - /var/run/docker.sock:/var/run/docker.sock:ro
@@ -57,13 +60,13 @@ services:
     ports:
       <%- if lapi.enabled %>
       <## Host port mapped to the Local API. ##>
-      <% input int(lapi.port) | min(1) | max(65535) | default(8080) %>
-      - "<< lapi.bind_address | default("127.0.0.1") >>:<< lapi.port >>:8080"
+      <% input int(network.lapi_port) | min(1) | max(65535) | default(8080) %>
+      - "<< network.lapi_bind_address | default("127.0.0.1") >>:<< network.lapi_port >>:8080"
       <%- endif %>
       <%- if appsec.enabled and appsec.expose %>
       <## Host port mapped to the AppSec listener. ##>
-      <% input int(appsec.port) | min(1) | max(65535) | default(7422) %>
-      - "<< appsec.bind_address | default("127.0.0.1") >>:<< appsec.port >>:7422"
+      <% input int(network.appsec_port) | min(1) | max(65535) | default(7422) %>
+      - "<< network.appsec_bind_address | default("127.0.0.1") >>:<< network.appsec_port >>:7422"
       <%- endif %>
     <%- endif %>
     restart: '<< restart_policy: ["unless-stopped", "always", "on-failure", "no"] | default("unless-stopped") >>'
@@ -89,5 +92,5 @@ networks:
   <%- endif %>
 
 volumes:
-  << volume_data_name if volume_data_name != '' else 'crowdsec_data' >>:
+  << storage.data_volume if storage.data_volume != '' else 'crowdsec_data' >>:
     driver: local

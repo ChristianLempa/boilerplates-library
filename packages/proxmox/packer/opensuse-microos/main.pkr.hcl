@@ -1,41 +1,41 @@
-source "proxmox-iso" "<< opensuse_microos_packer_source_name | default('pkr-opensuse-microos') >>" {
+source "proxmox-iso" "<< opensuse_microos.source_name | default('pkr-opensuse-microos') >>" {
   proxmox_url              = var.proxmox_api_url
   username                 = var.proxmox_api_token_id
   token                    = var.proxmox_api_token_secret
   insecure_skip_tls_verify = false
 
-  node                 = "<< proxmox_node >>"
-  vm_name              = "<< opensuse_microos_vm_name | default('pkr-opensuse-microos') >>"
-  template_description = "<< opensuse_microos_template_description | default('openSUSE MicroOS template') >>"
+  node                 = "<< packer.node >>"
+  vm_name              = "<< opensuse_microos.vm_name | default('pkr-opensuse-microos') >>"
+  template_description = "<< opensuse_microos.template_description | default('openSUSE MicroOS template') >>"
 
-  iso_file         = "<< opensuse_microos_iso_file | default('local:iso/openSUSE-MicroOS-DVD-x86_64.iso') >>"
-  iso_storage_pool = "<< iso_storage_pool >>"
+  iso_file         = "<< opensuse_microos.iso_file | default('local:iso/openSUSE-MicroOS-DVD-x86_64.iso') >>"
+  iso_storage_pool = "<< storage.iso_pool >>"
   unmount_iso      = true
   qemu_agent       = true
 
   scsi_controller = "virtio-scsi-pci"
 
-  cores   = "<< packer_cpu_cores if packer_cpu_cores != '' else '2' >>"
-  sockets = "<< cpu_sockets >>"
-  memory  = "<< memory >>"
+  cores   = "<< resources.packer_cpu_cores if resources.packer_cpu_cores != '' else '2' >>"
+  sockets = "<< resources.packer_cpu_sockets >>"
+  memory  = "<< resources.packer_memory_mb >>"
 
   cloud_init              = true
-  cloud_init_storage_pool = "<< cloud_init_storage_pool >>"
+  cloud_init_storage_pool = "<< storage.cloud_init_pool >>"
 
   vga {
     type = "virtio"
   }
 
   disks {
-    disk_size    = "<< disk_size >>"
+    disk_size    = "<< storage.packer_disk_size >>"
     format       = "raw"
-    storage_pool = "<< disk_storage_pool >>"
+    storage_pool = "<< storage.disk_pool >>"
     type         = "virtio"
   }
 
   network_adapters {
     model    = "virtio"
-    bridge   = "<< network_bridge >>"
+    bridge   = "<< network.packer_bridge >>"
     firewall = "false"
   }
 
@@ -45,7 +45,7 @@ source "proxmox-iso" "<< opensuse_microos_packer_source_name | default('pkr-open
   ]
 
   boot           = "c"
-  boot_wait      = "<< opensuse_microos_boot_wait | default('10s') >>"
+  boot_wait      = "<< opensuse_microos.boot_wait | default('10s') >>"
   communicator   = "ssh"
   http_directory = "http"
   http_interface = var.http_interface
@@ -53,14 +53,14 @@ source "proxmox-iso" "<< opensuse_microos_packer_source_name | default('pkr-open
   ssh_username = var.ssh_username
   ssh_password = var.ssh_password
 
-  ssh_timeout            = "<< opensuse_microos_ssh_timeout | default('35m') >>"
+  ssh_timeout            = "<< opensuse_microos.ssh_timeout | default('35m') >>"
   ssh_pty                = true
   ssh_handshake_attempts = 15
 }
 
 build {
-  name = "<< opensuse_microos_packer_source_name >>"
-  sources = ["source.proxmox-iso.<< opensuse_microos_packer_source_name >>"]
+  name = "<< opensuse_microos.source_name >>"
+  sources = ["source.proxmox-iso.<< opensuse_microos.source_name >>"]
 
   provisioner "shell" {
     inline = [

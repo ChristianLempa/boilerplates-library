@@ -4,14 +4,16 @@
   become: true
   gather_facts: false
 
-  <## @network Manage a specific Docker network independently of the daemon defaults. ##>
+  <## @network Manage Docker networks and daemon networking defaults.
+  @label Networking
+  ##>
   <% input network.name | default("proxy") %>
   <% input network.state: ["present", "absent"] | default("present") %>
   <% input network.driver: ["bridge", "macvlan", "ipvlan", "overlay"] | default("bridge") %>
   <## Host interface or VLAN subinterface required for macvlan and ipvlan.
   @example eth0
   ##>
-  <% input network.parent_interface | default("") %>
+  <% input network.parent | default("") %>
   tasks:
     - name: Validate Docker network configuration
       ansible.builtin.assert:
@@ -19,7 +21,7 @@
           - "'<< network.driver >>' in ['bridge', 'macvlan', 'ipvlan', 'overlay']"
           - "'<< network.state >>' in ['present', 'absent']"
           <%- if network.state == 'present' and network.driver in ['macvlan', 'ipvlan'] %>
-          - "'<< network.parent_interface >>' | length > 0"
+          - "'<< network.parent >>' | length > 0"
           <%- endif %>
         fail_msg: "Invalid Docker network configuration. macvlan and ipvlan networks require a parent interface."
 
@@ -30,18 +32,18 @@
         <%- if network.state == 'present' %>
         driver: << network.driver >>
         internal: << network.internal | default(false) >>
-        enable_ipv6: << network.enable_ipv6 | default(false) >>
+        enable_ipv6: << network.ipv6_enabled | default(false) >>
         <%- if network.driver == 'overlay' %>
         <## Allow standalone containers to attach to the overlay network. ##>
         attachable: << network.attachable | default(false) >>
         <%- endif %>
         <%- if network.driver == 'macvlan' %>
         driver_options:
-          parent: "<< network.parent_interface >>"
+          parent: "<< network.parent >>"
           macvlan_mode: "<< network.macvlan_mode: ["bridge", "private", "vepa", "passthru"] | default("bridge") >>"
         <%- elif network.driver == 'ipvlan' %>
         driver_options:
-          parent: "<< network.parent_interface >>"
+          parent: "<< network.parent >>"
           ipvlan_mode: "<< network.ipvlan_mode: ["l2", "l3", "l3s"] | default("l2") >>"
         <%- endif %>
         <## Leave blank for automatic addressing or supply a subnet in CIDR notation.

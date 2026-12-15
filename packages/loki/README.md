@@ -18,4 +18,4 @@ This example runs a single Loki instance with local filesystem storage. Keep [co
 
 Loki does not authenticate clients here. Restrict access to trusted networks. With Traefik enabled, the host port is not published: create the external Docker network first, point the hostname at Traefik and configure authentication at the proxy. The TLS route requires an existing certificate resolver and does not disable HTTP.
 
-Log retention is off by default. Set `data_retention_days` to a positive number to enable automatic expiry. The previous template did not enable expiry even if a period was set, so review any saved retention value before updating an existing deployment.
+Log retention is off by default. Set `logging.retention_days` to a positive number to enable automatic expiry. The previous template did not enable expiry even if a period was set, so review any saved retention value before updating an existing deployment.

@@ -2,43 +2,43 @@
 apiVersion: cert-manager.io/v1
 kind: Certificate
 metadata:
-  name: << certificate_resource_name | default("app-tls") >>
+  name: << certificate.name | default("app-tls") >>
 spec:
   <## Destination Secret for the issued certificate and private key.
   @label TLS Secret name
   ##>
-  secretName: << secret_name | default("app-tls") >>
+  secretName: << certificate.secret_name | default("app-tls") >>
   <## Requested certificate lifetime, in hours or another Go duration unit. ##>
-  duration: << duration | default("2160h") >>
+  duration: << certificate.duration | default("2160h") >>
   <## Time before expiry to request renewal. Keep this shorter than the certificate lifetime. ##>
-  renewBefore: << renew_before | default("360h") >>
+  renewBefore: << certificate.renew_before | default("360h") >>
   issuerRef:
     <## Match the resource name of the Issuer or ClusterIssuer you apply.
     @label Referenced issuer
     ##>
-    name: << issuer_name | default("letsencrypt-prod") >>
-    kind: << issuer_kind: ["ClusterIssuer", "Issuer"] | default("ClusterIssuer") >>
-    group: << issuer_group | default("cert-manager.io") >>
+    name: << certificate.issuer_name | default("letsencrypt-prod") >>
+    kind: << certificate.issuer_kind: ["ClusterIssuer", "Issuer"] | default("ClusterIssuer") >>
+    group: << certificate.issuer_group | default("cert-manager.io") >>
   <## Optional subject common name. Include the same name in DNS names.
   @example app.example.com
   ##>
-  <% input common_name | default("") %>
-  <%- if common_name != "" %>
-  commonName: "<< common_name >>"
+  <% input certificate.common_name | default("") %>
+  <%- if certificate.common_name != "" %>
+  commonName: "<< certificate.common_name >>"
   <%- endif %>
   dnsNames:
     <## Comma-separated DNS names for the certificate.
     @example app.example.com,*.example.com
     ##>
-    <% input dns_names | default("app.example.com") %>
-    <%- for name in dns_names.split(',') %>
+    <% input certificate.dns_names | default("app.example.com") %>
+    <%- for name in certificate.dns_names.split(',') %>
     - "<< name.strip() >>"
     <%- endfor %>
   privateKey:
-    algorithm: << private_key_algorithm: ["ECDSA", "RSA"] | default("ECDSA") >>
+    algorithm: << certificate.private_key_algorithm: ["ECDSA", "RSA"] | default("ECDSA") >>
     <## Key size in bits. Use 256 for ECDSA or, for example, 2048 for RSA. ##>
-    size: << int(private_key_size) | default(256) >>
-    rotationPolicy: << private_key_rotation_policy: ["Always", "Never"] | default("Always") >>
+    size: << int(certificate.private_key_size) | default(256) >>
+    rotationPolicy: << certificate.private_key_rotation_policy: ["Always", "Never"] | default("Always") >>
   usages:
     - digital signature
     - key encipherment

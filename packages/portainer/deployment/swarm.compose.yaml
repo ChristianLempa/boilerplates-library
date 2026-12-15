@@ -1,39 +1,42 @@
+<## @swarm
+@label Swarm
+##>
 services:
   << service_name >>:
     image: docker.io/portainer/portainer-ce:2.41.0-alpine
     environment:
-      <## @swarm_container_timezone Time zone for the Swarm service.
+      <## @swarm.timezone Time zone for the Swarm service.
       @example Europe/Berlin
       ##>
-      - TZ=<< swarm_container_timezone >>
+      - TZ=<< swarm.timezone >>
     <%- if traefik.enabled %>
     networks:
       << traefik.network >>:
     <%- endif %>
     ports:
     <%- if not traefik.enabled %>
-      - "<< ports_http >>:9000"
-      - "<< ports_https >>:9443"
+      - "<< network.http_port >>:9000"
+      - "<< network.https_port >>:9443"
     <%- endif %>
-      - "<< ports_edge >>:8000"
+      - "<< network.edge_port >>:8000"
     volumes:
       - /run/docker.sock:/var/run/docker.sock
-      <%- if volume_mode == 'mount' %>
-      - << volume_mount_path >>/data:/data
+      <%- if storage.mode == 'bind' %>
+      - << storage.base_path >>/data:/data
       <%- else %>
       - << service_name >>_data:/data
       <%- endif %>
     deploy:
       mode: replicated
       replicas: 1
-      <## @swarm_placement_host Pin the task to a Swarm node by hostname. Leave blank for unrestricted placement.
+      <## @swarm.node_hostname Pin the task to a Swarm node by hostname. Leave blank for unrestricted placement.
       @example swarm-node-1
       ##>
-      <% input swarm_placement_host | default("") %>
-      <%- if swarm_placement_host != '' %>
+      <% input swarm.node_hostname | default("") %>
+      <%- if swarm.node_hostname != '' %>
       placement:
         constraints:
-          - node.hostname == << swarm_placement_host >>
+          - node.hostname == << swarm.node_hostname >>
       <%- endif %>
       restart_policy:
         condition: on-failure
@@ -60,18 +63,18 @@ services:
         <%- endif %>
       <%- endif %>
 
-<%- if volume_mode == 'local' %>
+<%- if storage.mode == 'volume' %>
 volumes:
   << service_name >>_data:
     driver: local
-<%- elif volume_mode == 'nfs' %>
+<%- elif storage.mode == 'nfs' %>
 volumes:
   << service_name >>_data:
     driver: local
     driver_opts:
       type: nfs
-      o: addr=<< volume_nfs_server >>,nfsvers=4,<< volume_nfs_options >>
-      device: ":<< volume_nfs_path >>/data"
+      o: addr=<< storage.nfs_server >>,nfsvers=4,<< storage.nfs_options >>
+      device: ":<< storage.nfs_path >>/data"
 <%- endif %>
 
 <%- if traefik.enabled %>

@@ -7,15 +7,15 @@ server:
   exposedAddress: "http://<< public_hostname >>:80"
   <%- endif %>
   stunPorts:
-    - << stun_port >>
+    - << network.stun_port >>
   metricsPort: 9090
   healthcheckAddress: ":9000"
-  logLevel: "<< netbird_log_level: ["debug", "info", "warn", "error"] | default("info") >>"
+  logLevel: "<< logging.level: ["debug", "info", "warn", "error"] | default("info") >>"
   logFile: "console"
   dataDir: "/var/lib/netbird"
-  disableAnonymousMetrics: << disable_anonymous_metrics | default(false) | lower >>
+  disableAnonymousMetrics: << telemetry.disable_anonymous_metrics | default(false) | lower >>
   <## Disable automatic updates of the GeoLite database. ##>
-  disableGeoliteUpdate: << disable_geolite_update | default(false) | lower >>
+  disableGeoliteUpdate: << geoip.disable_updates | default(false) | lower >>
   auth:
     <%- if traefik.enabled and traefik.tls_enabled %>
     issuer: "https://<< public_hostname >>/oauth2"

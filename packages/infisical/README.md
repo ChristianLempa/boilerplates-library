@@ -16,7 +16,7 @@ Outputs: [`deployment/`](deployment/), [`ansible/`](ansible/).
 
 Choose Compose or Helm for the server. The Ansible playbook installs only the client CLI on Debian or Ubuntu.
 
-If you enable SMTP, enter the relay login as `smtp.username` when generating the files. Both Compose and Helm use this username. Supply `SMTP_PASSWORD` separately at deployment through the Compose environment or the Kubernetes application Secret.
+If you enable SMTP, enter the relay login as `email.username` when generating the files. Both Compose and Helm use this username. Supply `SMTP_PASSWORD` separately at deployment through the Compose environment or the Kubernetes application Secret.
 
 ## Docker Compose
 

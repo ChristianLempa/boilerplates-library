@@ -1,71 +1,74 @@
+<## @swarm
+@label Swarm
+##>
 ---
 services:
   << service_name >>:
     image: docker.io/pihole/pihole:2026.04.1
 
-    <%- if container_hostname != '' %>
-    hostname: << container_hostname >>
+    <%- if network.hostname != '' %>
+    hostname: << network.hostname >>
     <%- endif %>
 
     environment:
-      <## @swarm_container_timezone Time zone for the Swarm service.
+      <## @swarm.timezone Time zone for the Swarm service.
       @example Europe/Berlin
       ##>
-      - TZ=<< swarm_container_timezone >>
-      - PIHOLE_UID=<< user_uid >>
-      - PIHOLE_GID=<< user_gid >>
+      - TZ=<< swarm.timezone >>
+      - PIHOLE_UID=<< security.uid >>
+      - PIHOLE_GID=<< security.gid >>
       - WEBPASSWORD_FILE=<< service_name >>_webpassword
       <## In Swarm, bridge creates an attachable overlay network. ##>
-      <% input swarm_network_mode: ["bridge", "host", "macvlan"] | default("bridge") %>
-      <%- if swarm_network_mode == 'bridge' %>
+      <% input network.swarm_mode: ["bridge", "host", "macvlan"] | default("bridge") %>
+      <%- if network.swarm_mode == 'bridge' %>
       - FTLCONF_dns_listeningMode=all
       <%- endif %>
 
-    <%- if swarm_network_mode == 'host' %>
+    <%- if network.swarm_mode == 'host' %>
     network_mode: host
-    <%- elif swarm_network_mode == 'bridge' or swarm_network_mode == 'macvlan' or traefik.enabled %>
+    <%- elif network.swarm_mode == 'bridge' or network.swarm_mode == 'macvlan' or traefik.enabled %>
     networks:
       <%- if traefik.enabled %>
       << traefik.network >>:
       <%- endif %>
-      <%- if swarm_network_mode == 'macvlan' %>
-      << network_name >>:
-        ipv4_address: << swarm_network_macvlan_ipv4_address | default("IP_ADDRESS") >>
-      <%- elif swarm_network_mode == 'bridge' %>
-      << network_name >>:
+      <%- if network.swarm_mode == 'macvlan' %>
+      << network.name >>:
+        ipv4_address: << network.swarm_ipv4_address | default("IP_ADDRESS") >>
+      <%- elif network.swarm_mode == 'bridge' %>
+      << network.name >>:
       <%- endif %>
     <%- endif %>
 
-    <%- if swarm_network_mode == '' or swarm_network_mode == 'bridge' or traefik.enabled %>
+    <%- if network.swarm_mode == '' or network.swarm_mode == 'bridge' or traefik.enabled %>
     ports:
       <%- if not traefik.enabled %>
       - target: 80
-        published: << ports_http >>
+        published: << network.http_port >>
         protocol: tcp
         mode: host
       - target: 443
-        published: << ports_https >>
+        published: << network.https_port >>
         protocol: tcp
         mode: host
       <%- endif %>
       - target: 53
-        published: << ports_dns >>
+        published: << network.dns_port >>
         protocol: tcp
         mode: host
       - target: 53
-        published: << ports_dns >>
+        published: << network.dns_port >>
         protocol: udp
         mode: host
       - target: 123
-        published: << ports_ntp >>
+        published: << network.ntp_port >>
         protocol: udp
         mode: host
     <%- endif %>
 
     volumes:
-      <%- if volume_mode == 'mount' %>
-      - << volume_mount_path >>/dnsmasq:/etc/dnsmasq.d:rw
-      - << volume_mount_path >>/pihole:/etc/pihole:rw
+      <%- if storage.mode == 'bind' %>
+      - << storage.base_path >>/dnsmasq:/etc/dnsmasq.d:rw
+      - << storage.base_path >>/pihole:/etc/pihole:rw
       <%- else %>
       - << service_name >>-dnsmasq:/etc/dnsmasq.d
       - << service_name >>-pihole:/etc/pihole
@@ -86,7 +89,7 @@ services:
           <## Pin Pi-hole to the node serving DNS traffic.
           @example swarm-node-1
           ##>
-          - node.hostname == << swarm_placement_host >>
+          - node.hostname == << swarm.node_hostname >>
       restart_policy:
         condition: on-failure
 
@@ -119,45 +122,45 @@ secrets:
     external: true
 
 
-<%- if volume_mode == 'local' %>
+<%- if storage.mode == 'volume' %>
 volumes:
   << service_name >>-dnsmasq:
     driver: local
   << service_name >>-pihole:
     driver: local
-<%- elif volume_mode == 'nfs' %>
+<%- elif storage.mode == 'nfs' %>
 volumes:
   << service_name >>-dnsmasq:
     driver: local
     driver_opts:
       type: nfs
-      o: addr=<< volume_nfs_server >>,<< volume_nfs_options >>
-      device: ":<< volume_nfs_path >>/dnsmasq"
+      o: addr=<< storage.nfs_server >>,<< storage.nfs_options >>
+      device: ":<< storage.nfs_path >>/dnsmasq"
   << service_name >>-pihole:
     driver: local
     driver_opts:
       type: nfs
-      o: addr=<< volume_nfs_server >>,<< volume_nfs_options >>
-      device: ":<< volume_nfs_path >>/pihole"
+      o: addr=<< storage.nfs_server >>,<< storage.nfs_options >>
+      device: ":<< storage.nfs_path >>/pihole"
 <%- endif %>
 
 
-<%- if swarm_network_mode == 'bridge' or swarm_network_mode == 'macvlan' or traefik.enabled %>
+<%- if network.swarm_mode == 'bridge' or network.swarm_mode == 'macvlan' or traefik.enabled %>
 networks:
-  <%- if swarm_network_mode == 'bridge' or swarm_network_mode == 'macvlan' %>
-  << network_name >>:
-    <%- if network_external %>
+  <%- if network.swarm_mode == 'bridge' or network.swarm_mode == 'macvlan' %>
+  << network.name >>:
+    <%- if network.external %>
     external: true
     <%- else %>
-    <%- if swarm_network_mode == 'macvlan' %>
+    <%- if network.swarm_mode == 'macvlan' %>
     driver: macvlan
     driver_opts:
-      parent: << swarm_network_macvlan_parent_interface | default("eth0") >>
+      parent: << network.swarm_parent | default("eth0") >>
     ipam:
       config:
-        - subnet: << swarm_network_macvlan_subnet | default("IP_RANGE") >>
-          gateway: << swarm_network_macvlan_gateway | default("GATEWAY") >>
-    name: << network_name >>
+        - subnet: << network.swarm_subnet | default("IP_RANGE") >>
+          gateway: << network.swarm_gateway | default("GATEWAY") >>
+    name: << network.name >>
     <%- else %>
     driver: overlay
     attachable: true

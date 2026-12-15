@@ -1,10 +1,13 @@
+<## @network
+@label Networking
+##>
 ---
 services:
   << service_name | default("renovate") >>:
     image: ghcr.io/mend/renovate-ce:14.5.0-full
     container_name: << container_name | default("renovate") >>
     restart: "<< restart_policy: ['unless-stopped', 'always', 'on-failure', 'no'] | default('unless-stopped') >>"
-    hostname: << container_hostname | default("renovate") >>
+    hostname: << network.hostname | default("renovate") >>
     <## @traefik Route webhooks through Traefik instead of publishing a host port. ##>
     <%- if traefik.enabled | default(false) %>
     networks:
@@ -15,7 +18,7 @@ services:
       <## Published HTTP port for the webhook listener.
       @label HTTP port
       ##>
-      - "<< int(ports_http) | default(8080) | min(1) | max(65535) >>:8080"
+      - "<< int(network.http_port) | min(1) | max(65535) | default(8080) >>:8080"
     <%- endif %>
     environment:
       - MEND_RNV_ACCEPT_TOS=y
@@ -28,16 +31,16 @@ services:
       - MEND_RNV_SERVER_PORT=8080
       <## Discover repositories visible to the bot account. ##>
       - RENOVATE_AUTODISCOVER=<< renovate_autodiscover | default(false) | lower >>
-      <% input container_timezone | default("UTC") %>
-      <%- if container_timezone != "" %>
-      - TZ=<< container_timezone >>
+      <% input timezone | default("UTC") %>
+      <%- if timezone != "" %>
+      - TZ=<< timezone >>
       <%- endif %>
       <## Choose inherit to leave LOG_LEVEL unset.
       @label Log level
       ##>
-      <% input container_loglevel: ["inherit", "debug", "info", "warn", "error"] | default("inherit") %>
-      <%- if container_loglevel != "inherit" %>
-      - LOG_LEVEL=<< container_loglevel >>
+      <% input logging.level: ["inherit", "debug", "info", "warn", "error"] | default("inherit") %>
+      <%- if logging.level != "inherit" %>
+      - LOG_LEVEL=<< logging.level >>
       <%- endif %>
     <%- if traefik.enabled %>
     labels:

@@ -3,8 +3,8 @@
 d-i debian-installer/locale string << locale | default("en_US") >>
 d-i keyboard-configuration/xkb-keymap select << keyboard_layout | default("de") >>
 d-i time/zone string << timezone | default("Europe/Berlin") >>
-d-i passwd/user-fullname string << debian_12_admin_username >>
-d-i passwd/username string << debian_12_admin_username >>
+d-i passwd/user-fullname string << debian_12.admin_username >>
+d-i passwd/username string << debian_12.admin_username >>
 d-i passwd/user-password password ${ssh_password}
 d-i passwd/user-password-again password ${ssh_password}
 tasksel tasksel/first multiselect standard, ssh-server

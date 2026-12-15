@@ -5,18 +5,18 @@
   tasks:
     - name: "Create or update host in Checkmk"
       checkmk.general.host:
-        server_url: "<< checkmk_protocol >>://<< checkmk_server >>"
-        site: << checkmk_site >>
-        automation_user: << checkmk_user >>
+        server_url: "<< server.protocol >>://<< server.host >>"
+        site: << server.site >>
+        automation_user: << server.user >>
         automation_secret: "{{ lookup('ansible.builtin.env', 'CHECKMK_PASSWORD', default=undef()) }}"
-        name: << host_name >>
+        name: << host.name >>
         attributes:
           <## IP address Checkmk should use to reach the monitored host.
           @example 192.0.2.10
           ##>
-          ipaddress: << host_ip >>
+          ipaddress: << host.ip_address >>
         <## Path to an existing folder in Checkmk. Use / for the root folder. ##>
-        folder: << host_folder | default("/") >>
+        folder: << host.folder | default("/") >>
         state: "present"
       no_log: true
       delegate_to: localhost

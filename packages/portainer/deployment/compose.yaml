@@ -1,13 +1,16 @@
+<## @network
+@label Networking
+##>
 services:
   << service_name | default("portainer") >>:
     image: docker.io/portainer/portainer-ce:2.41.0-alpine
     <% input restart_policy: ["unless-stopped", "always", "on-failure", "no"] | default("unless-stopped") %>
     restart: "<< restart_policy >>"
     environment:
-      <## @container_timezone Time zone for the Compose container.
+      <## @timezone Time zone for the Compose container.
       @example Europe/Berlin
       ##>
-      - TZ=<< container_timezone | default("") >>
+      - TZ=<< timezone | default("") >>
     <## @traefik Route the web interface through Traefik instead of publishing its ports. ##>
     <%- if traefik.enabled | default(false) %>
     networks:
@@ -16,23 +19,23 @@ services:
     <%- endif %>
     ports:
     <%- if not traefik.enabled %>
-      - "<< ports_http | default(9000) >>:9000"
-      - "<< ports_https | default(9443) >>:9443"
+      - "<< int(network.http_port) | min(1) | max(65535) | default(9000) >>:9000"
+      - "<< int(network.https_port) | min(1) | max(65535) | default(9443) >>:9443"
     <%- endif %>
       <## Port for Edge Agent tunnels, published even when Traefik handles the UI. ##>
-      - "<< ports_edge | default(8000) >>:8000"
+      - "<< int(network.edge_port) | min(1) | max(65535) | default(8000) >>:8000"
     volumes:
       - /run/docker.sock:/var/run/docker.sock
-      <## @volume_mode Use a local Docker volume, a bind mount on the host or an NFS export. ##>
-      <% input volume_mode: ["local", "mount", "nfs"] | default("local") %>
-      <%- if volume_mode == 'mount' %>
-      - << volume_mount_path | default("/data") >>/data:/data
+      <## @storage.mode Use a local Docker volume, a bind mount on the host or an NFS export. ##>
+      <% input storage.mode: ["volume", "bind", "nfs"] | default("volume") %>
+      <%- if storage.mode == 'bind' %>
+      - << storage.base_path | default("/data") >>/data:/data
       <%- else %>
-      <## @volume_data_name Leave blank to derive the volume name from the service name. Applies only to Compose.
+      <## @storage.data_volume Leave blank to derive the volume name from the service name. Applies only to Compose.
       @example portainer_data
       ##>
-      <% input volume_data_name | default("") %>
-      - << volume_data_name if volume_data_name != '' else service_name ~ "_data" >>:/data
+      <% input storage.data_volume | default("") %>
+      - << storage.data_volume if storage.data_volume != '' else service_name ~ "_data" >>:/data
       <%- endif %>
     <%- if traefik.enabled %>
     labels:
@@ -66,20 +69,20 @@ services:
       <%- endif %>
     <%- endif %>
 
-<%- if volume_mode == 'local' %>
+<%- if storage.mode == 'volume' %>
 volumes:
-  << volume_data_name if volume_data_name != '' else service_name ~ "_data" >>:
+  << storage.data_volume if storage.data_volume != '' else service_name ~ "_data" >>:
     driver: local
-<%- elif volume_mode == 'nfs' %>
+<%- elif storage.mode == 'nfs' %>
 volumes:
-  << volume_data_name if volume_data_name != '' else service_name ~ "_data" >>:
+  << storage.data_volume if storage.data_volume != '' else service_name ~ "_data" >>:
     driver: local
     driver_opts:
       type: nfs
-      <## @volume_nfs_server Address of the NFS server reachable from the Docker host. ##>
-      o: addr=<< volume_nfs_server | default("NFS_SERVER") >>,nfsvers=4,<< volume_nfs_options | default("rw,nolock,soft") >>
-      <## @volume_nfs_path Base export path, without the data subdirectory. ##>
-      device: ":<< volume_nfs_path | default("/export") >>/data"
+      <## @storage.nfs_server Address of the NFS server reachable from the Docker host. ##>
+      o: addr=<< storage.nfs_server | default("NFS_SERVER") >>,nfsvers=4,<< storage.nfs_options | default("rw,nolock,soft") >>
+      <## @storage.nfs_path Base export path, without the data subdirectory. ##>
+      device: ":<< storage.nfs_path | default("/export") >>/data"
 <%- endif %>
 
 <%- if traefik.enabled %>
