@@ -4,8 +4,8 @@ slug: homeassistant
 name: Home Assistant
 description: Open-source smart home automation platform that puts local control and privacy first. Supports thousands of devices and integrations.
 tags: []
-icon: selfhst:home-assistant
-color: blue
+icon: simple-icons:homeassistant
+color: sky
 draft: false
 ---
 # Home Assistant

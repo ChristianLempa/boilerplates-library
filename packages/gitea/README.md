@@ -4,7 +4,7 @@ slug: gitea
 name: Gitea
 description: Lightweight, self-hosted Git service with a web interface for repository hosting, code review, issue tracking, and team collaboration. Written in Go.
 tags: [traefik]
-icon: selfhst:gitea
+icon: simple-icons:gitea
 color: emerald
 draft: false
 ---

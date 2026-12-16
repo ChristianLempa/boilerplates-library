@@ -5,7 +5,7 @@ name: Twingate
 description: Lightweight agent that establishes secure zero-trust connections between your private network and the Twingate service, allowing authorized users to access internal resources without a VPN.
 tags: []
 icon: selfhst:twingate
-color: cyan
+color: default
 draft: true
 ---
 # Twingate

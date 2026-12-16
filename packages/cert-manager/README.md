@@ -4,7 +4,7 @@ slug: cert-manager
 name: Cert Manager
 description: Helm values, ACME issuers, certificates, and the optional Netcup DNS webhook.
 tags: [cert-manager, netcup, dns01, webhook, tls, certificate, acme, letsencrypt, secret]
-icon: mdi:certificate-outline
+icon: selfhst:cert-manager-light
 color: blue
 draft: false
 ---

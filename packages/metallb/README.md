@@ -4,7 +4,7 @@ slug: metallb
 name: MetalLB
 description: "Practical MetalLB bootstrap manifests for the common homelab path: an IPAddressPool plus L2Advertisement for bare-metal LoadBalancer services."
 tags: []
-icon: simple-icons:kubernetes
+icon: tabler:load-balancer
 color: blue
 draft: true
 ---

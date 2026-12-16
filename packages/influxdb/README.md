@@ -5,7 +5,7 @@ name: InfluxDB
 description: Open-source time series database designed for high-performance storage and retrieval of time-stamped data. Commonly used for monitoring, analytics, and IoT applications.
 tags: [traefik]
 icon: selfhst:influxdb
-color: violet
+color: sky
 draft: false
 ---
 # InfluxDB

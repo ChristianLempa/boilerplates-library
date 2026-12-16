@@ -4,7 +4,7 @@ slug: argocd
 name: Argo CD
 description: Helm release values for Argo CD with ingress, TLS, controller or repo-server sizing, Dex, Redis, and metrics toggles for homelab GitOps clusters.
 tags: [gitops, kubernetes, traefik]
-icon: selfhst:argo-cd
+icon: selfhst:argo-cd-light
 color: orange
 draft: false
 ---

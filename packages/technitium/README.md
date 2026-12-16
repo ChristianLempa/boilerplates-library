@@ -4,7 +4,7 @@ slug: technitium
 name: "Technitium DNS Server"
 description: "Authoritative and recursive DNS server with a web console, DNS blocking, and optional forwarders for self-hosted networks."
 tags: ["traefik", "network", "volume", "dns"]
-icon: "selfhst:technitium"
+icon: "selfhst:technitium-light"
 color: "blue"
 draft: false
 ---

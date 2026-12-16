@@ -4,7 +4,7 @@ slug: openwebui
 name: Open WebUI
 description: Web-based interface for managing and interacting with local AI models (Ollama, etc.). Provides chat, model management, and multi-user support.
 tags: [traefik, authentik]
-icon: selfhst:open-webui
+icon: selfhst:open-webui-light
 color: default
 draft: false
 ---

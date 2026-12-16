@@ -4,7 +4,7 @@ slug: postgres
 name: PostgreSQL
 description: Standalone PostgreSQL deployments and a Docker database backup script.
 tags: [docker, backup, postgres, postgresql, database, bash]
-icon: selfhst:postgresql
+icon: selfhst:postgresql-light
 color: blue
 draft: false
 ---

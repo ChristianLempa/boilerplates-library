@@ -4,8 +4,8 @@ slug: k3s
 name: K3s
 description: Bootstrap a K3s cluster with k3sup and configure it with Ansible after installation.
 tags: [kubernetes, k3s, k3sup, bootstrap, postinstall, helm, homelab]
-icon: simple-icons:kubernetes
-color: blue
+icon: simple-icons:k3s
+color: amber
 draft: true
 ---
 # K3s

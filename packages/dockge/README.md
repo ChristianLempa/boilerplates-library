@@ -4,8 +4,8 @@ slug: dockge
 name: Dockge
 description: Web-based Docker Compose stack manager with a clean UI for creating, editing, starting, and stopping compose stacks directly from the browser.
 tags: [traefik]
-icon: selfhst:dockge
-color: blue
+icon: selfhst:dockge-light
+color: sky
 draft: false
 ---
 # Dockge

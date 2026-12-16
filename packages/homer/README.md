@@ -4,8 +4,8 @@ slug: homer
 name: Homer
 description: Simple static homepage for your server to keep your services on hand, configured through a single YAML file.
 tags: [traefik, authentik]
-icon: selfhst:homer
-color: blue
+icon: selfhst:homer-light
+color: fuchsia
 draft: false
 ---
 # Homer

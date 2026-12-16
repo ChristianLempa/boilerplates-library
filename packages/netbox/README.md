@@ -5,7 +5,7 @@ name: NetBox
 description: NetBox deployment and Terraform configuration for recording a virtual machine in NetBox.
 tags: [traefik, database, email]
 icon: selfhst:netbox
-color: blue
+color: cyan
 draft: false
 ---
 # NetBox

@@ -4,7 +4,7 @@ slug: gitlab
 name: GitLab
 description: GitLab and GitLab Runner deployments, plus Terraform configuration for groups and projects.
 tags: [traefik, gitlab, terraform, provider]
-icon: selfhst:gitlab
+icon: selfhst:gitlab-light
 color: orange
 draft: false
 ---

@@ -4,7 +4,7 @@ slug: cloudflare
 name: Cloudflare
 description: Cloudflare Tunnel connector deployment and Terraform resources for DNS, tunnels, and Access.
 tags: []
-icon: selfhst:cloudflare-zero-trust
+icon: simple-icons:cloudflare
 color: orange
 draft: false
 ---

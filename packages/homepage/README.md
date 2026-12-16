@@ -5,7 +5,7 @@ name: Homepage
 description: Modern, fully static, fast application dashboard with integrations for over 100 services and translations into multiple languages.
 tags: [traefik, volume_modes]
 icon: selfhst:homepage
-color: blue
+color: sky
 draft: false
 ---
 # Homepage

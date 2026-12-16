@@ -4,8 +4,8 @@ slug: excalidash
 name: ExcaliDash
 description: Self-host a collaborative Excalidraw workspace with SQLite, local accounts or OpenID Connect on Docker Compose, Swarm or Kubernetes.
 tags: [docker, swarm, kubernetes, traefik, oidc]
-icon: selfhst:excalidash
-color: default
+icon: selfhst:excalidash-light
+color: violet
 draft: true
 ---
 # ExcaliDash

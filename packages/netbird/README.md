@@ -4,8 +4,8 @@ slug: netbird
 name: NetBird
 description: Self-hosted NetBird deployment and Terraform resources for networks, groups, policy, and reverse proxy.
 tags: [vpn, wireguard, traefik, netbird, terraform, reverse-proxy]
-icon: selfhst:netbird
-color: cyan
+icon: selfhst:netbird-light
+color: orange
 draft: true
 ---
 # NetBird

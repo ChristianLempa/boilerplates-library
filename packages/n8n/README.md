@@ -4,8 +4,8 @@ slug: n8n
 name: N8n
 description: Source-available workflow automation tool that connects apps and services to automate tasks through a visual drag-and-drop node editor.
 tags: [traefik, database]
-icon: selfhst:n8n
-color: orange
+icon: simple-icons:n8n
+color: rose
 draft: true
 ---
 # N8n

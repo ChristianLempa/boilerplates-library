@@ -4,8 +4,8 @@ slug: portainer
 name: Portainer
 description: Web-based management UI for Docker and Kubernetes environments. Simplifies container, image, network, and volume management through an intuitive interface.
 tags: [traefik, volumes]
-icon: selfhst:portainer
-color: blue
+icon: simple-icons:portainer
+color: sky
 draft: false
 ---
 # Portainer

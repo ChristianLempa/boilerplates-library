@@ -5,7 +5,7 @@ name: "Traefik"
 description: "Traefik deployment variants and Kubernetes route and middleware examples."
 tags: ["reverse-proxy", "traefik"]
 icon: "devicon:traefikproxy"
-color: "sky"
+color: "cyan"
 draft: true
 ---
 # Traefik

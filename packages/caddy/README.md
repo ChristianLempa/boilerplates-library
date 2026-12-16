@@ -5,7 +5,7 @@ name: Caddy
 description: Modern web server and reverse proxy with automatic HTTPS, modular Caddyfile config, and simple presets for static sites or upstream proxying.
 tags: [reverse-proxy, web-server, tls]
 icon: selfhst:caddy
-color: emerald
+color: sky
 draft: false
 ---
 # Caddy

@@ -4,8 +4,8 @@ slug: nextcloud
 name: Nextcloud
 description: Self-hosted file sync and share platform, similar to Dropbox, with built-in collaboration tools, calendar, contacts, and extensible app ecosystem.
 tags: [traefik]
-icon: selfhst:nextcloud
-color: blue
+icon: simple-icons:nextcloud
+color: sky
 draft: false
 ---
 # Nextcloud
