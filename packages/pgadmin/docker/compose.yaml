@@ -22,9 +22,6 @@
 ##>
 <## Add a confidential OpenID Connect client alongside the local administrator login. ##>
 <% input bool(auth.oidc_enabled) | default(false) %>
-<## @network
-@label Networking
-##>
 <## Optional existing network shared with a PostgreSQL container. Leave blank for a database reachable without it.
 @example postgres_default
 ##>

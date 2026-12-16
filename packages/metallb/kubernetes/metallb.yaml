@@ -1,6 +1,3 @@
-<## @network
-@label Networking
-##>
 <## Include the metallb-system namespace before the pool. This does not install MetalLB. ##>
 <% if access.create_namespace | default(false) -%>
 ---

@@ -1,6 +1,3 @@
-<## @network
-@label Networking
-##>
 services:
   << service_name | default("nextcloud") >>-app:
     image: docker.io/library/nextcloud:33.0.3-apache
@@ -48,9 +45,7 @@ services:
       ##>
       - NEXTCLOUD_TRUSTED_DOMAINS=<< traefik.hostname >>
       - OVERWRITEHOST=<< traefik.hostname >>
-      <#-# Enable HTTPS at the proxy and tell Nextcloud to generate HTTPS links.
-      @label TLS
-      ##>
+      <#-# Enable HTTPS at the proxy and tell Nextcloud to generate HTTPS links. ##>
       <%- if traefik.tls_enabled | default(false) %>
       - OVERWRITEPROTOCOL=https
       <%- else %>

@@ -1,9 +1,3 @@
-<## @network
-@label Networking
-##>
-<## @tls Use TLS only on the normal service port. Mount the server certificate, private key and CA as Compose secrets.
-@label TLS
-##>
 <## @service_name Compose project name and hostname used by other containers. ##>
 name: "<< service_name | pattern('^[a-z][a-z0-9-]*$') | default('valkey') >>"
 services:
@@ -20,6 +14,7 @@ services:
     <%- endif %>
     secrets:
       - users.acl
+      <#-# @tls Use TLS only on the normal service port. Mount the server certificate, private key and CA as Compose secrets. ##>
       <%- if tls.enabled | default(false) %>
       - server.crt
       - server.key

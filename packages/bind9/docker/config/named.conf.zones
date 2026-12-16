@@ -7,9 +7,7 @@ zone "<< dns.domain | default("home.arpa") >>" {
     allow-transfer { key "tsig-transfer-key"; };
     allow-update { key "tsig-transfer-key"; };
     <%- endif %>
-    <#-# Sign the primary zone using BIND's default DNSSEC policy. The zone directory must be writable.
-    @label DNSSEC
-    ##>
+    <#-# Sign the primary zone using BIND's default DNSSEC policy. The zone directory must be writable. ##>
     <%- if dns.dnssec_enabled | default(false) %>
 
     dnssec-policy default;

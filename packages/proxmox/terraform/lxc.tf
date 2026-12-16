@@ -1,6 +1,3 @@
-<## @network
-@label Networking
-##>
 <## Terraform address label, not a Proxmox object name. Leave blank for lxc on containers and vmqemu on VMs.
 @label Terraform resource label
 @example my_guest

@@ -1,6 +1,3 @@
-<## @network
-@label Networking
-##>
 services:
   << service_name | default("forgejo") >>:
     image: codeberg.org/forgejo/forgejo:15.0.2
@@ -69,9 +66,7 @@ services:
       - traefik.http.routers.<< service_name >>_http.service=<< service_name >>_web
       - traefik.http.routers.<< service_name >>_http.rule=Host(`<< traefik.hostname >>`)
       - traefik.http.routers.<< service_name >>_http.entrypoints=<< traefik.entrypoint | default("web") >>
-      <#-# Add an HTTPS router alongside the HTTP router.
-      @label TLS
-      ##>
+      <#-# Add an HTTPS router alongside the HTTP router. ##>
       <% input traefik.tls_enabled | default(false) %>
       <%- if traefik.tls_enabled %>
       - traefik.http.routers.<< service_name >>_https.service=<< service_name >>_web

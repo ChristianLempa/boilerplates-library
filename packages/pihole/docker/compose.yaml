@@ -1,6 +1,3 @@
-<## @network
-@label Networking
-##>
 ---
 services:
   << service_name | default("pihole") >>:
@@ -100,9 +97,7 @@ services:
       @label HTTP entrypoint (Compose)
       ##>
       - traefik.http.routers.<< service_name >>-http.entrypoints=<< traefik.entrypoint | default("web") >>
-      <#-# @traefik.tls_enabled Add an HTTPS router alongside the HTTP router.
-      @label TLS
-      ##>
+      <#-# @traefik.tls_enabled Add an HTTPS router alongside the HTTP router. ##>
       <%- if traefik.tls_enabled | default(false) %>
       - traefik.http.routers.<< service_name >>-https.service=<< service_name >>-web
       - traefik.http.routers.<< service_name >>-https.rule=Host(`<< traefik.hostname >>`)

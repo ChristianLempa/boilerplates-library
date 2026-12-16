@@ -1,5 +1,4 @@
 <## Optional contact address for ACME account registration.
-@label ACME Email
 @example admin@example.com
 ##>
 <% input acme.email | default("") %>

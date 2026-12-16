@@ -1,9 +1,3 @@
-<## @auth
-@label Authentication
-##>
-<## @network
-@label Networking
-##>
 <% input service_name | default("gitlab") %>
 <% input restart_policy: ["unless-stopped", "always", "on-failure", "no"] | default("unless-stopped") %>
 services:

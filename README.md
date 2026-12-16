@@ -76,6 +76,22 @@ services:
 
 The app and CLI infer a **Network** switch and a bounded integer port. Turning the switch off omits the port mapping. Keep shared inputs unqualified in General; group only related features with dotted keys. Use `<% input … %>` for context that shouldn't emit a value. Defaults apply only to missing inputs; use numbers and Booleans without quotes for those types. An active input without a default needs an answer. The README body is also source, so an unguarded reference there can make an otherwise conditional input required.
 
+### Input and section titles
+
+Let Boilerplates generate sentence-case titles from input keys. For example, `network.http_port` appears as **HTTP port** under **Network**. Use **Network** throughout the collection, not a `Networking` override. The `tls` section already reads **TLS**, and `tls_enabled` reads **TLS enabled**.
+
+Use `@label` when it adds meaning, expands an abbreviation or fixes a product spelling, such as **GPU** or **OpenAI compatible**. Put a section comment immediately before its first input, ahead of any field-specific help. Don't collect labels at the top of a file.
+
+```jinja
+<## @auth
+@label Authentication
+##>
+<## Allow sign-in through an OpenID Connect provider. ##>
+<% input auth.oidc_enabled | default(false) %>
+```
+
+A label changes only the displayed title. Keep the input key stable so saved values and CLI overrides still work. When removing a label, preserve any description, example, unit or whitespace trim in the comment.
+
 ### Whitespace in generated files
 
 Keep indentation on the lines that produce output. For standalone conditions and loops, use `<%- if … %>`, `<%- else %>`, `<%- endif %>` and the same left trim on `for` and `endfor`. The minus removes whitespace **before** the tag, including the previous newline. Leave inline conditions as `<% … %>` when the surrounding spaces belong to the value.
@@ -184,8 +200,7 @@ A good template should solve a real problem, be easy to understand, and be flexi
 
 Share one input when outputs use it for the same setting. Keep inputs separate when users need independent values or when the constraints differ. Group related inputs by purpose; don't give each setting or resource its own section unless it needs a separate toggle or dependency.
 
-Let Boilerplates generate sentence-case titles such as **HTTP port** and **Public URL**. Use `@label` only to change the wording. Use short, plain group titles without decorative separators. For a shared local Terraform resource label, use `resource_name`. Name service-side inputs after the objects they represent.
-Keep companion files next to the files that reference them.
+Keep [input and section titles](#input-and-section-titles) short and free of decorative separators. For a shared local Terraform resource label, use `resource_name`. Name service-side inputs after the objects they represent. Keep companion files next to the files that reference them.
 
 Try to avoid hardcoded secrets, overly opinionated values that only fit one setup, or unnecessary complexity. The best templates are practical starting points that people can use quickly and customize with confidence.
 

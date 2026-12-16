@@ -1,6 +1,3 @@
-<## @auth
-@label Authentication
-##>
 version: v2
 teleport:
   nodename: << node_name | default("teleport-prod-1") >>
@@ -18,6 +15,9 @@ auth_service:
   cluster_name: << public_hostname >>
   authentication:
     type: local
+    <## @auth
+    @label Authentication
+    ##>
     second_factor: << auth.second_factor: ["on", "off", "otp"] | default("on") >>
     webauthn:
       rp_id: << public_hostname >>

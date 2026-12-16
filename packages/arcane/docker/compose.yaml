@@ -1,9 +1,3 @@
-<## @auth
-@label Authentication
-##>
-<## @network
-@label Networking
-##>
 ---
 services:
   << service_name | default("arcane") >>:
@@ -43,9 +37,10 @@ services:
       <%- if telemetry.analytics_enabled | default(false) %>
       ANALYTICS_DISABLED: "false"
       <%- endif %>
-      <#-# @auth.oidc_enabled Configure sign-in through an OpenID Connect provider.
-      @label OIDC
+      <#-# @auth
+      @label Authentication
       ##>
+      <## @auth.oidc_enabled Configure sign-in through an OpenID Connect provider. ##>
       <%- if auth.oidc_enabled | default(false) %>
       OIDC_ENABLED: "true"
       <## Public identifier of the application registered with the provider. ##>
@@ -123,9 +118,7 @@ services:
       - traefik.http.routers.<< service_name >>-http.service=<< service_name >>-web
       - traefik.http.routers.<< service_name >>-http.rule=Host(`<< traefik.hostname >>`)
       - traefik.http.routers.<< service_name >>-http.entrypoints=<< traefik.entrypoint | default("web") >>
-      <#-# Add an HTTPS router with certificate management by Traefik.
-      @label TLS
-      ##>
+      <#-# Add an HTTPS router with certificate management by Traefik. ##>
       <%- if traefik.tls_enabled | default(false) %>
       - traefik.http.routers.<< service_name >>-https.service=<< service_name >>-web
       - traefik.http.routers.<< service_name >>-https.rule=Host(`<< traefik.hostname >>`)

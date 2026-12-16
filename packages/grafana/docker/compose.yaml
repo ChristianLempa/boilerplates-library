@@ -1,13 +1,10 @@
-<## @auth
-@label Authentication
-##>
-<## @network
-@label Networking
-##>
 <% input service_name | default("grafana") %>
 <% input restart_policy: ["unless-stopped", "always", "on-failure", "no"] | default("unless-stopped") %>
 <## Keep Grafana's default storage, select SQLite explicitly, or configure PostgreSQL. ##>
 <% input database.type: ["default", "sqlite", "postgres"] | default("default") %>
+<## @auth
+@label Authentication
+##>
 <## @auth.oauth2_enabled Sign in through an existing Authentik OAuth2 provider. ##>
 <% input auth.oauth2_enabled | default(false) %>
 <## @traefik Route Grafana through an existing Traefik Docker network instead of publishing the HTTP port. ##>

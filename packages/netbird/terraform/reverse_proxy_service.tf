@@ -1,6 +1,3 @@
-<## @auth
-@label Authentication
-##>
 <% input service.domain_mode: ["free", "custom"] | default("free") %>
 <% if service.domain_mode == "free" -%>
 data "netbird_reverse_proxy_domain" "free" {
@@ -51,6 +48,9 @@ locals {
 }
 
 <% endif -%>
+<## @auth
+@label Authentication
+##>
 <## Authentication for the public service. Supply passwords and PINs through Terraform. ##>
 <% input auth.method: ["link", "none", "password", "pin", "bearer"] | default("link") %>
 <% if auth.method == "bearer" -%>

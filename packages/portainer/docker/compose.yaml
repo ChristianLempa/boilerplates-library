@@ -1,6 +1,3 @@
-<## @network
-@label Networking
-##>
 services:
   << service_name | default("portainer") >>:
     image: docker.io/portainer/portainer-ce:2.41.0-alpine
@@ -51,9 +48,7 @@ services:
       @label HTTP entrypoint (Compose)
       ##>
       - traefik.http.routers.<< service_name >>_http.entrypoints=<< traefik.entrypoint | default("web") >>
-      <#-# @traefik.tls_enabled Add an HTTPS router alongside the HTTP router.
-      @label TLS
-      ##>
+      <#-# @traefik.tls_enabled Add an HTTPS router alongside the HTTP router. ##>
       <%- if traefik.tls_enabled | default(false) %>
       - traefik.http.routers.<< service_name >>_https.service=<< service_name >>_web
       - traefik.http.routers.<< service_name >>_https.rule=Host(`<< traefik.hostname >>`)

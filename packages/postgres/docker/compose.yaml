@@ -1,9 +1,3 @@
-<## @auth
-@label Authentication
-##>
-<## @network
-@label Networking
-##>
 services:
   << service_name | default("postgres") >>:
     image: docker.io/library/postgres:18.3
@@ -16,7 +10,10 @@ services:
       @example --data-checksums
       ##>
       - POSTGRES_INITDB_ARGS=<< database.initdb_args | default("") >>
-      <#-# Leave blank to use the image's default authentication method.
+      <#-# @auth
+      @label Authentication
+      ##>
+      <## Leave blank to use the image's default authentication method.
       @example scram-sha-256
       ##>
       <% input auth.host_auth_method | default("") %>

@@ -1,12 +1,8 @@
-<## @network
-@label Networking
-##>
+<## @service_name Compose project name and hostname used by trusted clients. ##>
+name: "<< service_name | pattern('^[a-z][a-z0-9-]*$') | default('ollama') >>"
 <## @gpu Choose a backend supported by the Docker host. Docker Desktop on macOS cannot pass through a GPU.
 @label GPU
 ##>
-<## @traefik Expose inference and model discovery only. Use a dedicated network and an existing authentication middleware. ##>
-<## @service_name Compose project name and hostname used by trusted clients. ##>
-name: "<< service_name | pattern('^[a-z][a-z0-9-]*$') | default('ollama') >>"
 <% input gpu.backend: ["cpu", "nvidia", "rocm", "vulkan"] | default("cpu") %>
 services:
   "<< service_name >>":
@@ -99,6 +95,7 @@ services:
       timeout: 10s
       retries: 3
       start_period: 15s
+    <#-# @traefik Expose inference and model discovery only. Use a dedicated network and an existing authentication middleware. ##>
     <%- if traefik.enabled | default(false) %>
     labels:
       traefik.enable: "true"

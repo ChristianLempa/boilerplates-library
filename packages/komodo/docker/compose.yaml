@@ -1,9 +1,3 @@
-<## @auth
-@label Authentication
-##>
-<## @network
-@label Networking
-##>
 ---
 services:
   << service_name | default("komodo") >>:
@@ -71,7 +65,10 @@ services:
       KOMODO_DATABASE_PASSWORD: "${KOMODO_DATABASE_PASSWORD:?Set KOMODO_DATABASE_PASSWORD}"
       <#-# @environment Configure logging, optional Compose JWT settings and the Swarm database connection. ##>
       <%- if environment.enabled | default(true) %>
-      <#-# Require KOMODO_JWT_SECRET from the Compose environment.
+      <#-# @auth
+      @label Authentication
+      ##>
+      <## Require KOMODO_JWT_SECRET from the Compose environment.
       @label Compose JWT secret reference
       ##>
       <%- if auth.jwt_enabled | default(false) %>

@@ -10,7 +10,7 @@
 
   vars:
     <## Kubeconfig used by the control machine for cluster operations.
-    @label Local Kubeconfig
+    @label Local kubeconfig
     ##>
     <% input kubeconfig.local_path | default("{{ lookup('env', 'HOME') }}/.kube/k3s.yaml") %>
     kubeconfig_path: << kubeconfig.local_path | tojson >>

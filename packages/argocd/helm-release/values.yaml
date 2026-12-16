@@ -77,11 +77,11 @@ server:
   <%- endif %>
 
 dex:
+  <## @auth
+  @label Authentication
+  ##>
   <## Deploy bundled Dex for single sign-on. ##>
   enabled: << auth.dex_enabled | default(true) | lower >>
-  <## @auth
-@label Authentication
-##>
   metrics:
 <%- if auth.dex_enabled %>
     enabled: << metrics.dex_enabled | default(false) | lower >>

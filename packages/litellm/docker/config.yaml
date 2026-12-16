@@ -1,11 +1,6 @@
-<## @ollama Local Ollama models. Pull each selected tag before sending requests.
-@label Ollama
-##>
-<## @openai Hosted endpoint that accepts OpenAI chat requests and a bearer API key.
-@label OpenAI compatible
-##>
 model_list:
   <%- if provider in ["ollama", "both"] %>
+  <## @ollama Local Ollama models. Pull each selected tag before sending requests. ##>
   <## Public chat model name clients use. Keep aliases distinct across providers. ##>
   - model_name: << ollama.chat_alias | pattern("^[a-zA-Z0-9][a-zA-Z0-9._:/-]*$") | default("local-chat") | tojson >>
     litellm_params:
@@ -28,6 +23,9 @@ model_list:
   <%- endif %>
   <%- endif %>
   <%- if provider in ["openai", "both"] %>
+  <## @openai Hosted endpoint that accepts OpenAI chat requests and a bearer API key.
+  @label OpenAI compatible
+  ##>
   <## Public chat model name clients use. Keep aliases distinct across providers. ##>
   - model_name: << openai.chat_alias | pattern("^[a-zA-Z0-9][a-zA-Z0-9._:/-]*$") | default("hosted-chat") | tojson >>
     litellm_params:

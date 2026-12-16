@@ -4,9 +4,7 @@
   become: true
   gather_facts: false
 
-  <## @network Manage Docker networks and daemon networking defaults.
-  @label Networking
-  ##>
+  <## @network Manage Docker networks and daemon networking defaults. ##>
   <% input network.name | default("proxy") %>
   <% input network.state: ["present", "absent"] | default("present") %>
   <% input network.driver: ["bridge", "macvlan", "ipvlan", "overlay"] | default("bridge") %>

@@ -1,6 +1,3 @@
-<## @network
-@label Networking
-##>
 ---
 services:
   << service_name | default("loki") >>:
@@ -15,7 +12,7 @@ services:
       - "<< int(network.http_port) | min(1) | max(65535) | default(3100) >>:3100"
     <%- endif %>
     <## Leave blank to use the service name followed by _data.
-    @label Data Volume Name
+    @label Data volume name
     @example loki_data
     ##>
     <% input storage.data_volume | default("") %>
@@ -36,16 +33,14 @@ services:
       ##>
       - traefik.http.routers.<< service_name >>_http.rule=Host(`<< traefik.hostname >>`)
       - traefik.http.routers.<< service_name >>_http.entrypoints=<< traefik.entrypoint | default("web") >>
-      <#-# Add an HTTPS router alongside the HTTP router.
-      @label TLS
-      ##>
+      <#-# Add an HTTPS router alongside the HTTP router. ##>
       <%- if traefik.tls_enabled | default(false) %>
       - traefik.http.routers.<< service_name >>_https.service=<< service_name >>_web
       - traefik.http.routers.<< service_name >>_https.rule=Host(`<< traefik.hostname >>`)
       - traefik.http.routers.<< service_name >>_https.entrypoints=<< traefik.tls_entrypoint | default("websecure") >>
       - traefik.http.routers.<< service_name >>_https.tls=true
       <## @traefik.tls_certresolver Certificate resolver already configured in Traefik.
-      @label TLS Certificate Resolver
+      @label TLS certificate resolver
       ##>
       - traefik.http.routers.<< service_name >>_https.tls.certresolver=<< traefik.tls_certresolver | default("cloudflare") >>
       <%- endif %>

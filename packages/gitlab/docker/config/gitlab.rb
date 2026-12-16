@@ -32,7 +32,10 @@ gitlab_rails['registry_enabled']  = true
 registry_nginx['listen_https']    = false
 registry_nginx['listen_port']     = 5000
 <%- endif %>
-<#-# @auth.oidc_enabled Sign in to GitLab through an Authentik OpenID Connect provider. ##>
+<#-# @auth
+@label Authentication
+##>
+<## @auth.oidc_enabled Sign in to GitLab through an Authentik OpenID Connect provider. ##>
 <%- if auth.oidc_enabled | default(false) %>
 
 <## Base URL of the Authentik instance without a trailing slash. ##>

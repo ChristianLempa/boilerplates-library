@@ -1,6 +1,3 @@
-<## @network
-@label Networking
-##>
 services:
   << service_name | default("nginx") >>:
     image: docker.io/library/nginx:1.30.0-alpine
@@ -30,9 +27,7 @@ services:
       - traefik.http.routers.<< service_name >>-web-http.rule=Host(`<< traefik.hostname >>`)
       - traefik.http.routers.<< service_name >>-web-http.entrypoints=<< traefik.entrypoint | default("web") >>
       - traefik.http.routers.<< service_name >>-web-http.service=<< service_name >>-web
-      <#-# Terminate HTTPS at Traefik and forward HTTP to Nginx.
-      @label TLS
-      ##>
+      <#-# Terminate HTTPS at Traefik and forward HTTP to Nginx. ##>
       <%- if traefik.tls_enabled | default(false) %>
       - traefik.http.routers.<< service_name >>-web-https.rule=Host(`<< traefik.hostname >>`)
       <## @traefik.tls_entrypoint HTTPS listener for the Compose deployment.
