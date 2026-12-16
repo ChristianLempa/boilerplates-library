@@ -1,6 +1,6 @@
 ---
 boilerplates: 2
-slug: docker-mysql-backup-bash
+slug: mysql
 name: MySQL
 description: Deploy MySQL with Docker Compose or back up an existing MySQL or MariaDB container with Bash.
 tags: [docker, backup, mysql, mariadb, database, bash]
@@ -12,11 +12,11 @@ draft: false
 
 ## Deploy MySQL
 
-[`deployment/compose.yaml`](deployment/compose.yaml) runs MySQL 8.4 LTS and stores data in a named volume. It does not publish a host port.
+[`docker/compose.yaml`](docker/compose.yaml) runs MySQL 8.4 LTS and stores data in a named volume. It does not publish a host port.
 
 Set `MYSQL_ROOT_PASSWORD_PATH` in the Compose environment to the absolute path of an existing, protected file containing the root password. MySQL uses it to initialize an empty data volume; changing the file does not reset an existing password.
 
-From the rendered package root, start the service with `docker compose -f deployment/compose.yaml up -d`. To open a local MySQL session as root, run `docker compose -f deployment/compose.yaml exec mysql mysql -u root -p`.
+From the rendered package root, start the service with `docker compose -f docker/compose.yaml up -d`. To open a local MySQL session as root, run `docker compose -f docker/compose.yaml exec mysql mysql -u root -p`.
 
 ## Back up a database
 

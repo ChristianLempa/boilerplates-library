@@ -1,6 +1,6 @@
 ---
 boilerplates: 2
-slug: netbird-compose
+slug: netbird
 name: NetBird
 description: Self-hosted NetBird deployment and Terraform resources for networks, groups, policy, and reverse proxy.
 tags: [vpn, wireguard, traefik, netbird, terraform, reverse-proxy]
@@ -12,17 +12,17 @@ draft: true
 
 Self-hosted NetBird deployment and Terraform resources for networks, groups, policy, and reverse proxy.
 
-Outputs: [`deployment/`](deployment/), [`terraform/`](terraform/).
+Outputs: [`docker/`](docker/), [`terraform/`](terraform/).
 
 ## Self-hosted deployment
 
 Point the public DNS hostname at your Docker host and allow the configured STUN port over UDP. The bundled Traefik uses TCP 80 and, with TLS, TCP 443. For an existing Traefik, use its external Docker network, entrypoints and certificate resolver. Without Traefik, the dashboard and server bind to loopback on ports 8080 and 8081; provide your own proxy before exposing them.
 
-[`deployment/config/config.yaml`](deployment/config/config.yaml) is a non-sensitive base, not the file Compose mounts. Merge its settings with your externally managed credentials in a separate, access-restricted file on the Docker host. Keep that completed file outside the package.
+[`docker/config/config.yaml`](docker/config/config.yaml) is a non-sensitive base, not the file Compose mounts. Merge its settings with your externally managed credentials in a separate, access-restricted file on the Docker host. Keep that completed file outside the package.
 
 Before starting Compose, set `NETBIRD_CONFIG_FILE` in its environment to the **absolute host path of the completed file**, not its contents or the path to the rendered base. Compose mounts it read-only at `/etc/netbird/config.yaml`. Neither Boilerplates nor Compose merges the files for you.
 
-From the rendered `deployment/` directory, run `docker compose config --quiet` to check the configuration, then `docker compose up -d`. Follow the [NetBird self-hosting guide](https://docs.netbird.io/selfhosted/selfhosted-quickstart) for first-time setup.
+From the rendered `docker/` directory, run `docker compose config --quiet` to check the configuration, then `docker compose up -d`. Follow the [NetBird self-hosting guide](https://docs.netbird.io/selfhosted/selfhosted-quickstart) for first-time setup.
 
 ## Terraform
 

@@ -48,7 +48,6 @@ resource "cloudflare_dns_record" "<< resource_name if resource_name != '' else '
   proxied = << dns.proxied | default(true) | lower >>
 <%- endif %>
   <## Set 1 for automatic TTL or enter 60–86400 seconds. Proxied records use automatic TTL.
-  @label TTL
   @unit seconds
   ##>
   ttl     = << dns.ttl | default(1) >>

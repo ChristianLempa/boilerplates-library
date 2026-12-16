@@ -58,9 +58,11 @@ def check_package(package, result):
         raise SystemExit(f"{path}: specify draft: true or draft: false")
     if not fields.get("name", "").lstrip("'\"")[:1].isupper():
         raise SystemExit(f"{path}: display name must start with a capital letter")
-    slug = result["slug"]
-    if not slug or fields.get("slug") not in (slug, f"'{slug}'", f'"{slug}"'):
-        raise SystemExit(f"{path}: explicit slug required, matching the CLI identity {slug!r}")
+    slug = package.name
+    if fields.get("slug") not in (slug, f"'{slug}'", f'"{slug}"'):
+        raise SystemExit(f"{path}: explicit slug must match the package directory {slug!r}")
+    if result["slug"] != slug:
+        raise SystemExit(f"{path}: CLI slug {result['slug']!r} differs from package directory {slug!r}")
     for group in result["variables"] or []:
         title = group.get("title") or ""
         if any(c in title for c in "·•‧∙–—"):
@@ -76,7 +78,6 @@ def check_package(package, result):
             raise SystemExit(f"{entry}: expected a regular file or directory")
     if files != set(result["files"]) or len(files) != len(result["files"]):
         raise SystemExit(f"{package}: CLI paths differ from the package files")
-    return slug
 
 
 def main():
@@ -93,6 +94,8 @@ def main():
         require_directory(package)
         if (package / "files").is_dir():
             raise SystemExit(f"{package}: put files at their final paths without a files/ wrapper")
+        if (package / "deployment").is_dir():
+            raise SystemExit(f"{package}: put Docker files in docker/ and Helm values in helm-release/")
     check_locations(ROOT)
 
     report = subprocess.run([args.cli, "validate", "--json", "--strict", *packages],
@@ -100,12 +103,8 @@ def main():
     results = json.loads(report)
     if not isinstance(results, list) or len(results) != len(packages):
         raise SystemExit("Expected one CLI validation result per service package")
-    slugs = {}
     for package, result in zip(packages, results):
-        slug = check_package(package, result)
-        if slug in slugs:
-            raise SystemExit(f"{package} and {slugs[slug]}: duplicate slug {slug!r}")
-        slugs[slug] = package
+        check_package(package, result)
     if args.json:
         sys.stdout.buffer.write(report)
     else:

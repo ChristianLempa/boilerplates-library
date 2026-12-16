@@ -14,7 +14,6 @@ resource "dns_a_record_set" "dns_record" {
     "<< dns.ipv4_address >>"
   ]
   <## Time to live for the DNS record.
-  @label TTL
   @unit seconds
   ##>
   ttl = << dns.ttl: range(60, 86400, 60) | default(3600) >>

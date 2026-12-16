@@ -1,0 +1,71 @@
+<## @network
+@label Networking
+##>
+---
+services:
+  << service_name | default("dockge") >>:
+    image: docker.io/louislam/dockge:1.5.0
+    <% input restart_policy: ["unless-stopped", "always", "on-failure", "no"] | default("unless-stopped") %>
+    restart: "<< restart_policy >>"
+    environment:
+      <## IANA time zone for the container.
+      @example Europe/Berlin
+      ##>
+      - TZ=<< timezone | default("") >>
+      <## Absolute directory for Compose stacks. Dockge mounts it at the same path on the host and in the container. ##>
+      - DOCKGE_STACKS_DIR=<< storage.stacks_path | default("/stacks") >>
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      <## Leave blank to use the service name followed by _data. ##>
+      <% input storage.data_volume | default("") %>
+      - << storage.data_volume if storage.data_volume != "" else service_name ~ "_data" >>:/app/data
+      - << storage.stacks_path >>:<< storage.stacks_path >>
+    <## @traefik Route HTTP through Traefik instead of publishing a host port. ##>
+    <% input traefik.enabled | default(false) %>
+    <%- if traefik.enabled %>
+    networks:
+      <## Existing Docker network shared with Traefik. ##>
+      - << traefik.network | default("traefik") >>
+    <%- endif %>
+    <%- if not traefik.enabled %>
+    ports:
+      <## Host port for direct web access. ##>
+      - "<< int(network.http_port) | min(1) | max(65535) | default(5001) >>:5001"
+    <%- endif %>
+    <%- if traefik.enabled %>
+    <## @traefik.hostname DNS name pointing to the proxy, without a scheme or port.
+    @example dockge.home.arpa
+    ##>
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=<< traefik.network >>
+      - traefik.http.services.<< service_name >>-web.loadBalancer.server.port=5001
+      - traefik.http.routers.<< service_name >>-http.service=<< service_name >>-web
+      - traefik.http.routers.<< service_name >>-http.rule=Host(`<< traefik.hostname >>`)
+      - traefik.http.routers.<< service_name >>-http.entrypoints=<< traefik.entrypoint | default("web") >>
+      <## Add an HTTPS router alongside the HTTP router.
+      @label TLS
+      ##>
+      <% input traefik.tls_enabled | default(false) %>
+      <%- if traefik.tls_enabled %>
+      - traefik.http.routers.<< service_name >>-https.service=<< service_name >>-web
+      - traefik.http.routers.<< service_name >>-https.rule=Host(`<< traefik.hostname >>`)
+      - traefik.http.routers.<< service_name >>-https.entrypoints=<< traefik.tls_entrypoint | default("websecure") >>
+      - traefik.http.routers.<< service_name >>-https.tls=true
+      <## @traefik.tls_certresolver Certificate resolver configured in Traefik.
+      @label TLS certificate resolver
+      ##>
+      - traefik.http.routers.<< service_name >>-https.tls.certresolver=<< traefik.tls_certresolver | default("cloudflare") >>
+      <%- endif %>
+    <%- endif %>
+
+
+volumes:
+  << storage.data_volume if storage.data_volume != "" else service_name ~ "_data" >>:
+    driver: local
+
+<%- if traefik.enabled %>
+networks:
+  << traefik.network >>:
+    external: true
+<%- endif %>

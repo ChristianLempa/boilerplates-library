@@ -1,0 +1,205 @@
+<## @network
+@label Networking
+##>
+---
+services:
+  << service_name | default("technitium") >>:
+    image: docker.io/technitium/dns-server:15.1.0
+    <% input restart_policy: ["unless-stopped", "always", "on-failure", "no"] | default("unless-stopped") %>
+    restart: << restart_policy >>
+    <% input container_name | default("technitium") %>
+    <%- if container_name != '' %>
+    container_name: << container_name >>
+    <%- endif %>
+    <% input network.hostname | default("technitium") %>
+    <%- if network.hostname != '' %>
+    hostname: << network.hostname >>
+    <%- endif %>
+    environment:
+      <## @dns.domain Primary domain name used by this DNS server to identify itself. ##>
+      - DNS_SERVER_DOMAIN=<< dns.domain | default("dns-server") >>
+      - DNS_SERVER_ADMIN_PASSWORD=${DNS_SERVER_ADMIN_PASSWORD:?Set DNS_SERVER_ADMIN_PASSWORD}
+      - DNS_SERVER_LOG_FOLDER_PATH=/var/log/technitium/dns
+      <## @logging.use_local_time
+      @label Use local time for logs
+      ##>
+      - DNS_SERVER_LOG_USING_LOCAL_TIME=<< bool(logging.use_local_time) | default(true) | lower >>
+      <## @dns.recursion Restrict recursive queries to trusted networks. ##>
+      <% input dns.recursion: ["Allow", "Deny", "AllowOnlyForPrivateNetworks", "UseSpecifiedNetworkACL"] | default("AllowOnlyForPrivateNetworks") %>
+      - DNS_SERVER_RECURSION=<< dns.recursion >>
+      <## @dns.forwarders Comma-separated upstream DNS forwarders. Leave empty to use recursive resolution. ##>
+      <% input dns.forwarders | default("1.1.1.1,9.9.9.9") %>
+      <%- if dns.forwarders != '' %>
+      - DNS_SERVER_FORWARDERS=<< dns.forwarders >>
+      <## @dns.forwarder_protocol Transport used to contact the configured forwarders. ##>
+      <% input dns.forwarder_protocol: ["Udp", "Tcp", "Tls", "Https", "HttpsJson"] | default("Udp") %>
+      - DNS_SERVER_FORWARDER_PROTOCOL=<< dns.forwarder_protocol >>
+      <%- endif %>
+      <%- if bool(dns.blocking_enabled) | default(false) %>
+      - DNS_SERVER_ENABLE_BLOCKING=true
+      <%- endif %>
+      <## @dns.dns_over_http_enabled Listen on port 80. Enable this behind a TLS-terminating Traefik proxy to serve /dns-query over HTTPS.
+      @label Enable DNS-over-HTTP
+      ##>
+      <%- if bool(dns.dns_over_http_enabled) | default(false) %>
+      - DNS_SERVER_OPTIONAL_PROTOCOL_DNS_OVER_HTTP=true
+      <%- endif %>
+    <## @network.mode Choose default for the Compose network. Use bridge for a named network, macvlan for a LAN address or host to share the host network. ##>
+    <% input network.mode: ["default", "bridge", "macvlan", "host"] | default("default") %>
+    <%- if network.mode == 'host' %>
+    network_mode: host
+    <## @traefik.enabled Route requests through Traefik on a shared Docker network. ##>
+    <% input bool(traefik.enabled) | default(false) %>
+    <%- elif network.mode == 'bridge' or network.mode == 'macvlan' or traefik.enabled %>
+    networks:
+      <%- if traefik.enabled %>
+      <## @traefik.network Docker network shared with the proxy. ##>
+      << traefik.network | default("traefik") >>:
+      <%- endif %>
+      <%- if network.mode == 'macvlan' %>
+      << network.name | default("technitium_network") >>:
+        <## @network.ipv4_address Static IPv4 address for the macvlan network.
+        @label Static IPv4 address
+        ##>
+        ipv4_address: << network.ipv4_address | default("IP_ADDRESS") >>
+      <%- elif network.mode == 'bridge' %>
+      << network.name >>:
+      <%- endif %>
+    <%- endif %>
+    <%- if network.mode == 'default' or network.mode == 'bridge' or traefik.enabled %>
+    ports:
+      <%- if not traefik.enabled %>
+      <## @network.http_port Host port exposed for the Technitium web console when Traefik is disabled.
+      @label Web console port
+      ##>
+      - "<< int(network.http_port) | min(1) | max(65535) | default(5380) >>:5380/tcp"
+      <## @network.dns_over_https_port Host port exposed for native Technitium DNS-over-HTTPS when Traefik is disabled.
+      @label DNS-over-HTTPS port
+      ##>
+      - "<< int(network.dns_over_https_port) | min(1) | max(65535) | default(443) >>:443/tcp"
+      <%- if dns.dns_over_http_enabled %>
+      <## @network.dns_over_http_port Host port exposed for Technitium DNS-over-HTTP when Traefik is disabled. Behind Traefik, /dns-query is routed to container port 80 instead.
+      @label DNS-over-HTTP port
+      ##>
+      - "<< int(network.dns_over_http_port) | min(1) | max(65535) | default(80) >>:80/tcp"
+      <%- endif %>
+      <%- endif %>
+      - "<< int(network.dns_port) | min(1) | max(65535) | default(53) >>:53/tcp"
+      - "<< network.dns_port >>:53/udp"
+    <%- endif %>
+    volumes:
+      <% input storage.mode: ["volume", "bind", "nfs"] | default("volume") %>
+      <%- if storage.mode == 'bind' %>
+      - << storage.base_path | default("/data") >>/config:/etc/dns:rw
+      - << storage.base_path >>/logs:/var/log/technitium/dns:rw
+      <%- else %>
+      <## @storage.config_volume Leave empty to append _config to the service name.
+      @example technitium_config
+      ##>
+      <% input storage.config_volume | default("") %>
+      - << storage.config_volume if storage.config_volume != '' else service_name ~ "_config" >>:/etc/dns
+      <## @storage.logs_volume Leave empty to append _logs to the service name.
+      @example technitium_logs
+      ##>
+      <% input storage.logs_volume | default("") %>
+      - << storage.logs_volume if storage.logs_volume != '' else service_name ~ "_logs" >>:/var/log/technitium/dns
+      <%- endif %>
+    <%- if network.mode != 'host' %>
+    sysctls:
+      - net.ipv4.ip_local_port_range=1024 65535
+    <%- endif %>
+    <%- if traefik.enabled %>
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=<< traefik.network >>
+      - traefik.http.services.<< service_name >>-web.loadBalancer.server.port=5380
+      - traefik.http.routers.<< service_name >>-http.service=<< service_name >>-web
+      <## @traefik.hostname
+      @example technitium.home.arpa
+      ##>
+      - traefik.http.routers.<< service_name >>-http.rule=Host(`<< traefik.hostname >>`)
+      <## @traefik.entrypoint
+      @label HTTP entrypoint
+      ##>
+      - traefik.http.routers.<< service_name >>-http.entrypoints=<< traefik.entrypoint | default("web") >>
+      <## @traefik.tls_enabled Terminate HTTPS at Traefik. ##>
+      <% input bool(traefik.tls_enabled) | default(false) %>
+      <%- if traefik.tls_enabled %>
+      - traefik.http.routers.<< service_name >>-https.service=<< service_name >>-web
+      - traefik.http.routers.<< service_name >>-https.rule=Host(`<< traefik.hostname >>`)
+      <% input traefik.tls_entrypoint | default("websecure") %>
+      - traefik.http.routers.<< service_name >>-https.entrypoints=<< traefik.tls_entrypoint >>
+      - traefik.http.routers.<< service_name >>-https.tls=true
+      <## @traefik.tls_certresolver Certificate resolver configured on the proxy.
+      @label Certificate resolver
+      ##>
+      <% input traefik.tls_certresolver | default("cloudflare") %>
+      - traefik.http.routers.<< service_name >>-https.tls.certresolver=<< traefik.tls_certresolver >>
+      <%- if dns.dns_over_http_enabled %>
+      - traefik.http.services.<< service_name >>-doh.loadBalancer.server.port=80
+      - traefik.http.routers.<< service_name >>-doh.service=<< service_name >>-doh
+      - traefik.http.routers.<< service_name >>-doh.rule=Host(`<< traefik.hostname >>`) && Path(`/dns-query`)
+      - traefik.http.routers.<< service_name >>-doh.entrypoints=<< traefik.tls_entrypoint >>
+      - traefik.http.routers.<< service_name >>-doh.tls=true
+      - traefik.http.routers.<< service_name >>-doh.tls.certresolver=<< traefik.tls_certresolver >>
+      - traefik.http.routers.<< service_name >>-doh.priority=100
+      <%- endif %>
+      <%- endif %>
+    <%- endif %>
+<%- if network.mode == 'bridge' or network.mode == 'macvlan' or traefik.enabled %>
+
+networks:
+  <%- if network.mode == 'bridge' or network.mode == 'macvlan' %>
+  << network.name >>:
+    <## @network.external Use an existing Docker network instead of creating one. ##>
+    <%- if bool(network.external) | default(false) %>
+    external: true
+    <%- else %>
+    <%- if network.mode == 'macvlan' %>
+    driver: macvlan
+    driver_opts:
+      <## @network.parent Parent interface for the macvlan network. ##>
+      parent: << network.parent | default("eth0") >>
+    ipam:
+      config:
+        <## @network.subnet Subnet for the macvlan network. ##>
+        - subnet: << network.subnet | default("IP_RANGE") >>
+          <## @network.gateway Gateway for the macvlan network. ##>
+          gateway: << network.gateway | default("GATEWAY") >>
+    name: << network.name >>
+    <%- else %>
+    driver: bridge
+    <%- endif %>
+    <%- endif %>
+  <%- endif %>
+  <%- if traefik.enabled %>
+  << traefik.network >>:
+    external: true
+  <%- endif %>
+<%- endif %>
+
+<%- if storage.mode == 'volume' %>
+
+volumes:
+  << storage.config_volume if storage.config_volume != '' else service_name ~ "_config" >>:
+    driver: local
+  << storage.logs_volume if storage.logs_volume != '' else service_name ~ "_logs" >>:
+    driver: local
+<%- elif storage.mode == 'nfs' %>
+
+volumes:
+  << storage.config_volume if storage.config_volume != '' else service_name ~ "_config" >>:
+    driver: local
+    driver_opts:
+      type: nfs
+      <## @storage.nfs_server Address or hostname of the NFS server. ##>
+      o: addr=<< storage.nfs_server | default("NFS_SERVER") >>,nfsvers=4,<< storage.nfs_options | default("rw,nolock,soft") >>
+      <## @storage.nfs_path Exported directory on the NFS server. ##>
+      device: ":<< storage.nfs_path | default("/export") >>/config"
+  << storage.logs_volume if storage.logs_volume != '' else service_name ~ "_logs" >>:
+    driver: local
+    driver_opts:
+      type: nfs
+      o: addr=<< storage.nfs_server >>,nfsvers=4,<< storage.nfs_options >>
+      device: ":<< storage.nfs_path >>/logs"
+<%- endif %>

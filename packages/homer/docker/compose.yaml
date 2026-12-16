@@ -1,0 +1,57 @@
+<## @network
+@label Networking
+##>
+services:
+  << service_name | default("homer") >>:
+    image: docker.io/b4bz/homer:v26.4.2
+    <% input restart_policy: ["unless-stopped", "always", "on-failure", "no"] | default("unless-stopped") %>
+    restart: "<< restart_policy >>"
+    <%- if container_name != "" %>
+    container_name: << container_name | default("homer") >>
+    <%- endif %>
+    <%- if timezone != "" %>
+    environment:
+      <## Leave blank to use the image's time zone.
+      @example Europe/Berlin
+      ##>
+      - TZ=<< timezone | default("") >>
+    <%- endif %>
+    <## @traefik Route through an existing Traefik proxy instead of publishing a host port. ##>
+    <%- if traefik.enabled | default(false) %>
+    networks:
+      <## External network shared with Traefik. ##>
+      << traefik.network | default("traefik") >>:
+    <%- endif %>
+    <%- if not traefik.enabled %>
+    ports:
+      <## Port published on the Docker host. ##>
+      - "<< int(network.http_port) | min(1) | max(65535) | default(8080) >>:8080"
+    <%- endif %>
+    volumes:
+      - ./assets:/www/assets
+    <%- if traefik.enabled %>
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=<< traefik.network >>
+      - traefik.http.services.<< service_name >>-web.loadBalancer.server.port=8080
+      - traefik.http.routers.<< service_name >>-http.service=<< service_name >>-web
+      <## @traefik.hostname Dashboard hostname without a scheme or path.
+      @example dashboard.home.arpa
+      ##>
+      - traefik.http.routers.<< service_name >>-http.rule=Host(`<< traefik.hostname >>`)
+      - traefik.http.routers.<< service_name >>-http.entrypoints=<< traefik.entrypoint | default("web") >>
+      <## Also serve HTTPS using a certificate resolver configured in Traefik. ##>
+      <%- if traefik.tls_enabled | default(false) %>
+      - traefik.http.routers.<< service_name >>-https.service=<< service_name >>-web
+      - traefik.http.routers.<< service_name >>-https.rule=Host(`<< traefik.hostname >>`)
+      - traefik.http.routers.<< service_name >>-https.entrypoints=<< traefik.tls_entrypoint | default("websecure") >>
+      - traefik.http.routers.<< service_name >>-https.tls=true
+      - traefik.http.routers.<< service_name >>-https.tls.certresolver=<< traefik.tls_certresolver | default("cloudflare") >>
+      <%- endif %>
+    <%- endif %>
+
+<%- if traefik.enabled %>
+networks:
+  << traefik.network >>:
+    external: true
+<%- endif %>

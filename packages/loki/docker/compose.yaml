@@ -1,0 +1,62 @@
+<## @network
+@label Networking
+##>
+---
+services:
+  << service_name | default("loki") >>:
+    image: docker.io/grafana/loki:3.7.1
+    restart: "<< restart_policy: ["unless-stopped", "always", "on-failure", "no"] | default("unless-stopped") >>"
+    command: "-config.file=/etc/loki/config.yaml"
+    <## @traefik Route through Traefik instead of publishing a host port. ##>
+    <% input bool(traefik.enabled) | default(false) %>
+    <%- if not traefik.enabled %>
+    ports:
+      <## Host port for the Loki API. ##>
+      - "<< int(network.http_port) | min(1) | max(65535) | default(3100) >>:3100"
+    <%- endif %>
+    <## Leave blank to use the service name followed by _data.
+    @label Data Volume Name
+    @example loki_data
+    ##>
+    <% input storage.data_volume | default("") %>
+    volumes:
+      - << storage.data_volume if storage.data_volume != "" else service_name ~ "_data" >>:/loki:rw
+      - ./config/config.yaml:/etc/loki/config.yaml:ro
+    <%- if traefik.enabled %>
+    networks:
+      <## External Docker network shared with Traefik. ##>
+      << traefik.network | default("traefik") >>:
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=<< traefik.network >>
+      - traefik.http.services.<< service_name >>_web.loadBalancer.server.port=3100
+      - traefik.http.routers.<< service_name >>_http.service=<< service_name >>_web
+      <## @traefik.hostname DNS name for the Loki API, without a scheme or path.
+      @example loki.home.arpa
+      ##>
+      - traefik.http.routers.<< service_name >>_http.rule=Host(`<< traefik.hostname >>`)
+      - traefik.http.routers.<< service_name >>_http.entrypoints=<< traefik.entrypoint | default("web") >>
+      <## Add an HTTPS router alongside the HTTP router.
+      @label TLS
+      ##>
+      <%- if traefik.tls_enabled | default(false) %>
+      - traefik.http.routers.<< service_name >>_https.service=<< service_name >>_web
+      - traefik.http.routers.<< service_name >>_https.rule=Host(`<< traefik.hostname >>`)
+      - traefik.http.routers.<< service_name >>_https.entrypoints=<< traefik.tls_entrypoint | default("websecure") >>
+      - traefik.http.routers.<< service_name >>_https.tls=true
+      <## @traefik.tls_certresolver Certificate resolver already configured in Traefik.
+      @label TLS Certificate Resolver
+      ##>
+      - traefik.http.routers.<< service_name >>_https.tls.certresolver=<< traefik.tls_certresolver | default("cloudflare") >>
+      <%- endif %>
+    <%- endif %>
+
+volumes:
+  << storage.data_volume if storage.data_volume != "" else service_name ~ "_data" >>:
+    driver: local
+
+<%- if traefik.enabled %>
+networks:
+  << traefik.network >>:
+    external: true
+<%- endif %>

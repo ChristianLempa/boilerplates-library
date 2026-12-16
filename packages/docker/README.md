@@ -1,6 +1,6 @@
 ---
 boilerplates: 2
-slug: docker-install-ubuntu-ansible
+slug: docker
 name: Docker Engine
 description: Install and configure Docker Engine, manage TLS and networks, and run cleanup or volume backups.
 tags: [docker, cleanup, prune, maintenance, daemon, config, network, macvlan, ipvlan, backup, volume, container, bash]

@@ -36,9 +36,7 @@ resource "proxmox_lxc" "<< resource_name if resource_name != '' else 'lxc' >>" {
   <% input lxc.os_template %>
   ostemplate   = "<< lxc.os_template >>"
 
-  <## CPU cores available to the container.
-  @label LXC CPU cores
-  ##>
+  <## CPU cores available to the container. ##>
   cores  = << resources.lxc_cpu_cores: range(1, 32, 1) | default(4) >>
   <## Set to zero to disable swap for the container.
   @label LXC swap
@@ -65,7 +63,6 @@ resource "proxmox_lxc" "<< resource_name if resource_name != '' else 'lxc' >>" {
   }
 
   <## DNS server used by the container.
-  @label LXC nameserver
   @example 192.0.2.1
   ##>
   <% input network.lxc_nameserver %>
@@ -84,7 +81,6 @@ resource "proxmox_lxc" "<< resource_name if resource_name != '' else 'lxc' >>" {
     <## Proxmox bridge for the container. ##>
     bridge = "<< network.lxc_bridge | default('vmbr1') >>"
     <## Container address with a CIDR prefix, or dhcp.
-    @label LXC IP address
     @example 192.0.2.10/24
     ##>
     <% input network.lxc_ip_address %>

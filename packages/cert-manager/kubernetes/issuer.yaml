@@ -15,9 +15,7 @@ spec:
       - dns01:
           cloudflare:
             apiTokenSecretRef:
-              <## Secret in the same namespace as the Issuer.
-              @label Issuer Secret name
-              ##>
+              <## Secret in the same namespace as the Issuer. ##>
               name: << cloudflare.issuer_secret_name | default("cloudflare-api-token-secret") >>
               key: << cloudflare.issuer_secret_key | default("api-token") >>
         <%- if acme.dns_zones != "" %>

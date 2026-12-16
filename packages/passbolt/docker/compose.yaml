@@ -1,0 +1,91 @@
+<## @network
+@label Networking
+##>
+---
+services:
+  << service_name | default("passbolt") >>:
+    image: docker.io/passbolt/passbolt:5.11.0-1-ce
+    restart: '<< restart_policy: ["unless-stopped", "always", "on-failure", "no"] | default("unless-stopped") >>'
+    ports:
+      <## Host port for Passbolt's HTTP listener. ##>
+      - "<< int(network.http_port) | min(1) | max(65535) | default(8080) >>:80"
+    environment:
+      <## Leave empty to use Passbolt's default time zone.
+      @example Europe/Berlin
+      ##>
+      <% input timezone | default("") %>
+      <%- if timezone != "" %>
+      - APP_DEFAULT_TIMEZONE=<< timezone >>
+      <%- endif %>
+      <## Public base URL used for Passbolt invitation and recovery links.
+      @label Passbolt base URL
+      ##>
+      - APP_FULL_BASE_URL=<< url(public_url) | default("http://localhost:8080") >>
+      - DATASOURCES_DEFAULT_HOST=<< service_name >>-db
+      - DATASOURCES_DEFAULT_USERNAME=${DATABASE_USER:-<< database.user | default("passbolt") >>}
+      - DATASOURCES_DEFAULT_PASSWORD=${DATABASE_PASSWORD:?Set DATABASE_PASSWORD}
+      - DATASOURCES_DEFAULT_DATABASE=<< database.name | default("passbolt") >>
+      <## SMTP relay reachable from the Passbolt container.
+      @label SMTP server hostname
+      @example smtp.home.arpa
+      ##>
+      - EMAIL_TRANSPORT_DEFAULT_HOST=<< email.host >>
+      <## Submission port on the SMTP relay.
+      @label SMTP server port
+      ##>
+      - EMAIL_TRANSPORT_DEFAULT_PORT=<< int(email.port) | min(1) | max(65535) | default(587) >>
+      <## Leave empty to omit the SMTP username. Otherwise EMAIL_USERNAME can override it at deployment.
+      @label SMTP username
+      @example user@example.com
+      ##>
+      <% input email.username | default("") %>
+      <%- if email.username != "" %>
+      - EMAIL_TRANSPORT_DEFAULT_USERNAME=${EMAIL_USERNAME:-<< email.username >>}
+      <%- endif %>
+      - EMAIL_TRANSPORT_DEFAULT_PASSWORD=${EMAIL_PASSWORD:?Set EMAIL_PASSWORD}
+      <## Use TLS when connecting to the SMTP relay.
+      @label SMTP TLS
+      ##>
+      - EMAIL_TRANSPORT_DEFAULT_TLS=<< email.use_tls | default(true) | lower >>
+      <## Sender address authorized by the SMTP relay.
+      @label From email address
+      @example no-reply@home.arpa
+      ##>
+      - EMAIL_DEFAULT_FROM=<< email(email.from_address) >>
+    volumes:
+      <## Leave empty to use the service name followed by -gpg.
+      @label GPG volume name
+      @example passbolt-gpg
+      ##>
+      <% input storage.gpg_volume | default("") %>
+      - << storage.gpg_volume if storage.gpg_volume != "" else service_name ~ "-gpg" >>:/etc/passbolt/gpg
+      <## Leave empty to use the service name followed by -jwt.
+      @label JWT volume name
+      @example passbolt-jwt
+      ##>
+      <% input storage.jwt_volume | default("") %>
+      - << storage.jwt_volume if storage.jwt_volume != "" else service_name ~ "-jwt" >>:/etc/passbolt/jwt
+    command: ["/usr/bin/wait-for.sh", "-t", "0", "<< service_name >>-db:3306", "--", "/docker-entrypoint.sh"]
+    depends_on:
+      - << service_name >>-db
+
+  << service_name >>-db:
+    image: docker.io/library/mariadb:12.2.2
+    restart: "<< restart_policy >>"
+    environment:
+      - MYSQL_RANDOM_ROOT_PASSWORD=true
+      - MYSQL_DATABASE=<< database.name >>
+      - MYSQL_USER=${DATABASE_USER:-<< database.user >>}
+      - MYSQL_PASSWORD=${DATABASE_PASSWORD:?Set DATABASE_PASSWORD}
+    volumes:
+      <## Leave empty to use the service name followed by -db.
+      @label Database volume name
+      @example passbolt-db
+      ##>
+      <% input storage.database_volume | default("") %>
+      - << storage.database_volume if storage.database_volume != "" else service_name ~ "-db" >>:/var/lib/mysql
+
+volumes:
+  << storage.database_volume if storage.database_volume != "" else service_name ~ "-db" >>:
+  << storage.gpg_volume if storage.gpg_volume != "" else service_name ~ "-gpg" >>:
+  << storage.jwt_volume if storage.jwt_volume != "" else service_name ~ "-jwt" >>:

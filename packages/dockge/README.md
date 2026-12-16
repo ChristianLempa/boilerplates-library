@@ -1,6 +1,6 @@
 ---
 boilerplates: 2
-slug: dockge-compose
+slug: dockge
 name: Dockge
 description: Web-based Docker Compose stack manager with a clean UI for creating, editing, starting, and stopping compose stacks directly from the browser.
 tags: [traefik]
@@ -12,7 +12,7 @@ draft: false
 
 Web-based Docker Compose stack manager with a clean UI for creating, editing, starting, and stopping compose stacks directly from the browser.
 
-Outputs: [`deployment/`](deployment/).
+Outputs: [`docker/`](docker/).
 
 ## Before you start
 
@@ -26,7 +26,7 @@ Keep each stack in its own subdirectory with a `compose.yaml` file.
 
 ## Start Dockge
 
-From `deployment/`, run `docker compose up -d`. Open the host on the published
+From `docker/`, run `docker compose up -d`. Open the host on the published
 HTTP port (5001 by default) and create the administrator account. For Traefik,
 connect the proxy to the configured external network first and use the routed
 hostname instead. Use **Scan Stacks Folder** to import existing stacks.

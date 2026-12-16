@@ -20,9 +20,7 @@ spec:
     - << address_pool.range | default("192.168.1.240-192.168.1.250") >>
   <## Let MetalLB allocate addresses from this pool without an explicit request. ##>
   autoAssign: << bool(address_pool.auto_assign) | default(true) | lower >>
-  <## Skip addresses ending in .0 or .255 on networks where older routers drop that traffic.
-  @label Avoid buggy IPs
-  ##>
+  <## Skip addresses ending in .0 or .255 on networks where older routers drop that traffic. ##>
   avoidBuggyIPs: << bool(address_pool.avoid_buggy_ips) | default(false) | lower >>
 ---
 apiVersion: metallb.io/v1beta1

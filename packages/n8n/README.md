@@ -1,6 +1,6 @@
 ---
 boilerplates: 2
-slug: n8n-compose
+slug: n8n
 name: N8n
 description: Source-available workflow automation tool that connects apps and services to automate tasks through a visual drag-and-drop node editor.
 tags: [traefik, database]
@@ -12,15 +12,15 @@ draft: true
 
 Source-available workflow automation tool that connects apps and services to automate tasks through a visual drag-and-drop node editor.
 
-Outputs: [`deployment/`](deployment/).
+Outputs: [`docker/`](docker/).
 
 Choose one deployment variant and keep its companion files beside it.
 
 ## Docker Compose
 
-Supply `N8N_ENCRYPTION_KEY` in the Compose environment and keep it available for restores. The [Compose deployment](deployment/compose.yaml) defaults to SQLite. For PostgreSQL, provision a reachable database first and supply `DATABASE_PASSWORD`; `DATABASE_USER` can override the rendered username.
+Supply `N8N_ENCRYPTION_KEY` in the Compose environment and keep it available for restores. The [Compose deployment](docker/compose.yaml) defaults to SQLite. For PostgreSQL, provision a reachable database first and supply `DATABASE_PASSWORD`; `DATABASE_USER` can override the rendered username.
 
-Run `docker compose -f deployment/compose.yaml up -d` from the rendered package root. By default, open `http://localhost:5678`. With Traefik enabled, join an existing proxy network and point the configured hostname at Traefik instead. Compose and Swarm use independent router and database settings.
+Run `docker compose -f docker/compose.yaml up -d` from the rendered package root. By default, open `http://localhost:5678`. With Traefik enabled, join an existing proxy network and point the configured hostname at Traefik instead. Compose and Swarm use independent router and database settings.
 
 ## Swarm prerequisites
 
@@ -43,7 +43,7 @@ boilerplates use ./packages/n8n --source portable --non-interactive --output ./n
   --var queue.enabled=true --var queue.embedded_worker=true \
   --var database.swarm_host=postgres.example.org \
   --var security.encryption_key_secret_name=n8n-key --var database.swarm_password_secret_name=n8n-pg-password
-docker stack config --compose-file ./n8n-check/deployment/swarm.compose.yaml
+docker stack config --compose-file ./n8n-check/docker/swarm.compose.yaml
 ```
 
 For external Redis, append `--var queue.redis_external=true --var queue.redis_host=cache.example.org --var queue.redis_port=6380` to the render command. To check a separate worker deployment, omit `--var queue.embedded_worker=true`. For a non-queue stack, omit both queue flags from the original example and optionally add `--var database.swarm_enabled=true`. Use a fresh output directory for each render. `docker stack config` checks the stack file without deploying it or checking connectivity and secret availability.

@@ -1,6 +1,6 @@
 ---
 boilerplates: 2
-slug: k3sup-k3s-cluster-ansible
+slug: k3s
 name: K3s
 description: Bootstrap a K3s cluster with k3sup and configure it with Ansible after installation.
 tags: [kubernetes, k3s, k3sup, bootstrap, postinstall, helm, homelab]

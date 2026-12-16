@@ -1,6 +1,6 @@
 ---
 boilerplates: 2
-slug: core-deployment-kubernetes
+slug: kubernetes
 name: Kubernetes Resources
 description: Independent examples for Kubernetes workloads, networking, storage, and access.
 tags: []

@@ -40,7 +40,6 @@ variable "ssh_password" {
 }
 
 <## Interface on the Packer host serving installer files. Leave blank for automatic selection on Ubuntu 24.04 or en0 on other builds.
-@label Packer HTTP interface
 @example en0
 ##>
 <% input network.packer_http_interface | default("") %>

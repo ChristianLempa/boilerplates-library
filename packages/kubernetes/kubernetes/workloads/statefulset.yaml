@@ -90,9 +90,7 @@ spec:
         storageClassName: << storage.statefulset_class >>
 <%- endif %>
         accessModes:
-          <## @storage.statefulset_access_mode Access mode used for the claim.
-          @label StatefulSet access mode
-          ##>
+          <## @storage.statefulset_access_mode Access mode used for the claim. ##>
           <% input storage.statefulset_access_mode: ["ReadWriteOnce", "ReadOnlyMany", "ReadWriteMany", "ReadWriteOncePod"] | default("ReadWriteOnce") %>
           - << storage.statefulset_access_mode >>
         resources:

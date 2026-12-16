@@ -65,12 +65,10 @@ resource "proxmox_vm_qemu" "<< resource_name if resource_name != '' else 'vmqemu
 
   cpu {
     <## Virtual CPU cores per socket.
-    @label VM CPU cores
     @unit cores
     ##>
     cores   = << resources.vm_cpu_cores: range(1, 32, 1) | default(2) >>
     <## Virtual CPU sockets exposed to the guest.
-    @label VM CPU sockets
     @unit sockets
     ##>
     sockets = << resources.vm_cpu_sockets: range(1, 8, 1) | default(1) >>
@@ -125,7 +123,6 @@ resource "proxmox_vm_qemu" "<< resource_name if resource_name != '' else 'vmqemu
   ##>
   ipconfig0 = "<< network.vm_ipconfig0 | default('ip=dhcp') >>"
   <## DNS server passed to the guest through cloud-init.
-  @label VM nameserver
   @example 192.0.2.1
   ##>
   <% input network.vm_nameserver | default("") %>

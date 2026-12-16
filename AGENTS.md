@@ -9,7 +9,8 @@
 
 ## Authoring rules
 
-- Use the [package layout](README.md#authoring-a-package): `packages/<service>/README.md` starts with `boilerplates: 2` YAML front matter. Preserve the upstream slug, capitalized name and explicit draft status. Keep files at their final paths. Dependency versions belong in source, not template identity.
+- Use the [package layout](README.md#authoring-a-package): `packages/<service>/README.md` starts with `boilerplates: 2` YAML front matter. Use `<service>` as the slug, without a deployment or tool suffix. Preserve the capitalized name and explicit draft status. Keep files at their final paths. Dependency versions belong in source, not template identity.
+- Keep existing upstream slugs stable unless the maintainer explicitly requests a migration. For a migration, check for collisions across the collection and review Git sync identity and delete-missing behavior before publishing.
 - Define inputs in source, never in separate schemas. Prefer General for shared settings and dotted sections for real features. Guard the output as well as the inputs. Keep the README guide free of unintended input references. Review saved keys and deployment variants whenever a key or default changes.
 - Never define credential inputs or credential-generating settings, author secrets into source/defaults, or generate credential environment files. Use native downstream secret references. A placeholder is valid only if the actual downstream format interprets it; Boilerplates does not inject or resolve secrets.
 - Use documentation comments for non-obvious choices. Give a helpful `@example` when the user must decide, and a typed default only when intentional. Preserve `false` and `0` as real choices.

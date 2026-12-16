@@ -1,6 +1,6 @@
 ---
 boilerplates: 2
-slug: metallb-kubernetes
+slug: metallb
 name: MetalLB
 description: "Practical MetalLB bootstrap manifests for the common homelab path: an IPAddressPool plus L2Advertisement for bare-metal LoadBalancer services."
 tags: []

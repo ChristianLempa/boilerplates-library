@@ -1,6 +1,6 @@
 ---
 boilerplates: 2
-slug: postgres-compose
+slug: postgres
 name: PostgreSQL
 description: Standalone PostgreSQL deployments and a Docker database backup script.
 tags: [docker, backup, postgres, postgresql, database, bash]
@@ -12,7 +12,7 @@ draft: false
 
 Standalone PostgreSQL deployments and a Docker database backup script.
 
-Outputs: [`deployment/`](deployment/), [`scripts/`](scripts/).
+Outputs: [`docker/`](docker/), [`scripts/`](scripts/).
 
 Choose Compose or Swarm. The default `bridge` setting uses a bridge network in Compose or an overlay network in Swarm. Set the published PostgreSQL port for your chosen deployment. If you select an external network, create it first.
 
@@ -20,7 +20,7 @@ In `host` mode, Compose shares the host network and Swarm uses Docker's built-in
 
 ## Start the database
 
-Supply the password through the deployment environment, not the rendered files. Use `POSTGRES_PASSWORD` for `docker compose -f deployment/compose.yaml up -d` or `DATABASE_PASSWORD` for `docker stack deploy -c deployment/swarm.compose.yaml postgres`. With node-local storage, pin the Swarm task to the node holding the data.
+Supply the password through the deployment environment, not the rendered files. Use `POSTGRES_PASSWORD` for `docker compose -f docker/compose.yaml up -d` or `DATABASE_PASSWORD` for `docker stack deploy -c docker/swarm.compose.yaml postgres`. With node-local storage, pin the Swarm task to the node holding the data.
 
 The [PostgreSQL image](https://hub.docker.com/_/postgres) initializes users and databases only on an empty data directory. This PostgreSQL 18 deployment mounts `/var/lib/postgresql`. Do not point it at a data directory from another major version without a migration.
 

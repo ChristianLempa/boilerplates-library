@@ -1,6 +1,6 @@
 ---
 boilerplates: 2
-slug: gitea-compose
+slug: gitea
 name: Gitea
 description: Lightweight, self-hosted Git service with a web interface for repository hosting, code review, issue tracking, and team collaboration. Written in Go.
 tags: [traefik]
@@ -12,7 +12,7 @@ draft: false
 
 Lightweight, self-hosted Git service with a web interface for repository hosting, code review, issue tracking, and team collaboration. Written in Go.
 
-Outputs: [`deployment/`](deployment/).
+Outputs: [`docker/`](docker/).
 
 ## Before you start
 
@@ -30,7 +30,7 @@ The bundled MySQL service also uses `DATABASE_PASSWORD` for its root account.
 
 ## Start Gitea
 
-From `deployment/`, run `docker compose up -d`. Open the web interface (host
+From `docker/`, run `docker compose up -d`. Open the web interface (host
 port 3000 by default), review the installer settings and create an administrator
 account. Back up the application volume and the database together.
 

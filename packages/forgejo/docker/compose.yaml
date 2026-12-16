@@ -1,0 +1,149 @@
+<## @network
+@label Networking
+##>
+services:
+  << service_name | default("forgejo") >>:
+    image: codeberg.org/forgejo/forgejo:15.0.2
+    <% input restart_policy: ["unless-stopped", "always", "on-failure", "no"] | default("unless-stopped") %>
+    restart: "<< restart_policy >>"
+    <% input database.type: ["sqlite", "postgres", "mysql"] | default("sqlite") %>
+    environment:
+      <## @security.uid Linux user ID that owns the repository files. ##>
+      <## @security.gid Linux group ID that owns the repository files. ##>
+      - USER_UID=<< int(security.uid) | default(1000) >>
+      - USER_GID=<< int(security.gid) | default(1000) >>
+      <%- if database.type != 'sqlite' %>
+      - FORGEJO__database__DB_TYPE=<< database.type >>
+      <## Connect to an existing server instead of starting one in this stack. ##>
+      <% input database.external | default(false) %>
+      <## @database.host Hostname reachable from the application container, optionally followed by a port. ##>
+      <%- if database.external %>
+      - FORGEJO__database__HOST=<< database.host | default("postgres") >>
+      <%- else %>
+      - FORGEJO__database__HOST=<< service_name >>_db
+      <%- endif %>
+      - FORGEJO__database__NAME=<< database.name | default("forgejo") >>
+      - FORGEJO__database__USER=${DATABASE_USER:-<< database.user | default("forgejo") >>}
+      - FORGEJO__database__PASSWD=${DATABASE_PASSWORD:?Set DATABASE_PASSWORD}
+      <%- endif %>
+      <## Host port advertised in SSH clone URLs. ##>
+      - FORGEJO__server__SSH_PORT=<< int(network.ssh_port) | min(1) | max(65535) | default(2222) >>
+      <## @traefik Route HTTP through Traefik instead of publishing a host port. ##>
+      <% input traefik.enabled | default(false) %>
+      <%- if not traefik.enabled %>
+      <## Base URL for generated links, including the port for direct HTTP access. ##>
+      - FORGEJO__server__ROOT_URL=<< url(public_url) | default("https://forgejo.home.arpa") >>
+      <%- else %>
+      - FORGEJO__server__ROOT_URL=https://<< traefik.hostname >>
+      <%- endif %>
+    <%- if traefik.enabled or (database.type != 'sqlite' and not database.external) %>
+    networks:
+    <%- if database.type != 'sqlite' and not database.external %>
+      - << service_name >>_backend
+    <%- endif %>
+    <%- if traefik.enabled %>
+      <## Existing Docker network shared with Traefik. ##>
+      - << traefik.network | default("traefik") >>
+    <%- endif %>
+    <%- endif %>
+    ports:
+      <%- if not traefik.enabled %>
+      <## Host port for direct web access. ##>
+      - "<< int(network.http_port) | min(1) | max(65535) | default(3000) >>:3000"
+      <%- endif %>
+      - "<< network.ssh_port >>:22"
+    volumes:
+      <## Leave blank to use the service name followed by _data. ##>
+      <% input storage.data_volume | default("") %>
+      - << storage.data_volume if storage.data_volume != "" else service_name ~ "_data" >>:/data
+      - /etc/timezone:/etc/timezone:ro
+      - /etc/localtime:/etc/localtime:ro
+    <%- if traefik.enabled %>
+    <## @traefik.hostname DNS name pointing to the proxy, without a scheme or port.
+    @example forgejo.home.arpa
+    ##>
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=<< traefik.network >>
+      - traefik.http.services.<< service_name >>_web.loadBalancer.server.port=3000
+      - traefik.http.routers.<< service_name >>_http.service=<< service_name >>_web
+      - traefik.http.routers.<< service_name >>_http.rule=Host(`<< traefik.hostname >>`)
+      - traefik.http.routers.<< service_name >>_http.entrypoints=<< traefik.entrypoint | default("web") >>
+      <## Add an HTTPS router alongside the HTTP router.
+      @label TLS
+      ##>
+      <% input traefik.tls_enabled | default(false) %>
+      <%- if traefik.tls_enabled %>
+      - traefik.http.routers.<< service_name >>_https.service=<< service_name >>_web
+      - traefik.http.routers.<< service_name >>_https.rule=Host(`<< traefik.hostname >>`)
+      - traefik.http.routers.<< service_name >>_https.entrypoints=<< traefik.tls_entrypoint | default("websecure") >>
+      - traefik.http.routers.<< service_name >>_https.tls=true
+      <## @traefik.tls_certresolver Certificate resolver configured in Traefik.
+      @label TLS certificate resolver
+      ##>
+      - traefik.http.routers.<< service_name >>_https.tls.certresolver=<< traefik.tls_certresolver | default("cloudflare") >>
+      <%- endif %>
+    <%- endif %>
+    <%- if database.type != 'sqlite' and not database.external %>
+    depends_on:
+      - << service_name >>_db
+    <%- endif %>
+
+  <%- if database.type == 'postgres' and not database.external %>
+  << service_name >>_db:
+    image: docker.io/library/postgres:18
+    restart: "<< restart_policy >>"
+    environment:
+      <## IANA time zone for the container.
+      @example Europe/Berlin
+      ##>
+      - TZ=<< database.timezone | default("") >>
+      - POSTGRES_USER=${DATABASE_USER:-<< database.user >>}
+      - POSTGRES_PASSWORD=${DATABASE_PASSWORD:?Set DATABASE_PASSWORD}
+      - POSTGRES_DB=<< database.name >>
+    networks:
+      - << service_name >>_backend
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U << database.user >>"]
+      start_period: 30s
+      interval: 10s
+      timeout: 10s
+      retries: 5
+    volumes:
+      <## Leave blank to derive the database volume from the service name. ##>
+      <% input storage.database_volume | default("") %>
+      - << storage.database_volume if storage.database_volume != "" else service_name ~ "_db" >>:/var/lib/postgresql/data
+  <%- elif database.type == 'mysql' and not database.external %>
+  << service_name >>_db:
+    image: docker.io/library/mysql:8.1
+    restart: "<< restart_policy >>"
+    environment:
+      - MYSQL_USER=${DATABASE_USER:-<< database.user >>}
+      - MYSQL_PASSWORD=${DATABASE_PASSWORD:?Set DATABASE_PASSWORD}
+      - MYSQL_DATABASE=<< database.name >>
+      - MYSQL_ROOT_PASSWORD=${DATABASE_PASSWORD:?Set DATABASE_PASSWORD}
+    networks:
+      - << service_name >>_backend
+    volumes:
+      - << storage.database_volume if storage.database_volume != "" else service_name ~ "_db" >>:/var/lib/mysql
+  <%- endif %>
+
+volumes:
+  << storage.data_volume if storage.data_volume != "" else service_name ~ "_data" >>:
+    driver: local
+  <%- if database.type != 'sqlite' and not database.external %>
+  << storage.database_volume if storage.database_volume != "" else service_name ~ "_db" >>:
+    driver: local
+  <%- endif %>
+
+<%- if traefik.enabled or (database.type != 'sqlite' and not database.external) %>
+networks:
+  <%- if database.type == 'sqlite' or not database.external %>
+  << service_name >>_backend:
+    driver: bridge
+  <%- endif %>
+  <%- if traefik.enabled %>
+  << traefik.network >>:
+    external: true
+  <%- endif %>
+<%- endif %>

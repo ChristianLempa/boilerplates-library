@@ -1,0 +1,85 @@
+<## @network
+@label Networking
+##>
+---
+services:
+  << service_name | default("prometheus") >>:
+    image: docker.io/prom/prometheus:v3.11.3
+    <% input restart_policy: ["unless-stopped", "always", "on-failure", "no"] | default("unless-stopped") %>
+    restart: "<< restart_policy >>"
+    command:
+      - --config.file=/etc/prometheus/prometheus.yaml
+      <## @metrics.retention_time How long to keep samples, for example 30d or 1y. ##>
+      - --storage.tsdb.retention.time=<< metrics.retention_time | default("15d") >>
+      <## @metrics.retention_size Limit storage by size, for example 5GB or 1TB. Use 0 for no size limit. ##>
+      <% input metrics.retention_size | default("0") %>
+      <%- if metrics.retention_size != '0' %>
+      - --storage.tsdb.retention.size=<< metrics.retention_size >>
+      <%- endif %>
+      <## Accept samples pushed by remote write clients at /api/v1/write.
+      @label Remote write receiver
+      ##>
+      <%- if metrics.remote_write_enabled | default(false) %>
+      - --web.enable-remote-write-receiver
+      <%- endif %>
+      <## @traefik Route the web interface through Traefik instead of publishing its ports. ##>
+      <%- if traefik.enabled | default(false) %>
+      <## @traefik.tls_enabled Add an HTTPS router alongside the HTTP router.
+      @label TLS
+      ##>
+      <%- if traefik.tls_enabled | default(false) %>
+      <## @traefik.hostname DNS name matched by the Traefik routers, without a scheme or path.
+      @example prometheus.home.arpa
+      ##>
+      - --web.external-url=https://<< traefik.hostname >>
+      <%- else %>
+      - --web.external-url=http://<< traefik.hostname >>
+      <%- endif %>
+      <%- endif %>
+    <%- if not traefik.enabled %>
+    ports:
+      - "<< int(network.http_port) | min(1) | max(65535) | default(9090) >>:9090"
+    <%- endif %>
+    volumes:
+      <## @storage.data_volume Leave blank to derive the volume name from the service name.
+      @example prometheus_data
+      ##>
+      <% input storage.data_volume | default("") %>
+      - << storage.data_volume if storage.data_volume != '' else service_name ~ "_data" >>:/prometheus
+      - ./config/prometheus.yaml:/etc/prometheus/prometheus.yaml:ro
+    <%- if traefik.enabled %>
+    networks:
+      <## @traefik.network Existing Docker network shared with Traefik. ##>
+      << traefik.network | default("traefik") >>:
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=<< traefik.network >>
+      - traefik.http.services.<< service_name >>_web.loadBalancer.server.port=9090
+      - traefik.http.routers.<< service_name >>_http.service=<< service_name >>_web
+      - traefik.http.routers.<< service_name >>_http.rule=Host(`<< traefik.hostname >>`)
+      <## @traefik.entrypoint Entrypoint name configured in Traefik.
+      @label HTTP entrypoint
+      ##>
+      - traefik.http.routers.<< service_name >>_http.entrypoints=<< traefik.entrypoint | default("web") >>
+      <%- if traefik.tls_enabled %>
+      - traefik.http.routers.<< service_name >>_https.service=<< service_name >>_web
+      - traefik.http.routers.<< service_name >>_https.rule=Host(`<< traefik.hostname >>`)
+      <## @traefik.tls_entrypoint Entrypoint name configured in Traefik. ##>
+      - traefik.http.routers.<< service_name >>_https.entrypoints=<< traefik.tls_entrypoint | default("websecure") >>
+      - traefik.http.routers.<< service_name >>_https.tls=true
+      <## @traefik.tls_certresolver Certificate resolver configured in Traefik.
+      @label Certificate resolver
+      ##>
+      - traefik.http.routers.<< service_name >>_https.tls.certresolver=<< traefik.tls_certresolver | default("cloudflare") >>
+      <%- endif %>
+    <%- endif %>
+
+volumes:
+  << storage.data_volume if storage.data_volume != '' else service_name ~ "_data" >>:
+    driver: local
+
+<%- if traefik.enabled %>
+networks:
+  << traefik.network >>:
+    external: true
+<%- endif %>

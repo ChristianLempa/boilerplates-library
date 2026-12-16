@@ -1,6 +1,6 @@
 ---
 boilerplates: 2
-slug: cloudflared-compose
+slug: cloudflare
 name: Cloudflare
 description: Cloudflare Tunnel connector deployment and Terraform resources for DNS, tunnels, and Access.
 tags: []
@@ -12,7 +12,7 @@ draft: false
 
 Cloudflare Tunnel connector deployment and Terraform resources for DNS, tunnels, and Access.
 
-Outputs: [`deployment/`](deployment/), [`terraform/`](terraform/).
+Outputs: [`docker/`](docker/), [`terraform/`](terraform/).
 
 The Compose file runs the tunnel connector. Select the Terraform resources you need; the Access application, policy, and data lookup files in `terraform/` belong together. Configure the Cloudflare provider and supply credentials outside the package.
 
@@ -20,7 +20,7 @@ The Compose file runs the tunnel connector. Select the Terraform resources you n
 
 1. Create a [remotely managed tunnel](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/) and supply its `TUNNEL_TOKEN` through the Docker Compose environment.
 2. Connect the origin to the connector's Docker network. By default, Compose expects an existing network named `proxy`. The origin URL must resolve from inside the connector, not just from the host.
-3. From `deployment/`, run `docker compose up -d` and check `docker compose logs` for a successful connection.
+3. From `docker/`, run `docker compose up -d` and check `docker compose logs` for a successful connection.
 
 ## Use the Terraform resources
 

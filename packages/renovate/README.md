@@ -1,6 +1,6 @@
 ---
 boilerplates: 2
-slug: renovate-compose
+slug: renovate
 name: Renovate
 description: Self-hosted Mend Renovate CE worker for GitLab that scans repositories and opens dependency update merge requests.
 tags: [traefik]
@@ -12,7 +12,7 @@ draft: false
 
 Self-hosted Mend Renovate CE worker for GitLab that scans repositories and opens dependency update merge requests.
 
-Outputs: [`deployment/`](deployment/).
+Outputs: [`docker/`](docker/).
 
 Choose one deployment variant and keep its companion files beside it.
 
@@ -22,7 +22,7 @@ Review the [Mend Renovate Community Edition documentation](https://docs.renovate
 
 Supply the credentials and webhook secret through the environment of the deployment command, not the template:
 
-- **Compose:** set `MEND_RNV_LICENSE_KEY`, `MEND_RNV_GITLAB_PAT` and `MEND_RNV_WEBHOOK_SECRET`. From the rendered package, run `docker compose -f deployment/compose.yaml up -d`.
-- **Swarm:** set `LICENSE_KEY`, `GIT_TOKEN` and `WEBHOOK_SECRET` on the manager. Run `docker stack deploy -c deployment/swarm.compose.yaml renovate`.
+- **Compose:** set `MEND_RNV_LICENSE_KEY`, `MEND_RNV_GITLAB_PAT` and `MEND_RNV_WEBHOOK_SECRET`. From the rendered package, run `docker compose -f docker/compose.yaml up -d`.
+- **Swarm:** set `LICENSE_KEY`, `GIT_TOKEN` and `WEBHOOK_SECRET` on the manager. Run `docker stack deploy -c docker/swarm.compose.yaml renovate`.
 
 Without Traefik the worker publishes port 8080 by default. With Traefik, attach the proxy to the configured external network and point the hostname at the proxy. Check `/health` on the worker, then configure the GitLab webhook with the same secret used for deployment.

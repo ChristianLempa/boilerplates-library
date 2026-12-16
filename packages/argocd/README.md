@@ -1,6 +1,6 @@
 ---
 boilerplates: 2
-slug: argocd-helm
+slug: argocd
 name: Argo CD
 description: Helm release values for Argo CD with ingress, TLS, controller or repo-server sizing, Dex, Redis, and metrics toggles for homelab GitOps clusters.
 tags: [gitops, kubernetes, traefik]
@@ -12,11 +12,11 @@ draft: false
 
 Helm release values for Argo CD with ingress, TLS, controller or repo-server sizing, Dex, Redis, and metrics toggles for homelab GitOps clusters.
 
-Outputs: [`deployment/`](deployment/).
+Outputs: [`helm-release/`](helm-release/).
 
 ## Install with Helm
 
-Use a Kubernetes cluster with Helm and `kubectl` pointed at the intended context. Use the repository and chart version in [`deployment/values.yaml`](deployment/values.yaml) to install the [Argo CD chart](https://argoproj.github.io/argo-helm/) with `-f deployment/values.yaml` in a dedicated namespace such as `argocd`.
+Use a Kubernetes cluster with Helm and `kubectl` pointed at the intended context. Use the repository and chart version in [`helm-release/values.yaml`](helm-release/values.yaml) to install the [Argo CD chart](https://argoproj.github.io/argo-helm/) with `-f helm-release/values.yaml` in a dedicated namespace such as `argocd`.
 
 Point DNS at your ingress controller and match the public URL to the ingress hostname and path. The default configuration expects Traefik to terminate TLS. Provision the named TLS Secret in the release namespace or enable cert-manager and select an existing ClusterIssuer. If you disable ingress, review `server.insecure` before exposing the service another way.
 

@@ -22,9 +22,7 @@ spec:
           cloudflare:
             apiTokenSecretRef:
               <## @cloudflare Reference existing Kubernetes Secrets by name and key, not by token value. ##>
-              <## Secret in the cluster resource namespace, normally cert-manager.
-              @label ClusterIssuer Secret name
-              ##>
+              <## Secret in the cluster resource namespace, normally cert-manager. ##>
               name: << cloudflare.clusterissuer_secret_name | default("cloudflare-api-token-secret") >>
               key: << cloudflare.clusterissuer_secret_key | default("api-token") >>
         <## Optional comma-separated zones for either DNS-01 solver. Leave blank to omit the selector.

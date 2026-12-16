@@ -1,6 +1,6 @@
 ---
 boilerplates: 2
-slug: forgejo-compose
+slug: forgejo
 name: Forgejo
 description: Self-hosted lightweight software forge for Git repository hosting, code review, issue tracking, package publishing, and team collaboration.
 tags: [traefik]
@@ -12,7 +12,7 @@ draft: false
 
 Self-hosted lightweight software forge for Git repository hosting, code review, issue tracking, package publishing, and team collaboration.
 
-Outputs: [`deployment/`](deployment/).
+Outputs: [`docker/`](docker/).
 
 ## Before you start
 
@@ -30,7 +30,7 @@ The bundled MySQL service also uses `DATABASE_PASSWORD` for its root account.
 
 ## Start Forgejo
 
-From `deployment/`, run `docker compose up -d`. Open the web interface (host
+From `docker/`, run `docker compose up -d`. Open the web interface (host
 port 3000 by default), review the installer settings and create an administrator
 account. Back up the application volume and the database together.
 

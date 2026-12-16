@@ -172,7 +172,6 @@
 
     k3s_postinstall_defaults:
       <## ACME registration email. If left blank, provide it in Ansible before creating the issuer.
-      @label ACME email
       @example me@example.com
       ##>
       cert_manager_acme_email: << cert_manager.acme_email | default('') | tojson >>

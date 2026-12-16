@@ -1,0 +1,82 @@
+<## @network
+@label Networking
+##>
+---
+services:
+  << service_name | default("renovate") >>:
+    image: ghcr.io/mend/renovate-ce:14.5.0-full
+    container_name: << container_name | default("renovate") >>
+    restart: "<< restart_policy: ['unless-stopped', 'always', 'on-failure', 'no'] | default('unless-stopped') >>"
+    hostname: << network.hostname | default("renovate") >>
+    <## @traefik Route webhooks through Traefik instead of publishing a host port. ##>
+    <%- if traefik.enabled | default(false) %>
+    networks:
+      <## External network shared with the proxy. ##>
+      << traefik.network | default("traefik") >>:
+    <%- else %>
+    ports:
+      <## Published HTTP port for the webhook listener. ##>
+      - "<< int(network.http_port) | min(1) | max(65535) | default(8080) >>:8080"
+    <%- endif %>
+    environment:
+      - MEND_RNV_ACCEPT_TOS=y
+      - MEND_RNV_LICENSE_KEY=${MEND_RNV_LICENSE_KEY:?Set MEND_RNV_LICENSE_KEY}
+      - MEND_RNV_PLATFORM=gitlab
+      <## GitLab API base URL, including the /api/v4/ suffix. ##>
+      - MEND_RNV_ENDPOINT=<< url(renovate_endpoint) | default("https://gitlab.com/api/v4/") >>
+      - MEND_RNV_GITLAB_PAT=${MEND_RNV_GITLAB_PAT:?Set MEND_RNV_GITLAB_PAT}
+      - MEND_RNV_WEBHOOK_SECRET=${MEND_RNV_WEBHOOK_SECRET:?Set MEND_RNV_WEBHOOK_SECRET}
+      - MEND_RNV_SERVER_PORT=8080
+      <## Discover repositories visible to the bot account. ##>
+      - RENOVATE_AUTODISCOVER=<< renovate_autodiscover | default(false) | lower >>
+      <% input timezone | default("UTC") %>
+      <%- if timezone != "" %>
+      - TZ=<< timezone >>
+      <%- endif %>
+      <## Choose inherit to leave LOG_LEVEL unset.
+      @label Log level
+      ##>
+      <% input logging.level: ["inherit", "debug", "info", "warn", "error"] | default("inherit") %>
+      <%- if logging.level != "inherit" %>
+      - LOG_LEVEL=<< logging.level >>
+      <%- endif %>
+    <%- if traefik.enabled %>
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=<< traefik.network >>
+      - traefik.http.services.<< service_name >>.loadbalancer.server.port=8080
+      <## Hostname GitLab uses to deliver webhooks, without a scheme.
+      @example renovate.home.arpa
+      ##>
+      <% input traefik.hostname %>
+      - traefik.http.routers.<< service_name >>-http.rule=Host(`<< traefik.hostname >>`)
+      - traefik.http.routers.<< service_name >>-http.entrypoints=<< traefik.entrypoint | default("web") >>
+      <%- if traefik.tls_enabled | default(false) %>
+      - traefik.http.routers.<< service_name >>-https.rule=Host(`<< traefik.hostname >>`)
+      <## @traefik.tls_entrypoint HTTPS entrypoint for Docker Compose.
+      @label TLS entrypoint (Compose)
+      ##>
+      - traefik.http.routers.<< service_name >>-https.entrypoints=<< traefik.tls_entrypoint | default("websecure") >>
+      - traefik.http.routers.<< service_name >>-https.tls=true
+      <## Leave blank if Traefik already has a certificate for this hostname.
+      @label Certificate resolver
+      @example cloudflare
+      ##>
+      <% input traefik.tls_certresolver | default("") %>
+      <%- if traefik.tls_certresolver != "" %>
+      - traefik.http.routers.<< service_name >>-https.tls.certresolver=<< traefik.tls_certresolver >>
+      <%- endif %>
+      <%- endif %>
+    <%- endif %>
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+<%- if traefik.enabled %>
+networks:
+  << traefik.network >>:
+    external: true
+<%- endif %>

@@ -18,12 +18,12 @@ def values_files():
     if packages.is_symlink():
         raise SystemExit(f"{packages}: expected a real directory")
     for package in sorted(packages.iterdir()):
-        deployment = package / "deployment"
-        if package.is_symlink() or deployment.is_symlink():
-            raise SystemExit(f"{deployment}: symlinks are not allowed")
-        if not deployment.is_dir():
+        release = package / "helm-release"
+        if package.is_symlink() or release.is_symlink():
+            raise SystemExit(f"{release}: symlinks are not allowed")
+        if not release.is_dir():
             continue
-        for path in sorted(deployment.iterdir()):
+        for path in sorted(release.iterdir()):
             relative = path.relative_to(ROOT).as_posix()
             selected = any(selector.search(relative) for selector in selectors)
             if selected != bool(re.fullmatch(r"(?:.+\.)?values\.ya?ml", path.name)):

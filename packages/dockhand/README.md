@@ -1,6 +1,6 @@
 ---
 boilerplates: 2
-slug: dockhand-compose
+slug: dockhand
 name: Dockhand
 description: Modern Docker management UI with Compose stack support, Git-based stack deployments, and optional OIDC authentication.
 tags: [traefik, postgresql, sqlite]
@@ -12,7 +12,7 @@ draft: false
 
 Modern Docker management UI with Compose stack support, Git-based stack deployments, and optional OIDC authentication.
 
-Outputs: [`deployment/`](deployment/).
+Outputs: [`docker/`](docker/).
 
 ## Before you start
 
@@ -28,7 +28,7 @@ the deployment environment and keep a secure backup for restores.
 
 ## Start Dockhand
 
-From `deployment/`, run `docker compose up -d`. Open the host on the published
+From `docker/`, run `docker compose up -d`. Open the host on the published
 HTTP port (3000 by default). For Traefik, make sure the external Docker network
 exists and the hostname points to the proxy, then open that hostname instead.
 

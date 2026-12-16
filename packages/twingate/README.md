@@ -1,6 +1,6 @@
 ---
 boilerplates: 2
-slug: twingate-connector-compose
+slug: twingate
 name: Twingate
 description: Lightweight agent that establishes secure zero-trust connections between your private network and the Twingate service, allowing authorized users to access internal resources without a VPN.
 tags: []
@@ -12,7 +12,7 @@ draft: true
 
 Lightweight agent that establishes secure zero-trust connections between your private network and the Twingate service, allowing authorized users to access internal resources without a VPN.
 
-Outputs: [`deployment/`](deployment/), [`kubernetes/`](kubernetes/).
+Outputs: [`docker/`](docker/), [`kubernetes/`](kubernetes/).
 
 Choose Compose, Swarm, or Kubernetes. The Kubernetes resource requires the Twingate Operator and its CRD. Supply connector credentials through the mechanism referenced by your deployment.
 
@@ -22,8 +22,8 @@ Create a connector for your Remote Network in the Twingate Admin Console. Choose
 
 From the rendered package root, choose one command:
 
-- Compose: `docker compose -f deployment/compose.yaml up -d`
-- Swarm: run `docker stack deploy -c deployment/swarm.compose.yaml twingate` on a manager. Keep one replica per token pair; scaling a service repeats its environment across tasks.
+- Compose: `docker compose -f docker/compose.yaml up -d`
+- Swarm: run `docker stack deploy -c docker/swarm.compose.yaml twingate` on a manager. Keep one replica per token pair; scaling a service repeats its environment across tasks.
 
 ## Kubernetes
 

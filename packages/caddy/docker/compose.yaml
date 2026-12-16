@@ -1,0 +1,72 @@
+<## @network
+@label Networking
+##>
+services:
+  << service_name | default("caddy") >>:
+    image: docker.io/library/caddy:2.11.2-alpine
+    restart: '<< restart_policy: ["unless-stopped", "always", "on-failure", "no"] | default("unless-stopped") >>'
+    <## Leave blank to omit the TZ environment variable.
+    @example UTC
+    ##>
+    <% input timezone | default("") %>
+    <%- if timezone != "" %>
+    environment:
+      - TZ=<< timezone >>
+    <%- endif %>
+    ports:
+      <## Host port mapped to TCP port 80. ##>
+      - "<< int(network.http_port) | min(1) | max(65535) | default(80) >>:80"
+      <## Host port mapped to both TCP and UDP port 443. ##>
+      - "<< int(network.https_port) | min(1) | max(65535) | default(443) >>:443"
+      - "<< network.https_port >>:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./config:/etc/caddy/config:ro
+      <## @webserver Serve a static site from the read-only /srv directory. ##>
+      <% input bool(webserver.enabled) | default(false) %>
+      <%- if webserver.enabled %>
+      <## Mount a host directory or use a Docker-managed NFS volume. ##>
+      <% input storage.mode: ["bind", "nfs"] | default("bind") %>
+      <%- if storage.mode == 'bind' %>
+      - << storage.content_path | default("./data") >>:/srv:ro
+      <%- elif storage.mode == 'nfs' %>
+      <## Leave blank to use caddy_site for the NFS volume. ##>
+      <% input storage.site_volume | default("") %>
+      - << storage.site_volume if storage.site_volume != "" else 'caddy_site' >>:/srv:ro
+      <%- endif %>
+      <%- endif %>
+      <## Leave blank to store certificates and account data in caddy_data. ##>
+      <% input storage.data_volume | default("") %>
+      - << storage.data_volume if storage.data_volume != "" else 'caddy_data' >>:/data
+      <## Leave blank to use caddy_config for persisted configuration. ##>
+      <% input storage.config_volume | default("") %>
+      - << storage.config_volume if storage.config_volume != "" else 'caddy_config' >>:/config
+    networks:
+      - << network.name | default("caddy") >>
+
+networks:
+  << network.name >>:
+    <## Join an existing Docker network instead of creating a bridge network. ##>
+    <%- if network.external | default(false) %>
+    external: true
+    <%- else %>
+    driver: bridge
+    name: << network.name >>
+    <%- endif %>
+
+volumes:
+<%- if webserver.enabled %>
+<%- if storage.mode == 'nfs' %>
+  << storage.site_volume if storage.site_volume != "" else 'caddy_site' >>:
+    driver: local
+    driver_opts:
+      type: nfs
+      <## @storage.nfs_server Hostname or address of the NFSv4 server. ##>
+      <## @storage.nfs_options Additional mount options after addr and nfsvers. ##>
+      o: addr=<< storage.nfs_server | default("192.0.2.1") >>,nfsvers=4,<< storage.nfs_options | default("rw,nolock,soft") >>
+      <## Absolute path to the exported site directory on the NFS server. ##>
+      device: ":<< storage.nfs_path | default("/path/to/export") >>"
+<%- endif %>
+<%- endif %>
+  << storage.data_volume if storage.data_volume != "" else 'caddy_data' >>:
+  << storage.config_volume if storage.config_volume != "" else 'caddy_config' >>:

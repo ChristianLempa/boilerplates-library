@@ -1,6 +1,6 @@
 ---
 boilerplates: 2
-slug: bind9-compose
+slug: bind9
 name: BIND 9
 description: The most widely used authoritative and recursive DNS server. This template includes example zones, TSIG authentication for secure zone transfers, and DNSSEC support.
 tags: [network, volume]
@@ -12,13 +12,13 @@ draft: false
 
 Run an authoritative and recursive DNS server with an example primary zone, optional TSIG and DNSSEC.
 
-Outputs: [`deployment/`](deployment/), [`terraform/`](terraform/).
+Outputs: [`docker/`](docker/), [`terraform/`](terraform/).
 
-Install Docker Compose and reserve TCP and UDP port 53 on the host for bridge or host networking. For macvlan, reserve an address on the target subnet instead. Choose and prepare one of the storage layouts below before starting `docker compose -f deployment/compose.yaml up -d`.
+Install Docker Compose and reserve TCP and UDP port 53 on the host for bridge or host networking. For macvlan, reserve an address on the target subnet instead. Choose and prepare one of the storage layouts below before starting `docker compose -f docker/compose.yaml up -d`.
 
 ## Use the rendered files directly
 
-Set `storage.mode=package` and keep [`compose.yaml`](deployment/compose.yaml), `config/` and `zones/` together under `deployment/`. Compose mounts `named.conf` and `named.conf.zones` read-only, leaving the image's built-in zone files visible. It mounts `zones/` at `/var/lib/bind` read-write and uses a named volume for `/var/cache/bind`.
+Set `storage.mode=package` and keep [`compose.yaml`](docker/compose.yaml), `config/` and `zones/` together under `docker/`. Compose mounts `named.conf` and `named.conf.zones` read-only, leaving the image's built-in zone files visible. It mounts `zones/` at `/var/lib/bind` read-write and uses a named volume for `/var/cache/bind`.
 
 Before starting, review the trusted networks in `config/named.conf` and replace the example loopback address for `ns1` in `zones/db.primary.zone`. Give the container's `bind` user write access to the zone directory and its data so BIND can create journals and signed zones. Treat this directory as live data: back it up and render future changes elsewhere.
 

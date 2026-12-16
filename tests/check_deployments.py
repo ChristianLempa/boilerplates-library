@@ -284,11 +284,11 @@ def check_postgres(compose_model, stack, v):
         equal((int(port["published"]), port["target"]), (v[f"network.{prefix}postgres_port"], 5432), "ports")
 
 
-def check_bind(tools, deployment, model, v):
+def check_bind(tools, docker, model, v):
     mounts = {m["target"]: m for m in model["services"]["bind9"]["volumes"]}
-    config = text(deployment / "config/named.conf")
-    zones = text(deployment / "config/named.conf.zones")
-    primary = text(deployment / "zones/db.primary.zone")
+    config = text(docker / "config/named.conf")
+    zones = text(docker / "config/named.conf.zones")
+    primary = text(docker / "zones/db.primary.zone")
     require('include "/etc/bind/named.conf.zones";' in config, "missing zone include")
     require('file "/var/lib/bind/db.primary.zone";' in zones, "wrong primary zone path")
     domain = v["dns.domain"]
@@ -306,9 +306,9 @@ def check_bind(tools, deployment, model, v):
         require("/etc/bind" not in mounts, "do not mask image zone files")
         for name in ("named.conf", "named.conf.zones"):
             mount = mounts[f"/etc/bind/{name}"]
-            equal((mount["source"], mount["read_only"]), (str(deployment / "config" / name), True), name)
+            equal((mount["source"], mount["read_only"]), (str(docker / "config" / name), True), name)
         zone = mounts["/var/lib/bind"]
-        equal((zone["source"], zone.get("read_only", False)), (str(deployment / "zones"), False), "zones")
+        equal((zone["source"], zone.get("read_only", False)), (str(docker / "zones"), False), "zones")
         equal(mounts["/var/cache/bind"]["type"], "volume", "cache")
         return
     for folder, target in (("config", "/etc/bind"), ("zones", "/var/lib/bind"), ("cache", "/var/cache/bind")):
@@ -420,14 +420,12 @@ def check_workloads(kube, v):
 
 
 def downstream(tools, output, package, v):
-    deployment = output / "deployment"
-    models = {}
-    helm = {}
-    for path in sorted(deployment.glob("*.y*ml")):
-        if path.stem.split(".")[-1] == "compose":
-            models[path.name] = compose(tools, path, package, v)
-        elif path.stem.split(".")[-1] == "values":
-            helm[path.name] = tools.helm(path)
+    docker = output / "docker"
+    models = {path.name: compose(tools, path, package, v)
+              for path in sorted(docker.glob("*.y*ml")) if path.stem.split(".")[-1] == "compose"}
+    helm = {path.name: tools.helm(path)
+            for path in sorted((output / "helm-release").glob("*.y*ml"))
+            if path.stem.split(".")[-1] == "values"}
     kube = {}
     for path in sorted((output / "kubernetes").rglob("*.y*ml")):
         for obj in tools.yaml(text(path)):
@@ -459,7 +457,7 @@ def downstream(tools, output, package, v):
         implicit = v["email.encryption"] == "tls"
         starttls = v["email.encryption"] == "starttls"
         if package == "gitlab":
-            config = text(deployment / "config/gitlab.rb")
+            config = text(docker / "config/gitlab.rb")
             for field, enabled in (("smtp_ssl", implicit), ("smtp_enable_starttls_auto", starttls)):
                 require(re.search(rf"gitlab_rails\['{field}'\]\s*= {str(enabled).lower()}$", config, re.M), field)
         else:
@@ -473,7 +471,7 @@ def downstream(tools, output, package, v):
     elif package == "postgres":
         check_postgres(models["compose.yaml"], models["swarm.compose.yaml"], v)
     elif package == "bind9":
-        check_bind(tools, deployment, models["compose.yaml"], v)
+        check_bind(tools, docker, models["compose.yaml"], v)
     elif package == "cert-manager" and v["acme.solver_type"] == "netcup-dns01":
         check_netcup(kube, helm, v)
     elif package == "cloudflare":
@@ -502,7 +500,7 @@ def downstream(tools, output, package, v):
     elif package == "netbird":
         services = models["compose.yaml"]["services"]
         server = services["netbird-server"]
-        config, = tools.yaml(text(deployment / "config/config.yaml"))
+        config, = tools.yaml(text(docker / "config/config.yaml"))
         mount, = [m for m in server["volumes"] if m["target"] == "/etc/netbird/config.yaml"]
         equal((mount["source"], mount["read_only"]), (tools.docker["NETBIRD_CONFIG_FILE"], True), "NetBird config")
         equal(server["command"], ["--config", mount["target"]], "NetBird server command")
@@ -511,14 +509,13 @@ def downstream(tools, output, package, v):
         equal(dashboard["NETBIRD_MGMT_API_ENDPOINT"], f"http://{v['public_hostname']}", "NetBird endpoint")
 
 
-def select_packages(selectors, templates):
+def select_packages(selectors, packages):
     if not selectors:
-        return templates.keys()
+        return packages
     selected = set()
     for selector in selectors:
         path = Path(os.path.abspath(selector))
-        matches = [p for p, template in templates.items() if selector in (p.name, template["slug"])
-                   or path == p or p in path.parents]
+        matches = [p for p in packages if selector == p.name or path == p or p in path.parents]
         require(len(matches) == 1, f"unknown or ambiguous package path/slug: {selector}")
         selected.add(matches[0])
     return sorted(selected)
@@ -544,7 +541,7 @@ def main():
                 "expected one CLI validation result per package")
         templates = dict(zip(packages, results))
         print(tools.run(sys.executable, "-I", "-B", TESTS / "check_helm_metadata.py"), end="")
-        selected = select_packages(args.packages, templates)
+        selected = select_packages(args.packages, packages)
         variants = json.loads(text(TESTS / "deployment_variants.json"))
         stale = variants.keys() - {p.name for p in packages}
         require(not stale, f"fixtures reference missing packages: {stale}")

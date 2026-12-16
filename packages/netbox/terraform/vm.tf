@@ -43,7 +43,6 @@ resource "netbox_virtual_machine" "<< resource_name >>" {
 <## @resources Record VM capacity in NetBox. ##>
 <%- if resources.enabled | default(false) %>
   <## Virtual CPU count.
-  @label vCPUs
   @unit vCPU
   ##>
   vcpus      = << resources.vcpus: range(1, 24, 1) | default(2) >>

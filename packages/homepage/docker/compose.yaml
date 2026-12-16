@@ -1,0 +1,129 @@
+<## @network
+@label Networking
+##>
+services:
+  << service_name | default("homepage") >>:
+    image: ghcr.io/gethomepage/homepage:v1.12.3
+    <% input restart_policy: ["unless-stopped", "always", "on-failure", "no"] | default("unless-stopped") %>
+    restart: "<< restart_policy >>"
+    <%- if container_name != "" %>
+    container_name: << container_name | default("homepage") >>
+    <%- endif %>
+    environment:
+      <## @traefik Route through an existing Traefik proxy instead of publishing a host port. ##>
+      <%- if traefik.enabled | default(false) %>
+      <## Hostname accepted by Homepage and matched by the Traefik router, without a scheme.
+      @example homepage.home.arpa
+      ##>
+      - HOMEPAGE_ALLOWED_HOSTS=<< traefik.hostname >>
+      <%- else %>
+      - HOMEPAGE_ALLOWED_HOSTS=localhost:<< network.http_port >>,127.0.0.1:<< network.http_port >>
+      <%- endif %>
+      <%- if timezone != "" %>
+      <## Leave blank to use the image's time zone.
+      @example Europe/Berlin
+      ##>
+      - TZ=<< timezone | default("") >>
+      <%- endif %>
+      <## Select default to leave LOG_LEVEL unset.
+      @label Log level
+      ##>
+      <% input logging.level: ["default", "debug", "info", "warn", "error"] | default("default") %>
+      <%- if logging.level != "default" %>
+      - LOG_LEVEL=<< logging.level >>
+      <%- endif %>
+    <%- if traefik.enabled %>
+    networks:
+      <## External network shared with Traefik. ##>
+      << traefik.network | default("traefik") >>:
+    <%- endif %>
+    <%- if not traefik.enabled %>
+    ports:
+      <## Port published on the Docker host. ##>
+      - "<< int(network.http_port) | min(1) | max(65535) | default(3000) >>:3000"
+    <%- endif %>
+    volumes:
+      <## @storage Choose local Docker volumes, a host bind mount or NFS storage. ##>
+      <% input storage.mode: ["volume", "bind", "nfs"] | default("volume") %>
+      <%- if storage.mode == 'bind' %>
+      <## @storage.base_path Parent directory for the service's config, images and icons folders. ##>
+      - << storage.base_path | default("/mnt/storage") >>/<< service_name >>/config:/app/config
+      - << storage.base_path >>/<< service_name >>/images:/app/images
+      - << storage.base_path >>/<< service_name >>/icons:/app/icons
+      <%- else %>
+      <## Compose volume name. Leave blank to use the service name with _config.
+      @example homepage_config
+      ##>
+      <% input storage.config_volume | default("") %>
+      <## Compose volume name. Leave blank to use the service name with _images.
+      @example homepage_images
+      ##>
+      <% input storage.images_volume | default("") %>
+      <## Compose volume name. Leave blank to use the service name with _icons.
+      @example homepage_icons
+      ##>
+      <% input storage.icons_volume | default("") %>
+      - << storage.config_volume if storage.config_volume != "" else service_name ~ "_config" >>:/app/config
+      - << storage.images_volume if storage.images_volume != "" else service_name ~ "_images" >>:/app/images
+      - << storage.icons_volume if storage.icons_volume != "" else service_name ~ "_icons" >>:/app/icons
+      <%- endif %>
+    <%- if traefik.enabled %>
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=<< traefik.network >>
+      - traefik.http.services.<< service_name >>-web.loadbalancer.server.port=3000
+      - traefik.http.routers.<< service_name >>-http.service=<< service_name >>-web
+      - traefik.http.routers.<< service_name >>-http.rule=Host(`<< traefik.hostname >>`)
+      - traefik.http.routers.<< service_name >>-http.entrypoints=<< traefik.entrypoint | default("web") >>
+      <## Also serve HTTPS using a certificate resolver configured in Traefik. ##>
+      <%- if traefik.tls_enabled | default(false) %>
+      - traefik.http.routers.<< service_name >>-https.service=<< service_name >>-web
+      - traefik.http.routers.<< service_name >>-https.rule=Host(`<< traefik.hostname >>`)
+      - traefik.http.routers.<< service_name >>-https.entrypoints=<< traefik.tls_entrypoint | default("websecure") >>
+      - traefik.http.routers.<< service_name >>-https.tls=true
+      - traefik.http.routers.<< service_name >>-https.tls.certresolver=<< traefik.tls_certresolver | default("cloudflare") >>
+      <%- endif %>
+    <%- endif %>
+
+<%- if traefik.enabled %>
+networks:
+  << traefik.network >>:
+    external: true
+<%- endif %>
+
+<%- if storage.mode == 'volume' %>
+volumes:
+  << storage.config_volume if storage.config_volume != "" else service_name ~ "_config" >>:
+  << storage.images_volume if storage.images_volume != "" else service_name ~ "_images" >>:
+  << storage.icons_volume if storage.icons_volume != "" else service_name ~ "_icons" >>:
+<%- elif storage.mode == 'nfs' %>
+<## Address of the NFS server reachable from each Docker host.
+@example nas.home.arpa
+##>
+<% input storage.nfs_server | default("") %>
+<## Export containing the config, images and icons directories.
+@example /export/app
+##>
+<% input storage.nfs_path | default("") %>
+<## Comma-separated mount options passed to Docker's local driver. ##>
+<% input storage.nfs_options | default("nfsvers=4,soft,timeo=180,intr") %>
+volumes:
+  << storage.config_volume if storage.config_volume != "" else service_name ~ "_config" >>:
+    driver: local
+    driver_opts:
+      type: nfs
+      o: addr=<< storage.nfs_server >>,<< storage.nfs_options >>
+      device: ":<< storage.nfs_path >>/config"
+  << storage.images_volume if storage.images_volume != "" else service_name ~ "_images" >>:
+    driver: local
+    driver_opts:
+      type: nfs
+      o: addr=<< storage.nfs_server >>,<< storage.nfs_options >>
+      device: ":<< storage.nfs_path >>/images"
+  << storage.icons_volume if storage.icons_volume != "" else service_name ~ "_icons" >>:
+    driver: local
+    driver_opts:
+      type: nfs
+      o: addr=<< storage.nfs_server >>,<< storage.nfs_options >>
+      device: ":<< storage.nfs_path >>/icons"
+<%- endif %>

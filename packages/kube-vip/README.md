@@ -1,6 +1,6 @@
 ---
 boilerplates: 2
-slug: kube-vip-kubernetes
+slug: kube-vip
 name: Kube-vip
 description: Practical kube-vip DaemonSet bootstrap with RBAC for control-plane virtual IPs and optional Service LoadBalancer handling in bare-metal clusters.
 tags: []

@@ -1,6 +1,6 @@
 ---
 boilerplates: 2
-slug: checkmk-compose
+slug: checkmk
 name: Checkmk
 description: Checkmk deployment, agent installation, and host registration.
 tags: [traefik]
@@ -12,11 +12,11 @@ draft: false
 
 Checkmk deployment, agent installation, and host registration.
 
-Outputs: [`deployment/`](deployment/), [`ansible/`](ansible/).
+Outputs: [`docker/`](docker/), [`ansible/`](ansible/).
 
 ## Start the monitoring site
 
-Supply `CMK_PASSWORD` in the Docker Compose environment before starting the site. From `deployment/`, run `docker compose config -q` and `docker compose up -d`. With the defaults, open `http://localhost:5000/cmk/`. With Traefik enabled, use the configured hostname instead: the web port is not published directly. Create the external Docker network first and attach Traefik to it.
+Supply `CMK_PASSWORD` in the Docker Compose environment before starting the site. From `docker/`, run `docker compose config -q` and `docker compose up -d`. With the defaults, open `http://localhost:5000/cmk/`. With Traefik enabled, use the configured hostname instead: the web port is not published directly. Create the external Docker network first and attach Traefik to it.
 
 ## Register a host
 

@@ -13,9 +13,9 @@ Browse [`packages/`](packages/) by service or workflow. Each directory is one Bo
 | Output | Location under `packages/<service>/` |
 | --- | --- |
 | Package notes and prerequisites | `README.md` |
-| Docker Compose | `deployment/compose.yaml` |
-| Docker Swarm | `deployment/swarm.compose.yaml` |
-| Helm chart values | `deployment/values.yaml` or `deployment/<component>.values.yaml` (`.yml` also works) |
+| Docker Compose | `docker/compose.yaml` |
+| Docker Swarm | `docker/swarm.compose.yaml` |
+| Helm chart values | `helm-release/values.yaml` or `helm-release/<component>.values.yaml` (`.yml` also works) |
 | Kubernetes resources | `kubernetes/` (grouped by subject in the generic Kubernetes package) |
 | Terraform providers and resources | `terraform/*.tf` |
 | Ansible playbooks and companion files | `ansible/` |
@@ -24,7 +24,7 @@ Browse [`packages/`](packages/) by service or workflow. Each directory is one Bo
 
 ## How To Use
 
-Use the [Boilerplates app or standalone CLI](https://github.com/christianlempa/boilerplates) with support for the **0.3.0** source format. In the app, set your Git Library source path to `packages` with recursive discovery off. Each marked README identifies one service. The slug can differ from the directory name.
+Use the [Boilerplates app or standalone CLI](https://github.com/christianlempa/boilerplates) with support for the **0.3.0** source format. In the app, set your Git Library source path to `packages` with recursive discovery off. Each service has one slug, exactly its directory name. For example, `packages/traefik/` uses `traefik` for Compose, Swarm and Helm.
 
 Open a service, review its guide and customize the inputs. Filtering the form to a file doesn't limit a whole-package download: other outputs can still need values. Generate the package, then use just the deployment option and companion files you need.
 
@@ -37,7 +37,9 @@ boilerplates use ./packages/postgres --source portable --output ./generated-post
 
 Review ports, volumes, hostnames, image tags and provider settings before deploying. For Helm, select the chart, repository and version in the values file's header comments and pass the rendered file to Helm. It isn't a Kubernetes manifest. [Renovate](renovate.json) tracks those headers.
 
-**Upgrading an existing library?** Keep the service slug stable. Compare saved overrides with the keys from `validate --json` before regenerating: a setting grouped under a feature may now have a dotted name. Review the sync result before enabling delete-missing. A package that includes a draft output remains draft as a whole.
+**Upgrading an existing library?** Update saved slug references to the exact service directory name. Don't just strip the tool suffix: the MySQL backup template now uses `mysql`, and cert-manager uses `cert-manager`. Git sync matches by slug, so it can create new templates and leave the old ones in place. Keep delete-missing off until you've reviewed the new entries and migrated saved references. A clean sync with delete-missing enabled can remove the old entries.
+
+Update scripts and working directories: Compose, Swarm and their companion files moved from `deployment/` to `docker/`; Helm values moved to `helm-release/`. Compare saved overrides with the keys from `validate --json` before regenerating: a setting grouped under a feature may now have a dotted name. A package that includes a draft output remains draft as a whole.
 
 ## Authoring a package
 
@@ -52,12 +54,14 @@ draft: true
 ---
 # Web Server
 
-Run a web server on an available host port. Use `deployment/compose.yaml`.
+Run a web server on an available host port. Use `docker/compose.yaml`.
 ```
 
-Use one unindented line per identity field, a unique lowercase slug, a capitalized display name and an explicit Boolean `draft`. Keep the guide nonempty. The header identifies the package; only the body is rendered. Write prerequisites, companion paths and use steps in the guide. Keep maintainer notes and tests outside the service directory. Use regular UTF-8 files, no symlinks, separate manifest or enclosing payload directory.
+Use the lowercase service directory name as the slug. For example, `packages/web-server/` uses `web-server` whether it contains Docker files, Helm values or both. Changing an existing slug changes its Git sync identity, so treat a rename as a separate migration.
 
-Define inputs in the files that use them. For example, in `deployment/compose.yaml`:
+Use one unindented line per identity field, a capitalized display name and an explicit Boolean `draft`. Keep the guide nonempty. The header identifies the package; only the body is rendered. Write prerequisites, companion paths and use steps in the guide. Keep maintainer notes and tests outside the service directory. Use regular UTF-8 files, no symlinks, separate manifest or enclosing payload directory.
+
+Define inputs in the files that use them. For example, in `docker/compose.yaml`:
 
 ```yaml
 services:
@@ -132,11 +136,11 @@ For the [deployment checks](tests/check_deployments.py), also put Docker CLI wit
 # All packages; omit --cli to use boilerplates on PATH.
 python3 tests/check_deployments.py --cli /path/to/boilerplates
 
-# Changed packages by directory, changed file or README slug.
-python3 tests/check_deployments.py packages/n8n packages/bind9/deployment/compose.yaml postgres-compose
+# Changed packages by directory, changed file or service slug.
+python3 tests/check_deployments.py packages/n8n packages/bind9/docker/compose.yaml postgres
 ```
 
-Both deployment commands include the collection and Helm metadata checks. The collection check inventories every service directory, runs `boilerplates validate --json --strict` on all of them together and compares the reported slugs and paths to the checkout. Use `check_manifests.py --json` for the validated array of slugs, inferred inputs and paths in directory order. Selection limits only renders and downstream checks. For automation, pass changed paths under `packages/` as separate arguments; run the full check for shared changes or removed packages. A failed check, unknown package or missing required tool exits nonzero.
+Both deployment commands include the collection and Helm metadata checks. The collection check runs `boilerplates validate --json --strict` on all service directories together. It rejects a README or CLI slug that doesn't exactly match the directory name and compares the reported paths to the checkout. Use `check_manifests.py --json` for the validated array of slugs, inferred inputs and paths in directory order. Selection limits only renders and downstream checks. For automation, pass changed paths under `packages/` as separate arguments; run the full check for shared changes or removed packages. A failed check, unknown package or missing required tool exits nonzero.
 
 The gate writes each render to a fresh temporary directory outside the checkout. It supplies ordinary example inputs where required defaults are missing and exercises [explicit variants](tests/deployment_variants.json). Add a variant when a change depends on a particular combination of inputs. The checks cover companion paths, Docker configuration with and without required external inputs, Kubernetes YAML, Helm values, Terraform syntax and Packer syntax. Helm uses a local reader chart, not the upstream chart. Terraform evaluates only an isolated TXT string, not a package module. No package scripts, provider initialization, chart downloads or deployments run. Review your actual inputs, external dependencies and upstream compatibility before deploying.
 
@@ -146,7 +150,7 @@ A good template should solve a real problem, be easy to understand, and be flexi
 
 Share one input when outputs use it for the same setting. Keep inputs separate when users need independent values or when the constraints differ. Group related inputs by purpose; don't give each setting or resource its own section unless it needs a separate toggle or dependency.
 
-Use short, plain group titles without decorative separators. For a shared local Terraform resource label, use `resource_name`. Name service-side inputs after the objects they represent.
+Let Boilerplates generate sentence-case titles such as **HTTP port** and **Public URL**. Use `@label` only to change the wording. Use short, plain group titles without decorative separators. For a shared local Terraform resource label, use `resource_name`. Name service-side inputs after the objects they represent.
 Keep companion files next to the files that reference them.
 
 Try to avoid hardcoded secrets, overly opinionated values that only fit one setup, or unnecessary complexity. The best templates are practical starting points that people can use quickly and customize with confidence.
