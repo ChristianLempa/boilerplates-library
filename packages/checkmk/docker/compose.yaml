@@ -6,11 +6,11 @@ services:
   << service_name | default("checkmk") >>:
     image: checkmk/check-mk-community:2.5.0-latest
     restart: '<< restart_policy: ["unless-stopped", "always", "on-failure", "no"] | default("unless-stopped") >>'
+    <## Leave blank to mount the host's /etc/localtime instead of setting TZ.
+    @example Europe/Berlin
+    ##>
+    <% input timezone | default("") %>
     environment:
-      <## Leave blank to mount the host's /etc/localtime instead of setting TZ.
-      @example Europe/Berlin
-      ##>
-      <% input timezone | default("") %>
       <%- if timezone != "" %>
       - TZ=<< timezone >>
       <%- endif %>
@@ -32,7 +32,7 @@ services:
       ##>
       <% input storage.data_volume | default("") %>
       - << storage.data_volume if storage.data_volume != "" else service_name ~ "_data" >>:/omd/sites:rw
-    <## @traefik Route the web UI through Traefik instead of publishing its HTTP port. ##>
+    <#-# @traefik Route the web UI through Traefik instead of publishing its HTTP port. ##>
     <% input bool(traefik.enabled) | default(false) %>
     <%- if traefik.enabled %>
     networks:
@@ -62,7 +62,7 @@ services:
       ##>
       - traefik.http.routers.<< service_name >>-http.rule=Host(`<< traefik.hostname >>`)
       - traefik.http.routers.<< service_name >>-http.entrypoints=<< traefik.entrypoint | default("web") >>
-      <## Add a second router for HTTPS.
+      <#-# Add a second router for HTTPS.
       @label TLS
       ##>
       <%- if traefik.tls_enabled | default(false) %>
@@ -78,8 +78,8 @@ services:
 volumes:
   << storage.data_volume if storage.data_volume != "" else service_name ~ "_data" >>:
     driver: local
-
 <%- if traefik.enabled %>
+
 networks:
   << traefik.network >>:
     external: true

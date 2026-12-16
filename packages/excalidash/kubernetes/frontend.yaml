@@ -1,0 +1,103 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: "<< service_name >>-frontend"
+  namespace: "<< access.namespace_name >>"
+spec:
+  type: ClusterIP
+  selector:
+    app: "<< service_name >>-frontend"
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: "<< service_name >>-frontend"
+  namespace: "<< access.namespace_name >>"
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: "<< service_name >>-frontend"
+  template:
+    metadata:
+      labels:
+        app: "<< service_name >>-frontend"
+    spec:
+      serviceAccountName: "<< service_name >>"
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 101
+        runAsGroup: 101
+        seccompProfile:
+          type: RuntimeDefault
+        # The unprivileged nginx image listens on both 80 and 8080.
+        sysctls:
+          - name: net.ipv4.ip_unprivileged_port_start
+            value: "0"
+      containers:
+        - name: frontend
+          image: zimengxiong/excalidash-frontend:0.7.0
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]
+          env:
+            - name: BACKEND_URL
+              value: "<< service_name >>-backend:8000"
+          ports:
+            - name: http
+              containerPort: 8080
+          readinessProbe:
+            httpGet:
+              path: /api/health
+              port: http
+            timeoutSeconds: 3
+          livenessProbe:
+            httpGet:
+              path: /
+              port: http
+            periodSeconds: 30
+<%- if ingress.enabled %>
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: "<< service_name >>"
+  namespace: "<< access.namespace_name >>"
+  <%- if auth.oidc_enabled or ingress.tls_enabled %>
+  <#-# Use a cert-manager ClusterIssuer instead of an existing TLS Secret. ##>
+  <%- if ingress.cert_manager_enabled | default(false) %>
+  annotations:
+    <## Name of an existing cert-manager ClusterIssuer.
+    @example issuer-prod
+    ##>
+    cert-manager.io/cluster-issuer: << ingress.cluster_issuer | tojson >>
+  <%- endif %>
+  <%- endif %>
+spec:
+  ingressClassName: << ingress.class_name | default("traefik") | tojson >>
+  <%- if auth.oidc_enabled or ingress.tls_enabled %>
+  tls:
+    - hosts:
+        - "<< ingress.hostname >>"
+      <## TLS Secret in the application namespace, supplied by you or created by cert-manager. ##>
+      secretName: << ingress.tls_secret_name | default("excalidash-tls") | tojson >>
+  <%- endif %>
+  rules:
+    - host: "<< ingress.hostname >>"
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: "<< service_name >>-frontend"
+                port:
+                  number: 8080
+<%- endif %>

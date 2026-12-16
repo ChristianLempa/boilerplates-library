@@ -2,7 +2,6 @@
 services:
   << service_name >>:
     image: docker.io/pihole/pihole:2026.04.1
-
     <%- if network.hostname != '' %>
     hostname: << network.hostname >>
     <%- endif %>
@@ -15,15 +14,16 @@ services:
       - PIHOLE_UID=<< security.uid >>
       - PIHOLE_GID=<< security.gid >>
       - WEBPASSWORD_FILE=<< service_name >>_webpassword
-      <## In Swarm, bridge creates an attachable overlay network. ##>
+      <#-# In Swarm, bridge creates an attachable overlay network. ##>
       <% input network.swarm_mode: ["bridge", "host", "macvlan"] | default("bridge") %>
       <%- if network.swarm_mode == 'bridge' %>
       - FTLCONF_dns_listeningMode=all
       <%- endif %>
-
     <%- if network.swarm_mode == 'host' %>
+
     network_mode: host
     <%- elif network.swarm_mode == 'bridge' or network.swarm_mode == 'macvlan' or traefik.enabled %>
+
     networks:
       <%- if traefik.enabled %>
       << traefik.network >>:
@@ -35,8 +35,8 @@ services:
       << network.name >>:
       <%- endif %>
     <%- endif %>
-
     <%- if network.swarm_mode == '' or network.swarm_mode == 'bridge' or traefik.enabled %>
+
     ports:
       <%- if not traefik.enabled %>
       - target: 80
@@ -89,8 +89,8 @@ services:
           - node.hostname == << swarm.node_hostname >>
       restart_policy:
         condition: on-failure
-
       <%- if traefik.enabled %>
+
       labels:
         - traefik.enable=true
         - traefik.docker.network=<< traefik.network >>
@@ -113,19 +113,18 @@ services:
         <%- endif %>
       <%- endif %>
 
-
 secrets:
   << service_name >>_webpassword:
     external: true
-
-
 <%- if storage.mode == 'volume' %>
+
 volumes:
   << service_name >>-dnsmasq:
     driver: local
   << service_name >>-pihole:
     driver: local
 <%- elif storage.mode == 'nfs' %>
+
 volumes:
   << service_name >>-dnsmasq:
     driver: local
@@ -140,9 +139,8 @@ volumes:
       o: addr=<< storage.nfs_server >>,<< storage.nfs_options >>
       device: ":<< storage.nfs_path >>/pihole"
 <%- endif %>
-
-
 <%- if network.swarm_mode == 'bridge' or network.swarm_mode == 'macvlan' or traefik.enabled %>
+
 networks:
   <%- if network.swarm_mode == 'bridge' or network.swarm_mode == 'macvlan' %>
   << network.name >>:

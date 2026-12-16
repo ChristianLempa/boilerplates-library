@@ -1,0 +1,42 @@
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: "<< service_name >>-backend"
+  namespace: "<< access.namespace_name >>"
+spec:
+  podSelector:
+    matchLabels:
+      app: "<< service_name >>-backend"
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app: "<< service_name >>-frontend"
+      ports:
+        - protocol: TCP
+          port: 8000
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: "<< service_name >>-frontend"
+  namespace: "<< access.namespace_name >>"
+spec:
+  podSelector:
+    matchLabels:
+      app: "<< service_name >>-frontend"
+  policyTypes: [Ingress]
+  <%- if ingress.enabled or auth.oidc_enabled %>
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              <## Kubernetes namespace of the trusted Ingress controller or external HTTPS proxy. ##>
+              kubernetes.io/metadata.name: << network.proxy_namespace | default("traefik") | tojson >>
+      ports:
+        - protocol: TCP
+          port: 8080
+  <%- else %>
+  ingress: []
+  <%- endif %>

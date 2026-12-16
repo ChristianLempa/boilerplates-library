@@ -7,7 +7,7 @@ services:
     image: docker.io/grafana/loki:3.7.1
     restart: "<< restart_policy: ["unless-stopped", "always", "on-failure", "no"] | default("unless-stopped") >>"
     command: "-config.file=/etc/loki/config.yaml"
-    <## @traefik Route through Traefik instead of publishing a host port. ##>
+    <#-# @traefik Route through Traefik instead of publishing a host port. ##>
     <% input bool(traefik.enabled) | default(false) %>
     <%- if not traefik.enabled %>
     ports:
@@ -36,7 +36,7 @@ services:
       ##>
       - traefik.http.routers.<< service_name >>_http.rule=Host(`<< traefik.hostname >>`)
       - traefik.http.routers.<< service_name >>_http.entrypoints=<< traefik.entrypoint | default("web") >>
-      <## Add an HTTPS router alongside the HTTP router.
+      <#-# Add an HTTPS router alongside the HTTP router.
       @label TLS
       ##>
       <%- if traefik.tls_enabled | default(false) %>
@@ -54,8 +54,8 @@ services:
 volumes:
   << storage.data_volume if storage.data_volume != "" else service_name ~ "_data" >>:
     driver: local
-
 <%- if traefik.enabled %>
+
 networks:
   << traefik.network >>:
     external: true

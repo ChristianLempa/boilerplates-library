@@ -60,9 +60,9 @@ infisical:
       memory: << resources.memory_request | default("512Mi") >>
     limits:
       memory: << resources.memory_limit | default("1000Mi") >>
-
-<## @ingress Expose the Helm release through a Kubernetes Ingress. ##>
+<#-# @ingress Expose the Helm release through a Kubernetes Ingress. ##>
 <%- if ingress.enabled | default(true) %>
+
 ingress:
   enabled: true
   hostName: << ingress.hostname | default("infisical.home.arpa") >>
@@ -70,15 +70,15 @@ ingress:
   nginx:
     <## Install the chart's NGINX controller. Leave off when using an existing ingress controller. ##>
     enabled: << ingress.nginx_enabled | default(false) | lower >>
+  <## Leave empty to omit the Traefik entrypoint annotation. ##>
+  <% input ingress.traefik_entrypoint | default("websecure") %>
   annotations:
-    <## Leave empty to omit the Traefik entrypoint annotation. ##>
-    <% input ingress.traefik_entrypoint | default("websecure") %>
     <%- if ingress.traefik_entrypoint != "" %>
     traefik.ingress.kubernetes.io/router.entrypoints: << ingress.traefik_entrypoint >>
     <%- endif %>
     <%- if ingress.tls_enabled | default(true) %>
     traefik.ingress.kubernetes.io/router.tls: "true"
-    <## Ask cert-manager to issue the ingress certificate using an existing ClusterIssuer. ##>
+    <#-# Ask cert-manager to issue the ingress certificate using an existing ClusterIssuer. ##>
     <%- if ingress.cert_manager_enabled | default(false) %>
     cert-manager.io/cluster-issuer: << ingress.cluster_issuer | default("letsencrypt-prod") >>
     <%- endif %>
@@ -90,6 +90,7 @@ ingress:
         - << ingress.hostname >>
   <%- endif %>
 <%- else %>
+
 ingress:
   enabled: false
 <%- endif %>

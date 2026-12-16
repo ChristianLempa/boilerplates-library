@@ -10,12 +10,12 @@ services:
     ports:
       <## Host port used to expose the Uptime Kuma web UI. ##>
       - "<< int(network.http_port) | min(1) | max(65535) | default(3001) >>:3001"
+    <## Compose volume key for persistent data. Leave empty to use uptimekuma-data.
+    @label Data volume name
+    @example uptimekuma-data
+    ##>
+    <% input storage.data_volume | default("") %>
     volumes:
-      <## Compose volume key for persistent data. Leave empty to use uptimekuma-data.
-      @label Data volume name
-      @example uptimekuma-data
-      ##>
-      <% input storage.data_volume | default("") %>
       <%- set data_volume = storage.data_volume if storage.data_volume != "" else "uptimekuma-data" %>
       - << data_volume >>:/app/data
 

@@ -7,7 +7,7 @@ spec:
   capacity:
     <## @storage.pv_storage_size Storage capacity (e.g., 10Gi, 1Ti) ##>
     storage: << storage.pv_storage_size | default("10Gi") >>
-<## @storage.pv_storage_class Leave blank to omit the storage class from the volume. ##>
+<#-# @storage.pv_storage_class Leave blank to omit the storage class from the volume. ##>
 <% input storage.pv_storage_class | default("") %>
 <%- if storage.pv_storage_class != "" %>
   storageClassName: << storage.pv_storage_class >>

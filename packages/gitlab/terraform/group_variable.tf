@@ -8,7 +8,7 @@ resource "gitlab_group_variable" "<< resource_name if resource_name != "" else "
 ##>
   key               = "<< groups.variable_key >>"
   value             = var.gitlab_group_variable_value
-<## Explain what the group variable controls without including its value.
+<#-# Explain what the group variable controls without including its value.
 @example Container registry hostname
 ##>
 <% input groups.variable_description | default("") %>
@@ -27,7 +27,6 @@ resource "gitlab_group_variable" "<< resource_name if resource_name != "" else "
 <%- endif %>
   raw               = << groups.variable_raw | default(true) | lower >>
 }
-
 
 variable "gitlab_group_variable_value" {
   type      = string

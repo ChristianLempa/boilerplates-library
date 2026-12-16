@@ -1,5 +1,5 @@
 <## @metrics.system Scrape the host's Unix exporter metrics. ##>
-<%- if metrics.enabled and metrics.system | default(true) %>
+<% if metrics.enabled and metrics.system | default(true) -%>
 discovery.relabel "metrics" {
   targets = prometheus.exporter.unix.metrics.targets
   rule {
@@ -34,4 +34,4 @@ prometheus.scrape "metrics" {
   targets    = discovery.relabel.metrics.output
   forward_to = [prometheus.remote_write.default.receiver]
 }
-<%- endif %>
+<% endif -%>

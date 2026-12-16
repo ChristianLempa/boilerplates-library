@@ -1,0 +1,184 @@
+<% input service_name | pattern("^[a-z0-9][a-z0-9-]*$") | maxlength(50) | default("mem0") %>
+<% input restart_policy: ["unless-stopped", "always", "on-failure", "no"] | default("unless-stopped") %>
+<## @models OpenAI-compatible chat and embedding endpoints must share a base URL and key. ##>
+<## @database.external Use an existing PostgreSQL server with pgvector and two prepared databases. ##>
+<% input database.external | default(false) %>
+<## @storage.mode Store history and any bundled PostgreSQL data in Docker volumes or host directories. ##>
+<% input storage.mode: ["volume", "bind"] | default("volume") %>
+<## @dashboard Run the upstream dashboard on loopback only, even when the API uses Traefik. ##>
+<% input dashboard.enabled | default(false) %>
+<## @traefik Route the API through an existing HTTPS proxy instead of publishing a host port. ##>
+<% input traefik.enabled | default(false) %>
+name: << service_name | tojson >>
+
+services:
+  << service_name | tojson >>:
+    # Build locally from the pinned Mem0 server source first. See README.md.
+    image: mem0-api-server:2.2.1
+    pull_policy: never
+    restart: << restart_policy | tojson >>
+    entrypoint: ["python", "/app/serve.py"]
+    environment:
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET}
+      AUTH_DISABLED: "false"
+      MEM0_TELEMETRY: "false"
+      HISTORY_DB_PATH: /app/history/history.db
+      OPENAI_API_KEY: ${OPENAI_API_KEY:?Set OPENAI_API_KEY}
+      <## @models.base_url Include the API prefix. For LiteLLM, use its proxy URL ending in /v1.
+      @example https://litellm.home.arpa/v1
+      ##>
+      OPENAI_BASE_URL: << url(models.base_url) | pattern("^https?://[a-zA-Z0-9.:-]+(/[a-zA-Z0-9._/-]*)?$") | default("https://api.openai.com/v1") | tojson >>
+      <## @models.chat_model Use a chat model or alias that supports JSON output. ##>
+      MEM0_DEFAULT_LLM_MODEL: << models.chat_model | pattern("^[^$]+$") | default("gpt-5-mini") | tojson >>
+      <## @models.embedding_model New collections expect 1536 dimensions unless configured before first use. ##>
+      MEM0_DEFAULT_EMBEDDER_MODEL: << models.embedding_model | pattern("^[^$]+$") | default("text-embedding-3-small") | tojson >>
+      POSTGRES_PASSWORD: ${MEM0_DATABASE_PASSWORD:?Set MEM0_DATABASE_PASSWORD}
+      <%- if database.external %>
+      <## @database.sslmode Verify the server against system CAs, require encryption without verification, or use a trusted plaintext link.
+      @label TLS mode
+      ##>
+      PGSSLMODE: << database.sslmode: ["verify-full", "require", "disable"] | default("verify-full") | tojson >>
+      <%- if database.sslmode == "verify-full" %>
+      PGSSLROOTCERT: system
+      <%- endif %>
+      <## @database.host Hostname or IPv4 address reachable from the API container.
+      @example postgres.home.arpa
+      ##>
+      POSTGRES_HOST: << database.host | pattern("^[a-zA-Z0-9.-]+$") | tojson >>
+      POSTGRES_PORT: "<< int(database.port) | min(1) | max(65535) | default(5432) >>"
+      POSTGRES_USER: << database.user | pattern("^[a-zA-Z0-9_-]+$") | default("mem0") | tojson >>
+      <## @database.name Database with the vector extension for memories.
+      @label Vector database
+      ##>
+      POSTGRES_DB: << database.name | pattern("^[a-zA-Z0-9_-]+$") | default("mem0") | tojson >>
+      <## @database.app_name Database for users, API keys, configuration and audit logs.
+      @label Application database
+      ##>
+      APP_DB_NAME: << database.app_name | pattern("^[a-zA-Z0-9_-]+$") | default("mem0_app") | tojson >>
+      <%- else %>
+      POSTGRES_HOST: << service_name >>-db
+      POSTGRES_USER: mem0
+      POSTGRES_DB: mem0
+      APP_DB_NAME: mem0_app
+      <%- endif %>
+      <%- if dashboard.enabled %>
+      <## @dashboard.http_port Use a different local port from the API. ##>
+      DASHBOARD_URL: "http://127.0.0.1:<< int(dashboard.http_port) | min(1) | max(65535) | default(3000) >>"
+      <%- else %>
+      DASHBOARD_URL: ""
+      <%- endif %>
+    volumes:
+      - ./serve.py:/app/serve.py:ro
+      <%- if storage.mode == "bind" %>
+      - type: bind
+        source: << storage.history_path | pattern("^/[^$]+$") | default("/srv/mem0/history") | tojson >>
+        target: /app/history
+      <%- else %>
+      - history:/app/history
+      <%- endif %>
+    <%- if not database.external %>
+    depends_on:
+      << service_name >>-db:
+        condition: service_healthy
+    <%- endif %>
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/auth/setup-status', timeout=4).close()"]
+      interval: 15s
+      timeout: 5s
+      start_period: 60s
+      retries: 5
+    <%- if traefik.enabled %>
+    networks: [default, proxy]
+    labels:
+      traefik.enable: "true"
+      traefik.docker.network: << traefik.network | pattern("^[a-zA-Z0-9][a-zA-Z0-9_.-]*$") | default("traefik") | tojson >>
+      traefik.http.services.<< service_name >>.loadbalancer.server.port: "8000"
+      traefik.http.routers.<< service_name >>.service: << service_name | tojson >>
+      <## @traefik.hostname DNS name of the API, without a scheme, port or path.
+      @example mem0.home.arpa
+      ##>
+      traefik.http.routers.<< service_name >>.rule: "Host(`<< traefik.hostname | pattern("^[a-zA-Z0-9]([a-zA-Z0-9.-]*[a-zA-Z0-9])?$") >>`)"
+      traefik.http.routers.<< service_name >>.entrypoints: << traefik.tls_entrypoint | pattern("^[a-zA-Z0-9_.-]+$") | default("websecure") | tojson >>
+      traefik.http.routers.<< service_name >>.tls: "true"
+      <#-# @traefik.tls_certresolver Leave empty to use Traefik's existing certificate.
+      @label TLS certificate resolver
+      ##>
+      <%- if traefik.tls_certresolver | pattern("^[a-zA-Z0-9_.-]*$") | default("") != "" %>
+      traefik.http.routers.<< service_name >>.tls.certresolver: << traefik.tls_certresolver | tojson >>
+      <%- endif %>
+      <#-# @traefik.middlewares Comma-separated references to existing middleware.
+      @example lan@file,rate-limit@file
+      ##>
+      <%- if traefik.middlewares | pattern("^([a-zA-Z0-9_.@-]+(,[a-zA-Z0-9_.@-]+)*)?$") | default("") != "" %>
+      traefik.http.routers.<< service_name >>.middlewares: << traefik.middlewares | tojson >>
+      <%- endif %>
+    <%- else %>
+    labels:
+      traefik.enable: "false"
+    ports:
+      - "127.0.0.1:<< int(network.http_port) | min(1) | max(65535) | default(8888) >>:8000"
+    <%- endif %>
+  <%- if not database.external %>
+
+  << service_name >>-db:
+    image: pgvector/pgvector:0.8.7-pg17-bookworm
+    restart: << restart_policy | tojson >>
+    shm_size: 128mb
+    environment:
+      POSTGRES_DB: mem0
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+      MEM0_DATABASE_PASSWORD: ${MEM0_DATABASE_PASSWORD:?Set MEM0_DATABASE_PASSWORD}
+    volumes:
+      - ./init-db.sql:/docker-entrypoint-initdb.d/init-db.sql:ro
+      <%- if storage.mode == "bind" %>
+      - type: bind
+        source: << storage.data_path | pattern("^/[^$]+$") | default("/srv/mem0/postgres") | tojson >>
+        target: /var/lib/postgresql/data
+      <%- else %>
+      - postgres:/var/lib/postgresql/data
+      <%- endif %>
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "mem0", "-d", "mem0_app"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    labels:
+      traefik.enable: "false"
+  <%- endif %>
+  <%- if dashboard.enabled %>
+
+  << service_name >>-dashboard:
+    image: mem0-dashboard:2.2.1
+    pull_policy: never
+    restart: << restart_policy | tojson >>
+    depends_on:
+      - << service_name | tojson >>
+    environment:
+      API_INTERNAL_URL: "http://<< service_name >>:8000"
+      <%- if traefik.enabled %>
+      NEXT_PUBLIC_API_URL: "https://<< traefik.hostname >>"
+      <%- else %>
+      NEXT_PUBLIC_API_URL: "http://127.0.0.1:<< network.http_port >>"
+      <%- endif %>
+      NEXT_PUBLIC_INSTANCE_NAME: Mem0
+      DASHBOARD_URL: "http://127.0.0.1:<< dashboard.http_port >>"
+    ports:
+      - "127.0.0.1:<< dashboard.http_port >>:3000"
+    labels:
+      traefik.enable: "false"
+  <%- endif %>
+<%- if storage.mode == "volume" %>
+
+volumes:
+  history:
+  <%- if not database.external %>
+  postgres:
+  <%- endif %>
+<%- endif %>
+<%- if traefik.enabled %>
+
+networks:
+  proxy:
+    external: true
+    name: << traefik.network | tojson >>
+<%- endif %>

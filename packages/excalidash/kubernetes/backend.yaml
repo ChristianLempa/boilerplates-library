@@ -1,0 +1,119 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: "<< service_name >>-backend"
+  namespace: "<< access.namespace_name >>"
+spec:
+  type: ClusterIP
+  selector:
+    app: "<< service_name >>-backend"
+  ports:
+    - name: http
+      port: 8000
+      targetPort: http
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: "<< service_name >>-backend"
+  namespace: "<< access.namespace_name >>"
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: "<< service_name >>-backend"
+  template:
+    metadata:
+      labels:
+        app: "<< service_name >>-backend"
+    spec:
+      serviceAccountName: "<< service_name >>"
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1001
+        runAsGroup: 1001
+        fsGroup: 1001
+        fsGroupChangePolicy: OnRootMismatch
+        seccompProfile:
+          type: RuntimeDefault
+      # The image must own /app/uploads to chmod it during startup.
+      initContainers:
+        - name: prepare-data
+          image: zimengxiong/excalidash-backend:0.7.0
+          command: ["mkdir", "-p", "/data/prisma", "/data/uploads"]
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]
+          volumeMounts:
+            - name: data
+              mountPath: /data
+      containers:
+        - name: backend
+          image: zimengxiong/excalidash-backend:0.7.0
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: [ALL]
+          ports:
+            - name: http
+              containerPort: 8000
+          envFrom:
+            - configMapRef:
+                name: "<< service_name >>-backend"
+          env:
+            <## Existing Secret in the Kubernetes namespace. Only the backend reads these keys. ##>
+            <% input access.secret_name | pattern("^[a-z0-9]([a-z0-9.-]*[a-z0-9])?$") | default("excalidash-auth") %>
+            - name: JWT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: "<< access.secret_name >>"
+                  key: JWT_SECRET
+            - name: CSRF_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: "<< access.secret_name >>"
+                  key: CSRF_SECRET
+            - name: API_KEY_HASH_PEPPER
+              valueFrom:
+                secretKeyRef:
+                  name: "<< access.secret_name >>"
+                  key: API_KEY_HASH_PEPPER
+            <%- if auth.oidc_enabled %>
+            - name: OIDC_CLIENT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: "<< access.secret_name >>"
+                  key: OIDC_CLIENT_SECRET
+            <%- endif %>
+          volumeMounts:
+            - name: data
+              mountPath: /app/prisma
+              subPath: prisma
+            - name: data
+              mountPath: /app/uploads
+              subPath: uploads
+          startupProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 5
+            timeoutSeconds: 3
+            failureThreshold: 36
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            timeoutSeconds: 3
+          livenessProbe:
+            tcpSocket:
+              port: http
+            periodSeconds: 30
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: "<< service_name >>-data"

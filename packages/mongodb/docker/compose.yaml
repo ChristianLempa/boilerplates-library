@@ -1,0 +1,158 @@
+<## @service_name Use a unique DNS label for the Compose project, service and container. ##>
+<% input str(service_name) | pattern("^[a-z]([a-z0-9-]*[a-z0-9])?$") | maxlength(63) | default("mongodb") %>
+<% input restart_policy: ["unless-stopped", "always", "on-failure", "no"] | default("unless-stopped") %>
+<## @database.name Application database and authentication source. Do not use admin, config or local. ##>
+<% input str(database.name) | pattern("^[A-Za-z][A-Za-z0-9_-]*$") | maxlength(63) | default("app") %>
+<## @network.external Join an existing trusted client network instead of creating a dedicated one. ##>
+<% input network.external | default(false) %>
+<## @network.publish Publish MongoDB on the Docker host's IPv4 loopback interface only. ##>
+<% input network.publish | default(false) %>
+<## @tls.enabled Require native TLS with a CA-signed server certificate. Clients still authenticate with passwords. ##>
+<% input tls.enabled | default(false) %>
+<## @storage.mode Use a Docker volume or an existing directory on a Linux host. ##>
+<% input storage.mode: ["volume", "bind"] | default("volume") %>
+name: << service_name | tojson >>
+services:
+  << service_name | tojson >>:
+    image: docker.io/library/mongo:8.0.40-noble
+    container_name: << service_name | tojson >>
+    hostname: << service_name | tojson >>
+    restart: << restart_policy | tojson >>
+    stop_grace_period: 1m
+    labels:
+      traefik.enable: "false"
+    command:
+      - mongod
+      - --auth
+      - --bind_ip_all
+      <#-# @tuning.server_side_javascript Enable only for applications that require server-side JavaScript operations.
+      @label Server-side JavaScript
+      ##>
+      <%- if not tuning.server_side_javascript | default(false) %>
+      - --noscripting
+      <%- endif %>
+      <## @tuning.compressor WiredTiger block compression for new collections only. ##>
+      - --wiredTigerCollectionBlockCompressor
+      - << tuning.compressor: ["snappy", "zstd", "zlib", "none"] | default("snappy") | tojson >>
+      <#-# @tuning.cache_enabled Set an explicit WiredTiger cache size instead of automatic sizing.
+      @label Override cache size
+      ##>
+      <%- if tuning.cache_enabled | default(false) %>
+      <## @tuning.cache_size_gb Leave memory for indexes, connections and the filesystem cache.
+      @label WiredTiger cache size (GB)
+      ##>
+      - --wiredTigerCacheSizeGB
+      - "<< float(tuning.cache_size_gb) | min(0.256) | max(10000) | default(0.5) >>"
+      <%- endif %>
+      <%- if tls.enabled %>
+      - --tlsMode
+      - requireTLS
+      - --tlsCertificateKeyFile
+      - /run/secrets/mongodb_tls_cert_key
+      - --tlsCAFile
+      - /run/secrets/mongodb_tls_ca
+      - --tlsAllowConnectionsWithoutCertificates
+      <%- endif %>
+    environment:
+      MONGO_INITDB_DATABASE: << database.name | tojson >>
+      MONGODB_ROOT_USERNAME: "${MONGODB_ROOT_USERNAME:?Set MONGODB_ROOT_USERNAME}"
+      MONGODB_APP_USERNAME: "${MONGODB_APP_USERNAME:?Set MONGODB_APP_USERNAME}"
+    secrets:
+      - mongodb_root_password
+      - mongodb_app_password
+      <%- if tls.enabled %>
+      - mongodb_tls_cert_key
+      - mongodb_tls_ca
+      <%- endif %>
+    networks:
+      - database
+    <%- if network.publish %>
+    ports:
+      <## @network.mongodb_port
+      @label MongoDB port
+      ##>
+      - "127.0.0.1:<< int(network.mongodb_port) | min(1) | max(65535) | default(27017) >>:27017"
+    <%- endif %>
+    volumes:
+      - type: bind
+        source: ./init-users.js
+        target: /docker-entrypoint-initdb.d/init-users.js
+        read_only: true
+        bind:
+          create_host_path: false
+      - configdb:/data/configdb
+      <%- if storage.mode == 'bind' %>
+      - type: bind
+        <## @storage.data_path Absolute path to a dedicated data directory. MongoDB will take ownership. ##>
+        source: << storage.data_path | pattern("^(/[A-Za-z0-9_-][A-Za-z0-9_. -]*)+$") | default("/srv/mongodb/data") | tojson >>
+        target: /data/db
+        bind:
+          create_host_path: false
+      <%- else %>
+      - data:/data/db
+      <%- endif %>
+    healthcheck:
+      test:
+        - CMD
+        - gosu
+        - mongodb
+        - mongosh
+        - --quiet
+        - --norc
+        - --host
+        - << service_name | tojson >>
+        <%- if tls.enabled %>
+        - --tls
+        - --tlsCAFile
+        - /run/secrets/mongodb_tls_ca
+        <%- endif %>
+        - --eval
+        - >-
+          const app = db.getSiblingDB(process.env.MONGO_INITDB_DATABASE);
+          const appPassword = require('fs').readFileSync('/run/secrets/mongodb_app_password', 'utf8').replace(/\r?\n$$/, '');
+          if (!app.auth(process.env.MONGODB_APP_USERNAME, appPassword)) quit(1);
+          quit(app.runCommand({ping: 1}).ok === 1 ? 0 : 1);
+      start_period: 40s
+      interval: 30s
+      timeout: 10s
+      retries: 5
+
+networks:
+  database:
+    <%- if network.external %>
+    external: true
+    <## @network.name Existing Docker network shared only with trusted clients.
+    @example mongo-clients
+    ##>
+    name: << network.name | pattern("^[A-Za-z0-9][A-Za-z0-9_.-]*$") | tojson >>
+    <%- else %>
+    driver: bridge
+    <%- if not network.publish %>
+    internal: true
+    <%- endif %>
+    <%- endif %>
+
+volumes:
+  configdb:
+  <%- if storage.mode == 'volume' %>
+  <## @storage.data_volume Leave blank for a project-scoped volume. A custom name is used as-is.
+  @example mongodb-data
+  ##>
+  <% input storage.data_volume | pattern("^([A-Za-z0-9][A-Za-z0-9_.-]*)?$") | default("") %>
+  data:
+    <%- if storage.data_volume != '' %>
+    name: << storage.data_volume | tojson >>
+    <%- endif %>
+  <%- endif %>
+
+secrets:
+  mongodb_root_password:
+    file: "${MONGODB_ROOT_PASSWORD_PATH:?Set MONGODB_ROOT_PASSWORD_PATH}"
+  mongodb_app_password:
+    file: "${MONGODB_APP_PASSWORD_PATH:?Set MONGODB_APP_PASSWORD_PATH}"
+  <%- if tls.enabled %>
+  mongodb_tls_cert_key:
+    file: "${MONGODB_TLS_CERT_KEY_PATH:?Set MONGODB_TLS_CERT_KEY_PATH}"
+  mongodb_tls_ca:
+    file: "${MONGODB_TLS_CA_PATH:?Set MONGODB_TLS_CA_PATH}"
+  <%- endif %>

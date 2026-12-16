@@ -6,7 +6,7 @@ services:
   << service_name | default("adguardhome") >>:
     image: docker.io/adguard/adguardhome:v0.107.74
     restart: "<< restart_policy: ["unless-stopped", "always", "on-failure", "no"] | default("unless-stopped") >>"
-    <## Use default for the Compose network, bridge for a named network, macvlan for a LAN address or host to share the host network. ##>
+    <#-# Use default for the Compose network, bridge for a named network, macvlan for a LAN address or host to share the host network. ##>
     <% input network.mode: ["default", "bridge", "macvlan", "host"] | default("default") %>
     <## @traefik Route the web interface through an existing Traefik network. ##>
     <% input traefik.enabled | default(false) %>
@@ -34,7 +34,7 @@ services:
       - "<< int(network.http_port) | min(1) | max(65535) | default(80) >>:80/tcp"
       - "<< int(network.https_port) | min(1) | max(65535) | default(443) >>:443/tcp"
       <%- endif %>
-      <## @network.setup_port Host port for the first-run wizard. ##>
+      <#-# @network.setup_port Host port for the first-run wizard. ##>
       <## Publish the wizard port until initial setup is complete. ##>
       <%- if initial_setup | default(true) %>
       - "<< int(network.setup_port) | min(1) | max(65535) | default(3000) >>:3000/tcp"
@@ -47,9 +47,9 @@ services:
       - "<< int(network.dnscrypt_port) | min(1) | max(65535) | default(5443) >>:5443/tcp"
       - "<< network.dnscrypt_port >>:5443/udp"
     <%- endif %>
+    <## Use a local named volume, bind a host directory, or mount NFS exports. ##>
+    <% input storage.mode: ["volume", "bind", "nfs"] | default("volume") %>
     volumes:
-      <## Use a local named volume, bind a host directory, or mount NFS exports. ##>
-      <% input storage.mode: ["volume", "bind", "nfs"] | default("volume") %>
       <%- if storage.mode == 'bind' %>
       - << storage.base_path | default("/data") >>/work:/opt/adguardhome/work:rw
       - << storage.base_path >>/conf:/opt/adguardhome/conf:rw
@@ -76,7 +76,7 @@ services:
       - traefik.http.routers.<< service_name >>_web_http.service=<< service_name >>_web
       - traefik.http.routers.<< service_name >>_web_http.rule=Host(`<< traefik.hostname >>`)
       - traefik.http.routers.<< service_name >>_web_http.entrypoints=<< traefik.entrypoint | default("web") >>
-      <## Add an HTTPS router with certificate management by Traefik.
+      <#-# Add an HTTPS router with certificate management by Traefik.
       @label TLS
       ##>
       <%- if traefik.tls_enabled | default(false) %>
@@ -87,12 +87,12 @@ services:
       - traefik.http.routers.<< service_name >>_web_https.tls.certresolver=<< traefik.tls_certresolver | default("cloudflare") >>
       <%- endif %>
     <%- endif %>
-
 <%- if network.mode in ['bridge', 'macvlan'] or traefik.enabled %>
+
 networks:
   <%- if network.mode in ['bridge', 'macvlan'] %>
   << network.name >>:
-    <## Use an existing Docker network instead of creating one. ##>
+    <#-# Use an existing Docker network instead of creating one. ##>
     <%- if network.external | default(false) %>
     external: true
     <%- else %>
@@ -119,14 +119,15 @@ networks:
     external: true
   <%- endif %>
 <%- endif %>
-
 <%- if storage.mode == 'volume' %>
+
 volumes:
   << storage.work_volume if storage.work_volume else service_name ~ "_work" >>:
     driver: local
   << storage.config_volume if storage.config_volume else service_name ~ "_conf" >>:
     driver: local
 <%- elif storage.mode == 'nfs' %>
+
 volumes:
   << storage.work_volume if storage.work_volume else service_name ~ "_work" >>:
     driver: local

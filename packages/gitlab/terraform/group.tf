@@ -11,14 +11,14 @@ resource "gitlab_group" "<< resource_name if resource_name != "" else "group" >>
 @example platform-engineering
 ##>
   path        = "<< groups.path >>"
-<## Use the numeric parent group ID for a subgroup, or 0 for a top-level group.
+<#-# Use the numeric parent group ID for a subgroup, or 0 for a top-level group.
 @example 123456
 ##>
 <% input int(groups.parent_id) | min(0) | default(0) %>
 <%- if groups.parent_id != 0 %>
   parent_id   = << groups.parent_id >>
 <%- endif %>
-<## Describe the group on its GitLab overview page.
+<#-# Describe the group on its GitLab overview page.
 @example Platform engineering projects
 @multiline
 ##>
@@ -42,4 +42,3 @@ resource "gitlab_group" "<< resource_name if resource_name != "" else "group" >>
   two_factor_grace_period            = << groups.two_factor_grace_period | default(48) >>
   permanently_remove_on_delete       = << groups.permanently_remove_on_delete | default(false) | lower >>
 }
-

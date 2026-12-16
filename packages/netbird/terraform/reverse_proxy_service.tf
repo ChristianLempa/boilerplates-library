@@ -2,13 +2,13 @@
 @label Authentication
 ##>
 <% input service.domain_mode: ["free", "custom"] | default("free") %>
-<%- if service.domain_mode == "free" %>
+<% if service.domain_mode == "free" -%>
 data "netbird_reverse_proxy_domain" "free" {
   type = "free"
 }
 
-<%- endif %>
-<%- if service.domain_mode == "custom" %>
+<% endif -%>
+<% if service.domain_mode == "custom" -%>
 data "netbird_reverse_proxy_domain" "custom" {
   <## A custom domain already validated by NetBird.
   @example app.example.com
@@ -17,10 +17,10 @@ data "netbird_reverse_proxy_domain" "custom" {
   validated = true
 }
 
-<%- endif %>
+<% endif -%>
 <## Use a peer or infer the target type from an existing network resource's address. ##>
 <% input target.type: ["peer", "network_resource"] | default("peer") %>
-<%- if target.type == "peer" %>
+<% if target.type == "peer" -%>
 data "netbird_peer" "target_peer" {
   <## Existing backend peer.
   @example web-app
@@ -28,8 +28,8 @@ data "netbird_peer" "target_peer" {
   name = "<< target.peer_name >>"
 }
 
-<%- endif %>
-<%- if target.type == "network_resource" %>
+<% endif -%>
+<% if target.type == "network_resource" -%>
 data "netbird_network" "target_network" {
   <## Existing network that contains the backend resource. ##>
   name = "<< target.network_name >>"
@@ -50,16 +50,16 @@ locals {
   )
 }
 
-<%- endif %>
+<% endif -%>
 <## Authentication for the public service. Supply passwords and PINs through Terraform. ##>
 <% input auth.method: ["link", "none", "password", "pin", "bearer"] | default("link") %>
-<%- if auth.method == "bearer" %>
+<% if auth.method == "bearer" -%>
 <## Comma-separated existing groups allowed to use bearer authentication.
 @example SRE,Incident Response
 @multiline
 ##>
 <% input auth.bearer_distribution_group_names | default("") %>
-<%- if auth.bearer_distribution_group_names != "" %>
+<% if auth.bearer_distribution_group_names != "" -%>
 locals {
   reverse_proxy_bearer_group_names = [
     for name in split(",", << auth.bearer_distribution_group_names | tojson >>) : trimspace(name)
@@ -72,8 +72,8 @@ data "netbird_group" "bearer_distribution_groups" {
   name     = each.value
 }
 
-<%- endif %>
-<%- endif %>
+<% endif -%>
+<% endif -%>
 resource "netbird_reverse_proxy_service" "<< resource_name if resource_name != "" else 'reverse_proxy_service' >>" {
   name = "<< service.name >>"
 <%- if service.domain_mode == "free" %>
@@ -100,7 +100,7 @@ resource "netbird_reverse_proxy_service" "<< resource_name if resource_name != "
     port        = << target.port | default(8080) >>
     protocol    = "<< target.protocol: ["http", "https"] | default("http") >>"
     enabled     = << target.enabled | default(true) | lower >>
-<## Backend IP or domain override. For a subnet, specify a host IP inside the CIDR.
+<#-# Backend IP or domain override. For a subnet, specify a host IP inside the CIDR.
 @example 10.20.30.40
 ##>
 <% input target.host | default("") %>
@@ -144,15 +144,15 @@ resource "netbird_reverse_proxy_service" "<< resource_name if resource_name != "
 <%- endif %>
   }
 }
-
 <%- if auth.method == "password" %>
+
 variable "auth_password" {
   type      = string
   sensitive = true
 }
 <%- endif %>
-
 <%- if auth.method == "pin" %>
+
 variable "auth_pin" {
   type      = string
   sensitive = true

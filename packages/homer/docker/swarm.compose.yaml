@@ -45,7 +45,7 @@ services:
         - traefik.http.routers.<< service_name >>-http.service=<< service_name >>-web
         - traefik.http.routers.<< service_name >>-http.rule=Host(`<< traefik.hostname >>`)
         - traefik.http.routers.<< service_name >>-http.entrypoints=<< traefik.entrypoint >>
-        <## @traefik.middlewares_enabled Protect the Swarm routers with an existing Authentik middleware.
+        <#-# @traefik.middlewares_enabled Protect the Swarm routers with an existing Authentik middleware.
         @label Authentik SSO
         ##>
         <%- if traefik.middlewares_enabled | default(false) %>
@@ -63,8 +63,8 @@ services:
         <%- endif %>
         <%- endif %>
       <%- endif %>
-
 <%- if traefik.enabled %>
+
 networks:
   << traefik.network >>:
     external: true

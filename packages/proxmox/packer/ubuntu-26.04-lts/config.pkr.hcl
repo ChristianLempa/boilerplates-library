@@ -37,7 +37,6 @@ variable "http_interface" {
   default = "<< network.packer_http_interface if network.packer_http_interface != '' else 'en0' >>"
 }
 
-
 variable "admin_password_hash" {
   type      = string
   sensitive = true

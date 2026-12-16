@@ -2,7 +2,7 @@
 - name: Bootstrap K3s cluster with k3sup
   hosts: all
   gather_facts: false
-<## Optional path to an external Ansible vars file, not its contents. ##>
+<#-# Optional path to an external Ansible vars file, not its contents. ##>
 <% input security.secrets_file | default("") %>
 <%- if security.secrets_file != "" %>
   vars_files:
@@ -137,11 +137,11 @@
           - --context
           <## Name of the kubectl context written by k3sup. ##>
           - << kubeconfig.context_name | default('homelab-k3s') | tojson >>
-<## Run remote k3sup operations with sudo on the target hosts. ##>
+<#-# Run remote k3sup operations with sudo on the target hosts. ##>
 <%- if k3sup.use_sudo | default(true) %>
           - --sudo
 <%- endif %>
-<## Path on the control machine to the SSH key for k3sup. Leave empty to use its default.
+<#-# Path on the control machine to the SSH key for k3sup. Leave empty to use its default.
 @example ~/.ssh/id_ed25519
 ##>
 <% input control_plane.ssh_key_path | default("") %>
@@ -149,7 +149,7 @@
           - --ssh-key
           - << control_plane.ssh_key_path | tojson >>
 <%- endif %>
-<## Extra K3s server flags. Use mode 600 to restrict kubeconfig access to the owner. ##>
+<#-# Extra K3s server flags. Use mode 600 to restrict kubeconfig access to the owner. ##>
 <% input control_plane.extra_args | default("--write-kubeconfig-mode 644 --disable servicelb") %>
 <%- if control_plane.extra_args != "" %>
           - --k3s-extra-args
@@ -211,7 +211,7 @@
           - --ssh-key
           - << control_plane.ssh_key_path | tojson >>
 <%- endif %>
-<## Extra K3s flags passed to each joining agent.
+<#-# Extra K3s flags passed to each joining agent.
 @example --node-label role=worker
 ##>
 <% input agent.extra_args | default("") %>
@@ -227,8 +227,8 @@
         - join_agent_nodes
         - not (item.stat.exists | default(false))
       run_once: true
-
 <%- if kubeconfig.destination_mode == 'remote' %>
+
     <## @remote_kubeconfig Copy the generated kubeconfig to a managed inventory host. ##>
     <% input remote_kubeconfig.path | default("/home/ubuntu/.kube/config") %>
     - name: Ensure remote kubeconfig directory exists

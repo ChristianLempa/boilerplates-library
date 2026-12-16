@@ -17,6 +17,29 @@
       "auth.oidc_enabled": true, "auth.oidc_client_id": "arcane", "auth.oidc_issuer_url": "https://id.example.org"
     }
   },
+  "excalidash": {
+    "oidc": {
+      "service_name": "draw", "traefik.enabled": true, "traefik.hostname": "draw.example.org",
+      "traefik.tls_certresolver": "acme", "traefik.middlewares": "headers@file,limits@file",
+      "auth.oidc_enabled": true, "auth.oidc_enforced": true, "auth.oidc_issuer_url": "https://id.example.org",
+      "auth.oidc_client_id": "draw", "auth.oidc_admin_groups": "drawing-admins",
+      "auth.oidc_groups_claim": "roles", "auth.oidc_scopes": "openid profile email groups",
+      "storage.mode": "bind", "storage.base_path": "/srv/excalidash", "swarm.node_hostname": "worker-1",
+      "access.namespace_name": "drawing", "access.secret_name": "drawing-auth",
+      "storage.pvc_storage_class": "local-path", "storage.pvc_storage_size": "5Gi",
+      "ingress.enabled": true, "ingress.hostname": "ink.example.org", "ingress.tls_enabled": false,
+      "ingress.cert_manager_enabled": true, "ingress.cluster_issuer": "issuer-prod", "network.proxy_namespace": "edge"
+    },
+    "hybrid": {
+      "auth.oidc_enabled": true, "auth.oidc_issuer_url": "https://id.example.org",
+      "auth.oidc_client_id": "excalidash", "public_url": "https://board.example.org:8443",
+      "network.http_port": 6677, "auth.password_min_length": 16, "auth.audit_logging": false
+    },
+    "local": {
+      "traefik.enabled": true, "traefik.hostname": "draw.example.org",
+      "ingress.enabled": true, "ingress.hostname": "internal.example.org", "ingress.tls_enabled": false
+    }
+  },
   "grafana": {
     "proxy": {
       "database.type": "postgres", "database.external": false, "storage.database_volume": "grafana-pg",
@@ -61,6 +84,14 @@
       "traefik.tls_enabled": true, "traefik.acme_email": "admin@example.org", "traefik.whoami_tls_enabled": true,
       "traefik.hostname": "whoami.example.org", "network.http_port": 8081, "network.swarm_http_port": 8082,
       "storage.mode": "bind", "storage.certs_path": "/srv/compose", "storage.swarm_certs_path": "/srv/swarm"
+    },
+    "middleware": {
+      "middleware.auth_response_headers": [" X-User ", "X-Groups"],
+      "middleware.auth_request_headers_enabled": true,
+      "middleware.auth_request_headers": ["Accept", " X-Request-ID "],
+      "middleware.source_ranges": [" 192.0.2.0/24 ", "2001:db8::/32"],
+      "middleware.excluded_ips_enabled": true,
+      "middleware.excluded_ips": ["198.51.100.0/24", " 2001:db8:1::/48 "]
     }
   },
   "mysql": {
@@ -96,7 +127,7 @@
   "cert-manager": {
     "netcup": {
       "acme.solver_type": "netcup-dns01",
-      "certificate.dns_names": "app.example.org,api.example.org", "acme.dns_zones": "example.org,example.net",
+      "certificate.dns_names": "app.example.org, api.example.org , *.example.org", "acme.dns_zones": "example.org,example.net",
       "netcup.group_name": "dns.example.org",
       "netcup.secret_name": "dns-netcup",
       "netcup.secret_store_name": "dns-store",
@@ -152,6 +183,55 @@
       "access.domain": "app.example.com"
     }
   },
+  "litellm": {
+    "gateway": {
+      "service_name": "gateway", "provider": "both", "ollama.embedding_model": "nomic-embed-text",
+      "openai.embedding_model": "text-embedding-3-small", "openai.chat_alias": "remote",
+      "storage.mode": "bind", "storage.data_path": "/srv/litellm/postgres",
+      "traefik.enabled": true, "traefik.hostname": "llm.example.org", "traefik.middlewares": "lan@file",
+      "traefik.trusted_proxy_ranges": ["172.20.0.2/32"], "traefik.tls_certresolver": "acme",
+      "auth.oidc_enabled": true, "auth.oidc_client_id": "litellm",
+      "auth.oidc_authorization_endpoint": "https://id.example.org/authorize",
+      "auth.oidc_token_endpoint": "https://id.example.org/token",
+      "auth.oidc_userinfo_endpoint": "https://id.example.org/userinfo"
+    },
+    "external": {
+      "provider": "openai", "database.mode": "external", "auth.bootstrap_enabled": false,
+      "openai.api_base": "https://provider.example.org/v1"
+    },
+    "stateless": {
+      "database.mode": "none", "ollama.network": "", "ollama.api_base": "http://host.docker.internal:11434"
+    }
+  },
+  "mem0": {
+    "gateway": {
+      "service_name": "memory", "traefik.enabled": true, "traefik.hostname": "memory.example.org",
+      "traefik.tls_certresolver": "acme", "traefik.middlewares": "lan@file",
+      "dashboard.enabled": true, "dashboard.http_port": 3001, "database.external": true,
+      "database.host": "pg.example.org", "database.port": 5433, "database.name": "vectors",
+      "database.app_name": "accounts", "database.user": "memory",
+      "models.base_url": "https://llm.example.org/v1", "models.chat_model": "local-chat",
+      "models.embedding_model": "local-embed"
+    },
+    "direct": {
+      "network.http_port": 8889, "dashboard.enabled": true, "storage.mode": "bind",
+      "storage.history_path": "/srv/mem0/history", "storage.data_path": "/srv/mem0/postgres",
+      "models.base_url": "http://ollama.example.org:11434/v1", "models.chat_model": "qwen3:8b",
+      "models.embedding_model": "nomic-embed-text"
+    }
+  },
+  "mongodb": {
+    "tls": {
+      "service_name": "documents", "database.name": "sample", "storage.mode": "bind",
+      "network.publish": true, "network.mongodb_port": 27018, "network.external": true, "network.name": "db-net",
+      "tls.enabled": true, "tuning.cache_enabled": true, "tuning.cache_size_gb": 0.5,
+      "tuning.compressor": "zstd", "tuning.server_side_javascript": true,
+      "backup.retention_days": 7, "backup.compress": false
+    },
+    "loopback": {
+      "network.publish": true, "storage.data_volume": "mongo-data", "backup.directory": "/srv/mongo backups"
+    }
+  },
   "netbird": {
     "external-config": {
       "public_hostname": "netbird.example.com",
@@ -169,6 +249,64 @@
       "service.name": "web-app",
       "target.peer_name": "web"
     }
+  },
+  "ollama": {
+    "private-nvidia": {
+      "gpu.backend": "nvidia", "gpu.device_id": "0", "inference.flash_attention": "on",
+      "inference.kv_cache_type": "q8_0", "inference.keep_alive": 0, "inference.context_length": 8192,
+      "network.external": true, "network.name": "ai"
+    },
+    "all-nvidia": {
+      "gpu.backend": "nvidia", "inference.keep_alive": -1
+    },
+    "routed-rocm": {
+      "gpu.backend": "rocm", "storage.mode": "bind", "storage.data_path": "/srv/ollama",
+      "traefik.enabled": true, "traefik.hostname": "models.example.org",
+      "traefik.tls_certresolver": "acme", "traefik.middlewares": "api-auth@file,limit@file"
+    },
+    "vulkan": {
+      "gpu.backend": "vulkan", "inference.flash_attention": "off", "local_only": false,
+      "network.origins": "https://client.example.org"
+    }
+  },
+  "pgadmin": {
+    "oidc": {
+      "service_name": "pgadmin4", "traefik.enabled": true, "traefik.hostname": "pgadmin.example.org",
+      "traefik.middlewares": "vpn@file,headers@file", "traefik.tls_certresolver": "acme",
+      "auth.oidc_enabled": true, "auth.oidc_client_id": "pgadmin4", "auth.oidc_auto_create_user": true,
+      "auth.oidc_discovery_url": "https://login.example.org/.well-known/openid-configuration",
+      "network.database_network": "database", "server.enabled": true, "server.name": "Ops \"East\"",
+      "server.host": "db.example.org", "server.port": 5434, "server.username": "operator", "server.sslmode": "verify-full",
+      "storage.mode": "bind", "storage.data_path": "/srv/pgadmin", "swarm.node_hostname": "worker-1"
+    },
+    "direct": {
+      "network.swarm_publish_http": true, "network.swarm_http_port": 5051,
+      "server.enabled": true, "server.host": "pg", "server.username": "operator", "server.sslmode": "require"
+    }
+  },
+  "redis": {
+    "mutual-tls": {
+      "tls.enabled": true, "network.external": true, "network.name": "cache", "network.publish": false,
+      "persistence.mode": "both", "persistence.fsync": "always", "persistence.snapshot_interval": 120,
+      "storage.mode": "bind", "storage.data_path": "/srv/redis"
+    },
+    "snapshot": {
+      "persistence.mode": "rdb", "memory.policy": "allkeys-lru", "network.redis_port": 16379,
+      "tls.enabled": true, "tls.require_client_cert": false
+    },
+    "disposable": { "persistence.mode": "none", "memory.max_mb": 0 }
+  },
+  "valkey": {
+    "mutual-tls": {
+      "tls.enabled": true, "network.external": true, "network.name": "cache", "network.publish": false,
+      "persistence.mode": "both", "persistence.fsync": "no", "persistence.snapshot_interval": 600,
+      "storage.mode": "bind", "storage.data_path": "/srv/valkey"
+    },
+    "snapshot": {
+      "persistence.mode": "rdb", "memory.policy": "allkeys-lfu", "network.valkey_port": 16380,
+      "tls.enabled": true, "tls.require_client_cert": false
+    },
+    "disposable": { "persistence.mode": "none", "memory.max_mb": 0 }
   },
   "postgres": {
     "host": {

@@ -23,17 +23,25 @@ AUTHENTIK_BOOTSTRAP_PASSWORD AUTHENTIK_SECRET_KEY AUTH_SECRET AWS_ACCESS_KEY_ID
 AWS_SECRET_ACCESS_KEY AZURE_CLIENT_ID AZURE_CLIENT_SECRET BIND_TSIG_KEY_FILE
 BOUNCER_KEY_TRAEFIK CF_DNS_API_TOKEN CMK_PASSWORD DATABASE_PASSWORD DATASOURCES_POSTGRES_PASSWORD
 DB_CONNECTION_URI DNS_SERVER_ADMIN_PASSWORD DO_AUTH_TOKEN EMAIL_PASSWORD ENCRYPTION_KEY
-ENROLL_KEY ENVIRONMENT_DATABASE_PASSWORD ENVIRONMENT_JWT_SECRET GITLAB_OIDC_CLIENT_SECRET
+ENROLL_KEY ENVIRONMENT_DATABASE_PASSWORD ENVIRONMENT_JWT_SECRET EXCALIDASH_API_KEY_HASH_PEPPER
+EXCALIDASH_CSRF_SECRET EXCALIDASH_JWT_SECRET EXCALIDASH_OIDC_CLIENT_SECRET EXCALIDASH_SWARM_URL
+GITLAB_OIDC_CLIENT_SECRET
 GITLAB_ROOT_PASSWORD GITLAB_RUNNER_CONFIG_FILE GITLAB_SMTP_PASSWORD GIT_TOKEN GODADDY_API_KEY
 GODADDY_API_SECRET GRAFANA_DB_PASSWORD GRAFANA_OAUTH_CLIENT_SECRET INFLUXDB_INIT_ADMIN_TOKEN
-INFLUXDB_INIT_PASSWORD KOMODO_DATABASE_PASSWORD KOMODO_JWT_SECRET LICENSE_KEY MARIADB_PASSWORD
-MARIADB_ROOT_PASSWORD MEND_RNV_GITLAB_PAT MEND_RNV_LICENSE_KEY MEND_RNV_WEBHOOK_SECRET
+INFLUXDB_INIT_PASSWORD JWT_SECRET KOMODO_DATABASE_PASSWORD KOMODO_JWT_SECRET LICENSE_KEY
+LITELLM_DATABASE_PASSWORD LITELLM_DATABASE_URL LITELLM_MASTER_KEY LITELLM_OIDC_CLIENT_SECRET
+LITELLM_PROVIDER_API_KEY LITELLM_SALT_KEY LITELLM_UI_PASSWORD MARIADB_PASSWORD MARIADB_ROOT_PASSWORD
+MEM0_DATABASE_PASSWORD MEND_RNV_GITLAB_PAT MEND_RNV_LICENSE_KEY MEND_RNV_WEBHOOK_SECRET
+MONGODB_APP_PASSWORD_PATH MONGODB_APP_USERNAME MONGODB_ROOT_PASSWORD_PATH MONGODB_ROOT_USERNAME
+MONGODB_TLS_CA_PATH MONGODB_TLS_CERT_KEY_PATH
 MYSQL_PASSWORD MYSQL_ROOT_PASSWORD_PATH N8N_ENCRYPTION_KEY NAMECHEAP_API_KEY NETBIRD_CONFIG_FILE
 NETBOX_SECRET_KEY NETCUP_API_KEY NETCUP_API_PASSWORD NETCUP_CUSTOMER_NUMBER NEXTCLOUD_ADMIN_PASSWORD
-OAUTH_CLIENT_SECRET OVH_APPLICATION_KEY OVH_APPLICATION_SECRET OVH_CONSUMER_KEY PORKBUN_API_KEY
-PORKBUN_SECRET_API_KEY POSTGRES_PASSWORD REDIS_PASSWORD REDIS_URL SEMAPHORE_ACCESS_KEY_ENCRYPTION
+OAUTH_CLIENT_SECRET OPENAI_API_KEY OVH_APPLICATION_KEY OVH_APPLICATION_SECRET OVH_CONSUMER_KEY
+PGADMIN_DEFAULT_EMAIL PGADMIN_DEFAULT_PASSWORD PGADMIN_OIDC_CLIENT_SECRET PORKBUN_API_KEY
+PORKBUN_SECRET_API_KEY POSTGRES_PASSWORD REDIS_ACL_FILE REDIS_PASSWORD REDIS_TLS_CA_FILE
+REDIS_TLS_CERT_FILE REDIS_TLS_KEY_FILE REDIS_URL SEMAPHORE_ACCESS_KEY_ENCRYPTION
 SEMAPHORE_ADMIN_PASSWORD SMTP_PASSWORD TUNNEL_TOKEN TWINGATE_ACCESS_TOKEN TWINGATE_REFRESH_TOKEN
-WEBHOOK_SECRET WEBPASSWORD
+VALKEY_ACL_FILE VALKEY_TLS_CA_FILE VALKEY_TLS_CERT_FILE VALKEY_TLS_KEY_FILE WEBHOOK_SECRET WEBPASSWORD
 """.split()
 
 
@@ -167,11 +175,15 @@ def compose(tools, path, package, values):
                     continue
                 require(".." not in Path(source).parts and (path.parent / source).exists(),
                         f"{path}: missing mounted companion {source}")
-    for section in ("configs", "secrets"):
-        for config in src.get(section, {}).values():
-            if "file" in config:
-                require(re.fullmatch(r"\$\{MYSQL_ROOT_PASSWORD_PATH:\?[^}]*\}", config["file"]),
-                        f"{path}: unexpected external file in {section}")
+    for config in src.get("configs", {}).values():
+        if "file" in config:
+            file = config["file"]
+            require(file.startswith("./") and "$" not in file and ".." not in Path(file).parts
+                    and (path.parent / file).is_file(), f"{path}: expected a packaged config file: {file}")
+    for secret in src.get("secrets", {}).values():
+        if "file" in secret:
+            ref = re.fullmatch(r"\$\{([A-Z][A-Z0-9_]*(?:_FILE|_PATH)):\?[^}]*\}", secret["file"])
+            require(ref and ref[1] in tools.docker, f"{path}: expected an allowlisted secret file reference")
     swarm = path.name == "swarm.compose.yaml"
     if swarm:
         args = ["docker", "stack", "config", "--compose-file", path]
@@ -199,6 +211,47 @@ def compose(tools, path, package, values):
         absent.append("TUNNEL_TOKEN")
     elif package == "mysql":
         absent.append("MYSQL_ROOT_PASSWORD_PATH")
+    elif package in ("redis", "valkey"):
+        prefix = package.upper()
+        absent.append(f"{prefix}_ACL_FILE")
+        if values["tls.enabled"]:
+            absent.extend(f"{prefix}_TLS_{part}_FILE" for part in ("CERT", "KEY", "CA"))
+    elif package == "mongodb":
+        absent.extend(["MONGODB_ROOT_USERNAME", "MONGODB_ROOT_PASSWORD_PATH",
+                       "MONGODB_APP_USERNAME", "MONGODB_APP_PASSWORD_PATH"])
+        if values["tls.enabled"]:
+            absent.extend(["MONGODB_TLS_CERT_KEY_PATH", "MONGODB_TLS_CA_PATH"])
+    elif package == "pgadmin":
+        absent.append("PGADMIN_DEFAULT_EMAIL")
+        if not swarm:
+            absent.append("PGADMIN_DEFAULT_PASSWORD")
+            if values["traefik.enabled"] and values["auth.oidc_enabled"]:
+                absent.append("PGADMIN_OIDC_CLIENT_SECRET")
+    elif package == "excalidash":
+        if not swarm:
+            absent.extend(["EXCALIDASH_JWT_SECRET", "EXCALIDASH_CSRF_SECRET", "EXCALIDASH_API_KEY_HASH_PEPPER"])
+            if values["auth.oidc_enabled"]:
+                absent.append("EXCALIDASH_OIDC_CLIENT_SECRET")
+        elif not values["traefik.enabled"] and not values["auth.oidc_enabled"]:
+            absent.append("EXCALIDASH_SWARM_URL")
+    elif package == "litellm":
+        absent.append("LITELLM_MASTER_KEY")
+        if values["provider"] != "ollama":
+            absent.append("LITELLM_PROVIDER_API_KEY")
+        if values["database.mode"] != "none":
+            absent.append("LITELLM_SALT_KEY")
+            if values["database.mode"] == "bundled":
+                absent.extend(["POSTGRES_PASSWORD", "LITELLM_DATABASE_PASSWORD"])
+            else:
+                absent.append("LITELLM_DATABASE_URL")
+            if values["auth.bootstrap_enabled"]:
+                absent.append("LITELLM_UI_PASSWORD")
+            if values["traefik.enabled"] and values["auth.oidc_enabled"]:
+                absent.append("LITELLM_OIDC_CLIENT_SECRET")
+    elif package == "mem0":
+        absent.extend(["MEM0_DATABASE_PASSWORD", "JWT_SECRET", "OPENAI_API_KEY"])
+        if not values["database.external"]:
+            absent.append("POSTGRES_PASSWORD")
     for key in absent:
         tools.run(*args, inputs=tools.docker, missing=key)
     if package == "nextcloud":
@@ -419,6 +472,125 @@ def check_workloads(kube, v):
     equal((port["port"], port["targetPort"]), (v["service.port"], v["service.target_port"]), "Service ports")
 
 
+def check_http(models, package, port, v):
+    name = v["service_name"]
+    public = name + "-frontend" if package == "excalidash" else name
+    for file, model in models.items():
+        swarm = file == "swarm.compose.yaml"
+        for key, service in model["services"].items():
+            labels = (service["deploy"] if swarm else service)["labels"]
+            routed = key == public and v["traefik.enabled"]
+            equal(labels["traefik.enable"], str(routed).lower(), f"{key} proxy exposure")
+            if not swarm:
+                for binding in service.get("ports", []):
+                    equal(binding["host_ip"], "127.0.0.1", f"{key} bind address")
+            if key != public:
+                continue
+            if not routed:
+                if swarm:
+                    publish = package == "pgadmin" and v["network.swarm_publish_http"]
+                else:
+                    publish = not (package == "ollama" and v["network.external"])
+                equal(bool(service.get("ports")), publish, f"{key} direct access")
+                continue
+            require(not service.get("ports"), f"{key} bypasses Traefik")
+            provider = "swarm" if swarm else "docker"
+            equal(labels[f"traefik.{provider}.network"], v["traefik.network"], "proxy network")
+            equal(labels[f"traefik.http.services.{name}.loadbalancer.server.port"], str(port), "proxy port")
+            router = f"traefik.http.routers.{name}."
+            equal(labels[router + "tls"], "true", "HTTPS")
+            equal(labels[router + "entrypoints"], v["traefik.tls_entrypoint"], "HTTPS entrypoint")
+            equal(labels.get(router + "tls.certresolver", ""), v["traefik.tls_certresolver"], "TLS resolver")
+            equal(labels.get(router + "middlewares", ""), v["traefik.middlewares"], "middleware chain")
+            rule = labels[router + "rule"]
+            host = f"Host(`{v['traefik.hostname']}`)"
+            if package == "ollama":
+                require(rule.startswith(host + " && (") and "Path(`/api/chat`)" in rule
+                        and "PathPrefix" not in rule and "/api/pull" not in rule and "/api/delete" not in rule,
+                        "Ollama router must restrict model management")
+            else:
+                equal(rule, host, "HTTPS host")
+
+
+def check_database(docker, model, package, v):
+    service = model["services"][v["service_name"]]
+    equal(service["labels"]["traefik.enable"], "false", "no HTTP router")
+    equal(bool(service.get("ports")), v["network.publish"], "database publication")
+    if v["network.publish"]:
+        port, = service["ports"]
+        equal((port["host_ip"], str(port["published"])), ("127.0.0.1", str(v[f"network.{package}_port"])),
+              "database loopback binding")
+    tls = v["tls.enabled"]
+    if package == "mongodb":
+        require("--auth" in service["command"], "MongoDB access control")
+        equal("requireTLS" in service["command"], tls, "MongoDB transport")
+        equal("--tls" in service["healthcheck"]["test"], tls, "MongoDB probe transport")
+        equal(service["environment"]["MONGO_INITDB_DATABASE"], v["database.name"], "application database")
+        return
+    config = dict(line.split(maxsplit=1) for line in text(docker / f"{package}.conf").splitlines()
+                  if line.strip() and not line.lstrip().startswith("#"))
+    mounts = {s["source"] for s in service["secrets"]}
+    equal(config["aclfile"], "/run/secrets/users.acl", "ACL path")
+    equal(mounts, {"users.acl"} | ({"server.crt", "server.key", "ca.crt"} if tls else set()), "cache secrets")
+    equal(config["port"], "0" if tls else "6379", "plaintext listener")
+    if tls:
+        equal(config["tls-port"], "6379", "TLS listener")
+        equal(config["tls-auth-clients"], "yes" if v["tls.require_client_cert"] else "no", "client certificates")
+    mode = v["persistence.mode"]
+    equal(config["appendonly"], "yes" if mode in ("aof", "both") else "no", "append-only log")
+    equal(config["save"], f"{v['persistence.snapshot_interval']} 1" if mode in ("rdb", "both") else '""', "snapshot")
+    equal("/data" in service.get("tmpfs", []), mode == "none", "ephemeral cache")
+    equal(config.get("maxmemory-policy"), v["memory.policy"] if v["memory.max_mb"] else None, "eviction")
+
+
+def check_excalidash(models, kube, v):
+    name = v["service_name"]
+    backend = name + "-backend"
+    oidc = v["auth.oidc_enabled"]
+    mode = ("oidc_enforced" if v["auth.oidc_enforced"] else "hybrid") if oidc else "local"
+    config = kube["ConfigMap", backend]["data"]
+    for env in [config, *(m["services"][backend]["environment"] for m in models.values())]:
+        equal(env["AUTH_MODE"], mode, "ExcaliDash sign-in")
+        equal("OIDC_REDIRECT_URI" in env, oidc, "OIDC callback")
+        if oidc:
+            route = "ingress" if env is config else "traefik"
+            origin = "https://" + v[f"{route}.hostname"] if v[f"{route}.enabled"] else v["public_url"]
+            equal(env["OIDC_REDIRECT_URI"], origin + "/api/auth/oidc/callback", "OIDC redirect origin")
+            equal(env["OIDC_FIRST_USER_ADMIN"], "false", "no implicit first admin")
+    deployment = kube["Deployment", backend]["spec"]
+    equal((deployment["replicas"], deployment["strategy"]["type"]), (1, "Recreate"), "SQLite single writer")
+    pod = deployment["template"]["spec"]
+    expected = {"JWT_SECRET", "CSRF_SECRET", "API_KEY_HASH_PEPPER"} | ({"OIDC_CLIENT_SECRET"} if oidc else set())
+    refs = {e["name"]: e["valueFrom"]["secretKeyRef"] for e in pod["containers"][0]["env"]}
+    equal(refs, {key: {"name": v["access.secret_name"], "key": key} for key in expected}, "backend secrets")
+    require(not expected.intersection(config), "secrets in ConfigMap")
+    equal(("Ingress", name) in kube, v["ingress.enabled"], "Ingress selection")
+    if v["ingress.enabled"]:
+        spec = kube["Ingress", name]["spec"]
+        equal(bool(spec.get("tls")), oidc or v["ingress.tls_enabled"], "OIDC requires HTTPS")
+        target = spec["rules"][0]["http"]["paths"][0]["backend"]["service"]
+        equal(target["name"], name + "-frontend", "Ingress must not expose the backend")
+
+
+def check_litellm(tools, docker, model, v):
+    config, = tools.yaml(text(docker / "config.yaml"))
+    env = model["services"][v["service_name"]]["environment"]
+    settings = config["general_settings"]
+    equal(settings["master_key"], "os.environ/LITELLM_MASTER_KEY", "gateway key source")
+    db = v["database.mode"] != "none"
+    equal(env.get("DISABLE_ADMIN_UI") == "true", not db, "database-free UI")
+    equal("UI_PASSWORD" in env, db and v["auth.bootstrap_enabled"], "bootstrap credentials")
+    equal("GENERIC_CLIENT_SECRET" in env, db and v["traefik.enabled"] and v["auth.oidc_enabled"], "OIDC")
+    aliases = {}
+    for provider in ("ollama", "openai"):
+        if v["provider"] in (provider, "both"):
+            for kind in ("chat", "embedding"):
+                if v[f"{provider}.{kind}_model"]:
+                    aliases[v[f"{provider}.{kind}_alias"]] = v[f"{provider}.api_base"]
+    routes = {route["model_name"]: route["litellm_params"]["api_base"] for route in config["model_list"]}
+    equal(routes, aliases, "private vs hosted model destinations")
+
+
 def downstream(tools, output, package, v):
     docker = output / "docker"
     models = {path.name: compose(tools, path, package, v)
@@ -430,7 +602,8 @@ def downstream(tools, output, package, v):
     for path in sorted((output / "kubernetes").rglob("*.y*ml")):
         for obj in tools.yaml(text(path)):
             require(obj["apiVersion"] and obj["kind"] and obj["metadata"]["name"], f"{path}: missing identity")
-            kube[path.name] = obj
+            key = (obj["kind"], obj["metadata"]["name"]) if package == "excalidash" else path.name
+            kube[key] = obj
     if (output / "terraform").is_dir():
         tools.run("terraform", "fmt", "-write=false", "-recursive", output / "terraform")
     for image in sorted((output / "packer").glob("*")):
@@ -440,8 +613,46 @@ def downstream(tools, output, package, v):
                 require(".." not in Path(asset).parts and (image / asset).is_file(), f"{image}: missing {asset}")
     if package in ("authentik", "netbox"):
         check_chart_email(package, helm["values.yaml"], v)
+    http_ports = {"excalidash": 8080, "pgadmin": 5050, "ollama": 11434, "litellm": 4000, "mem0": 8000}
+    if package in http_ports:
+        check_http(models, package, http_ports[package], v)
     if package == "kubernetes":
         check_workloads(kube, v)
+    elif package == "excalidash":
+        check_excalidash(models, kube, v)
+    elif package in ("mongodb", "redis", "valkey"):
+        check_database(docker, models["compose.yaml"], package, v)
+    elif package == "pgadmin":
+        compile(text(docker / "config_local.py"), "config_local.py", "exec")
+        servers = json.loads(text(docker / "servers.json"))["Servers"]
+        equal(bool(servers), v["server.enabled"], "pgAdmin connection import")
+        if servers:
+            server = servers["1"]
+            equal((server["Name"], server["Host"], server["Port"]),
+                  (v["server.name"], v["server.host"], v["server.port"]), "pgAdmin connection")
+            params = server["ConnectionParameters"]
+            equal(params["sslmode"], v["server.sslmode"], "PostgreSQL TLS")
+            equal("sslrootcert" in params, v["server.sslmode"] == "verify-full", "trusted CA")
+    elif package == "litellm":
+        check_litellm(tools, docker, models["compose.yaml"], v)
+    elif package == "mem0":
+        compile(text(docker / "serve.py"), "serve.py", "exec")
+        name = v["service_name"]
+        services = models["compose.yaml"]["services"]
+        env = services[name]["environment"]
+        equal(env["AUTH_DISABLED"], "false", "Mem0 authentication")
+        equal(env["OPENAI_BASE_URL"], v["models.base_url"], "Mem0 model endpoint")
+        equal(name + "-db" in services, not v["database.external"], "bundled pgvector")
+        equal(name + "-dashboard" in services, v["dashboard.enabled"], "dashboard selection")
+        if v["dashboard.enabled"]:
+            api = "https://" + v["traefik.hostname"] if v["traefik.enabled"] else f"http://127.0.0.1:{v['network.http_port']}"
+            equal(services[name + "-dashboard"]["environment"]["NEXT_PUBLIC_API_URL"], api, "browser API")
+    elif package == "ollama":
+        service = models["compose.yaml"]["services"][v["service_name"]]
+        equal(service["environment"]["OLLAMA_KEEP_ALIVE"], str(v["inference.keep_alive"]), "model retention")
+        if v["gpu.backend"] == "nvidia":
+            device, = service["deploy"]["resources"]["reservations"]["devices"]
+            equal(device.get("device_ids", []), [v["gpu.device_id"]] if v["gpu.device_id"] else [], "GPU selection")
     elif package == "n8n":
         check_n8n(models["compose.yaml"], models["swarm.compose.yaml"], v)
     elif package == "arcane" and v["auth.oidc_enabled"]:
@@ -472,8 +683,24 @@ def downstream(tools, output, package, v):
         check_postgres(models["compose.yaml"], models["swarm.compose.yaml"], v)
     elif package == "bind9":
         check_bind(tools, docker, models["compose.yaml"], v)
-    elif package == "cert-manager" and v["acme.solver_type"] == "netcup-dns01":
-        check_netcup(kube, helm, v)
+    elif package == "cert-manager":
+        equal(kube["certificate.yaml"]["spec"]["dnsNames"],
+              [name.strip() for name in v["certificate.dns_names"].split(",")], "certificate DNS names")
+        if v["acme.solver_type"] == "netcup-dns01":
+            check_netcup(kube, helm, v)
+    elif package == "traefik":
+        auth = kube["forwardauth-middleware.yaml"]["spec"]["forwardAuth"]
+        for key, field in (("middleware.auth_response_headers", "authResponseHeaders"),
+                           ("middleware.auth_request_headers", "authRequestHeaders")):
+            if v[key + "_enabled"]:
+                equal(auth[field], [header.strip() for header in v[key]], field)
+            else:
+                require(field not in auth, f"unexpected {field}")
+        allow = kube["ipallowlist.yaml"]["spec"]["ipAllowList"]
+        equal(allow["sourceRange"], [cidr.strip() for cidr in v["middleware.source_ranges"]], "source ranges")
+        if v["middleware.excluded_ips_enabled"]:
+            equal(allow["ipStrategy"]["excludedIPs"],
+                  [cidr.strip() for cidr in v["middleware.excluded_ips"]], "excluded IPs")
     elif package == "cloudflare":
         require("compose.yaml" in models, "missing Cloudflare tunnel deployment")
         if v["dns.record_type"] == "TXT":

@@ -1,0 +1,155 @@
+<## @network
+@label Networking
+##>
+<## @gpu Choose a backend supported by the Docker host. Docker Desktop on macOS cannot pass through a GPU.
+@label GPU
+##>
+<## @traefik Expose inference and model discovery only. Use a dedicated network and an existing authentication middleware. ##>
+<## @service_name Compose project name and hostname used by trusted clients. ##>
+name: "<< service_name | pattern('^[a-z][a-z0-9-]*$') | default('ollama') >>"
+<% input gpu.backend: ["cpu", "nvidia", "rocm", "vulkan"] | default("cpu") %>
+services:
+  "<< service_name >>":
+    <%- if gpu.backend == 'rocm' %>
+    image: docker.io/ollama/ollama:0.40.22-rocm
+    <%- else %>
+    image: docker.io/ollama/ollama:0.40.22
+    <%- endif %>
+    restart: '<< restart_policy: ["unless-stopped", "always", "on-failure", "no"] | default("unless-stopped") >>'
+    environment:
+      OLLAMA_HOST: "0.0.0.0:11434"
+      <## Disable Ollama cloud inference and web search. Pulling local models still needs outbound access. ##>
+      OLLAMA_NO_CLOUD: "<< local_only | default(true) | lower >>"
+      <## How long to keep an idle model in memory. Zero unloads immediately; -1 keeps it resident.
+      @unit seconds
+      ##>
+      OLLAMA_KEEP_ALIVE: "<< int(inference.keep_alive) | min(-1) | default(300) >>"
+      <#-# @inference.context_length Zero lets Ollama choose based on available memory. Longer contexts increase memory per parallel request.
+      @unit tokens
+      ##>
+      <% input int(inference.context_length) | min(0) | default(0) %>
+      <%- if inference.context_length != 0 %>
+      OLLAMA_CONTEXT_LENGTH: "<< inference.context_length >>"
+      <%- endif %>
+      OLLAMA_NUM_PARALLEL: "<< int(inference.parallel_requests) | min(1) | default(1) >>"
+      OLLAMA_MAX_LOADED_MODELS: "<< int(inference.max_loaded_models) | min(1) | default(1) >>"
+      <## Maximum queued requests before Ollama replies with HTTP 503. ##>
+      OLLAMA_MAX_QUEUE: "<< int(inference.max_queue) | min(1) | default(16) >>"
+      <%- if gpu.backend == 'vulkan' %>
+      OLLAMA_VULKAN: "1"
+      <%- endif %>
+      <#-# @inference.flash_attention Leave on auto unless overriding detection for supported hardware. ##>
+      <% input inference.flash_attention: ["auto", "on", "off"] | default("auto") %>
+      <%- if inference.flash_attention == 'on' %>
+      OLLAMA_FLASH_ATTENTION: "1"
+      <## Quantization reduces memory use but may affect quality. Applies to every model.
+      @label KV cache type
+      ##>
+      OLLAMA_KV_CACHE_TYPE: << inference.kv_cache_type: ["f16", "q8_0", "q4_0"] | default("f16") >>
+      <%- elif inference.flash_attention == 'off' %>
+      OLLAMA_FLASH_ATTENTION: "0"
+      <%- endif %>
+      <#-# @network.origins Optional extra browser origins, comma-separated. Not an access control. Avoid wildcards.
+      @example https://chat.home.arpa
+      ##>
+      <% input network.origins | default("") %>
+      <%- if network.origins != '' %>
+      OLLAMA_ORIGINS: << network.origins | replace('$', '$$') | tojson >>
+      <%- endif %>
+    <%- if gpu.backend == 'nvidia' %>
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              capabilities: [gpu]
+              <#-# @gpu.device_id NVIDIA GPU index or UUID. Leave empty to request all GPUs.
+              @example 0
+              ##>
+              <% input gpu.device_id | pattern('^[A-Za-z0-9-]*$') | default('') %>
+              <%- if gpu.device_id != '' %>
+              device_ids: ["<< gpu.device_id >>"]
+              <%- else %>
+              count: all
+              <%- endif %>
+    <%- elif gpu.backend in ['rocm', 'vulkan'] %>
+    devices:
+      - /dev/dri:/dev/dri
+      <%- if gpu.backend == 'rocm' %>
+      - /dev/kfd:/dev/kfd
+      <%- endif %>
+    <%- endif %>
+    <% input storage.mode: ["volume", "bind"] | default("volume") %>
+    volumes:
+      <%- if storage.mode == 'bind' %>
+      - type: bind
+        <## Existing directory for models, settings and the server identity.
+        @example /srv/ollama
+        ##>
+        source: << storage.data_path | pattern('^/[^$]+$') | tojson >>
+        target: /root/.ollama
+        bind:
+          create_host_path: false
+      <%- else %>
+      - "<< storage.data_volume | pattern('^[a-zA-Z0-9][a-zA-Z0-9_.-]*$') | default('data') >>:/root/.ollama"
+      <%- endif %>
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 15s
+    <%- if traefik.enabled | default(false) %>
+    labels:
+      traefik.enable: "true"
+      <## Dedicated external network shared only with Traefik. Peers have full unauthenticated API access. ##>
+      traefik.docker.network: "<< traefik.network | pattern('^[a-zA-Z0-9][a-zA-Z0-9_.-]*$') | default('ollama-proxy') >>"
+      traefik.http.services.<< service_name >>.loadbalancer.server.port: "11434"
+      traefik.http.routers.<< service_name >>.service: "<< service_name >>"
+      <## @traefik.hostname Public DNS name without scheme or port.
+      @example ollama.home.arpa
+      ##>
+      traefik.http.routers.<< service_name >>.rule: >-
+        Host(`<< traefik.hostname | pattern('^[a-zA-Z0-9][a-zA-Z0-9.-]*$') >>`) &&
+        (Path(`/api/chat`) || Path(`/api/generate`) || Path(`/api/embed`) || Path(`/api/embeddings`) ||
+        Path(`/api/version`) || Path(`/api/tags`) || Path(`/api/show`) || Path(`/v1/models`) ||
+        Path(`/v1/chat/completions`) || Path(`/v1/completions`) || Path(`/v1/responses`) ||
+        Path(`/v1/embeddings`) || Path(`/v1/messages`))
+      traefik.http.routers.<< service_name >>.entrypoints: "<< traefik.tls_entrypoint | pattern('^[A-Za-z0-9_-]+$') | default('websecure') >>"
+      traefik.http.routers.<< service_name >>.tls: "true"
+      <#-# @traefik.tls_certresolver Leave empty to use a certificate already loaded in Traefik.
+      @label TLS certificate resolver
+      ##>
+      <% input traefik.tls_certresolver | pattern('^[A-Za-z0-9_-]*$') | default('') %>
+      <%- if traefik.tls_certresolver != '' %>
+      traefik.http.routers.<< service_name >>.tls.certresolver: "<< traefik.tls_certresolver >>"
+      <%- endif %>
+      <## @traefik.middlewares Existing authentication middleware or chain. Ollama does not authenticate local clients.
+      @example ollama-auth@file
+      ##>
+      traefik.http.routers.<< service_name >>.middlewares: "<< traefik.middlewares | pattern('^[A-Za-z0-9_.@-]+(,[A-Za-z0-9_.@-]+)*$') >>"
+    <%- else %>
+    labels:
+      traefik.enable: "false"
+    <#-# @network.external Use an existing private client network instead of a loopback port. Every peer can manage models. ##>
+    <%- if not (network.external | default(false)) %>
+    ports:
+      - "127.0.0.1:<< int(network.http_port) | min(1) | max(65535) | default(11434) >>:11434"
+    <%- endif %>
+    <%- endif %>
+<%- if storage.mode == 'volume' %>
+
+volumes:
+  "<< storage.data_volume >>":
+<%- endif %>
+<%- if traefik.enabled or network.external %>
+
+networks:
+  default:
+    external: true
+    <%- if traefik.enabled %>
+    name: "<< traefik.network >>"
+    <%- else %>
+    name: "<< network.name | pattern('^[a-zA-Z0-9][a-zA-Z0-9_.-]*$') | default('ai') >>"
+    <%- endif %>
+<%- endif %>

@@ -1,11 +1,11 @@
-<%- if webserver.enabled %>
+<% if webserver.enabled -%>
 <## Site address for static files.
 @example example.com
 ##>
 << webserver.domain >> {
 	root * /srv
 	file_server
-	<## Additional Caddyfile directives for this site, one per line.
+	<#-# Additional Caddyfile directives for this site, one per line.
 	@example encode zstd gzip
 	@multiline
 	##>
@@ -16,16 +16,16 @@
 	<%- endfor %>
 	<%- endif %>
 }
-<%- endif %>
+<% endif -%>
 
 <## @reverse_proxy Forward requests for a site to an upstream service. ##>
 <% input bool(reverse_proxy.enabled) | default(false) %>
-<%- if reverse_proxy.enabled %>
+<% if reverse_proxy.enabled -%>
 <## Site address for the reverse proxy.
 @example app.example.com
 ##>
 << reverse_proxy.domain >> {
-	<## Address reachable from the Caddy container.
+	<#-# Address reachable from the Caddy container.
 	@example app:3000
 	##>
 	<% input reverse_proxy.upstream %>
@@ -44,4 +44,4 @@
 	reverse_proxy << reverse_proxy.upstream >>
 	<%- endif %>
 }
-<%- endif %>
+<% endif -%>

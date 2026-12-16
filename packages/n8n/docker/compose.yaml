@@ -9,7 +9,7 @@ services:
     restart: '<< restart_policy: ["unless-stopped", "always", "on-failure", "no"] | default("unless-stopped") >>'
     environment:
       - N8N_LOG_LEVEL=<< logging.level: ["debug", "info", "warn", "error"] | default("info") >>
-      <## Time zone for the container and workflow schedules. Leave empty to use the image defaults.
+      <#-# Time zone for the container and workflow schedules. Leave empty to use the image defaults.
       @example Europe/Berlin
       ##>
       <% input timezone | default("") %>
@@ -20,7 +20,7 @@ services:
       - N8N_ENFORCE_SETTINGS_FILE_PERMISSIONS=true
       - NODE_ENV=production
       - N8N_ENCRYPTION_KEY=${N8N_ENCRYPTION_KEY:?Set N8N_ENCRYPTION_KEY}
-      <## Store Compose data in the local volume with SQLite or connect to an existing PostgreSQL database. ##>
+      <#-# Store Compose data in the local volume with SQLite or connect to an existing PostgreSQL database. ##>
       <% input database.type: ["sqlite", "postgres"] | default("sqlite") %>
       <%- if database.type == 'postgres' %>
       - DB_TYPE=postgresdb
@@ -30,7 +30,7 @@ services:
       - DB_POSTGRESDB_USER=${DATABASE_USER:-<< database.user | default("n8n") >>}
       - DB_POSTGRESDB_PASSWORD=${DATABASE_PASSWORD:?Set DATABASE_PASSWORD}
       <%- endif %>
-      <## @traefik Route the Compose service through Traefik instead of publishing a host port. ##>
+      <#-# @traefik Route the Compose service through Traefik instead of publishing a host port. ##>
       <%- if traefik.enabled | default(false) %>
       <## Public DNS name for the editor and webhooks, without a scheme.
       @example n8n.home.arpa
@@ -86,8 +86,8 @@ services:
 volumes:
   << storage.data_volume if storage.data_volume != "" else service_name ~ "_data" >>:
     driver: local
-
 <%- if traefik.enabled %>
+
 networks:
   << traefik.network >>:
     external: true

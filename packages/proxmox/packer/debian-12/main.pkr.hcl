@@ -24,7 +24,6 @@ source "proxmox-iso" "<< debian_12.source_name | default('pkr-debian-12') >>" {
   @example 2
   ##>
   <% input resources.packer_cpu_cores | default("") %>
-
   cores   = "<< resources.packer_cpu_cores if resources.packer_cpu_cores != '' else '2' >>"
   sockets = "<< int(resources.packer_cpu_sockets) | default(1) | min(1) >>"
   <## RAM assigned to each Packer build.

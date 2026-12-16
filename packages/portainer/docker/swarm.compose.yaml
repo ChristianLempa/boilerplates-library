@@ -26,7 +26,7 @@ services:
     deploy:
       mode: replicated
       replicas: 1
-      <## @swarm.node_hostname Pin the task to a Swarm node by hostname. Leave blank for unrestricted placement.
+      <#-# @swarm.node_hostname Pin the task to a Swarm node by hostname. Leave blank for unrestricted placement.
       @example swarm-node-1
       ##>
       <% input swarm.node_hostname | default("") %>
@@ -59,12 +59,13 @@ services:
         - traefik.http.routers.<< service_name >>_https.tls.certresolver=<< traefik.tls_certresolver >>
         <%- endif %>
       <%- endif %>
-
 <%- if storage.mode == 'volume' %>
+
 volumes:
   << service_name >>_data:
     driver: local
 <%- elif storage.mode == 'nfs' %>
+
 volumes:
   << service_name >>_data:
     driver: local
@@ -73,8 +74,8 @@ volumes:
       o: addr=<< storage.nfs_server >>,nfsvers=4,<< storage.nfs_options >>
       device: ":<< storage.nfs_path >>/data"
 <%- endif %>
-
 <%- if traefik.enabled %>
+
 networks:
   << traefik.network >>:
     external: true

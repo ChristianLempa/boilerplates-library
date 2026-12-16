@@ -1,4 +1,4 @@
-<%- if logs.enabled %>
+<% if logs.enabled -%>
 loki.write "default" {
   endpoint {
     <## Loki push endpoint reachable from the Alloy container. ##>
@@ -10,13 +10,13 @@ loki.write "default" {
   }
   external_labels = {}
 }
-<%- endif %>
+<% endif -%>
 
-<%- if metrics.enabled %>
+<% if metrics.enabled -%>
 prometheus.remote_write "default" {
   endpoint {
     <## URL of the Prometheus remote-write receiver, including its write path. ##>
     url = "<< url(metrics.prometheus_url) | default("http://prometheus:9090/api/v1/write") >>"
   }
 }
-<%- endif %>
+<% endif -%>

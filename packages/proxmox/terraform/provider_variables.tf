@@ -9,7 +9,6 @@ variable "proxmox_api_url" {
   default     = "<< terraform.proxmox_api_url >>"
 }
 
-
 variable "proxmox_skip_tls_verify" {
   description = "Skip Proxmox TLS certificate verification. Use only for self-signed lab endpoints when a CA bundle is not available."
   type        = bool

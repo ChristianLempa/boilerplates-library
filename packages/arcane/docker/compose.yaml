@@ -9,7 +9,7 @@ services:
   << service_name | default("arcane") >>:
     image: ghcr.io/getarcaneapp/manager:v2.1.0
     restart: "<< restart_policy: ["unless-stopped", "always", "on-failure", "no"] | default("unless-stopped") >>"
-    <## Leave blank for Compose to generate a container name. ##>
+    <#-# Leave blank for Compose to generate a container name. ##>
     <% input container_name | default("") %>
     <%- if container_name and (container_name | lower) not in ['true', 'false'] %>
     container_name: << container_name >>
@@ -19,14 +19,14 @@ services:
       @example https://arcane.example.com
       ##>
       APP_URL: "<< url(public_url) | default("http://localhost:3552") >>"
-      <## User ID for the manager process. Use -1 to omit PUID.
+      <#-# User ID for the manager process. Use -1 to omit PUID.
       @example 1000
       ##>
       <% input int(security.uid) | min(-1) | default(-1) %>
       <%- if security.uid != -1 %>
       PUID: "<< security.uid >>"
       <%- endif %>
-      <## Group ID for the manager process. Use -1 to omit PGID.
+      <#-# Group ID for the manager process. Use -1 to omit PGID.
       @example 1000
       ##>
       <% input int(security.gid) | min(-1) | default(-1) %>
@@ -39,11 +39,11 @@ services:
       @example Europe/Berlin
       ##>
       TZ: "<< timezone | default("") >>"
-      <## Explicitly enable analytics. Leave off to use Arcane's own setting. ##>
+      <#-# Explicitly enable analytics. Leave off to use Arcane's own setting. ##>
       <%- if telemetry.analytics_enabled | default(false) %>
       ANALYTICS_DISABLED: "false"
       <%- endif %>
-      <## @auth.oidc_enabled Configure sign-in through an OpenID Connect provider.
+      <#-# @auth.oidc_enabled Configure sign-in through an OpenID Connect provider.
       @label OIDC
       ##>
       <%- if auth.oidc_enabled | default(false) %>
@@ -58,19 +58,19 @@ services:
       <%- if auth.oidc_provider_name | default("") %>
       OIDC_PROVIDER_NAME: "<< auth.oidc_provider_name >>"
       <%- endif %>
-      <## Leave blank for openid email profile. Add the groups scope for role mappings.
+      <#-# Leave blank for openid email profile. Add the groups scope for role mappings.
       @example openid email profile groups
       ##>
       <%- if auth.oidc_scopes | default("") %>
       OIDC_SCOPES: "<< auth.oidc_scopes >>"
       <%- endif %>
-      <## Claim that carries group membership.
+      <#-# Claim that carries group membership.
       @example groups
       ##>
       <%- if auth.oidc_groups_claim | default("") %>
       OIDC_GROUPS_CLAIM: "<< auth.oidc_groups_claim >>"
       <%- endif %>
-      <## JSON array mapping provider groups to Arcane roles.
+      <#-# JSON array mapping provider groups to Arcane roles.
       @example [{"claimValue":"docker-admins","roleId":"role_admin"}]
       ##>
       <%- if auth.oidc_role_mappings | default("") %>
@@ -79,7 +79,7 @@ services:
       <%- endif %>
     volumes:
       - << security.docker_socket_path | default("/var/run/docker.sock") >>:/var/run/docker.sock
-      <% input storage.mode: ["volume", "bind", "nfs"] | default("volume") %>
+      <%- input storage.mode: ["volume", "bind", "nfs"] | default("volume") %>
       <## Host directory for manager data. Leave blank to use a local named volume.
       @example /opt/arcane/data
       ##>
@@ -91,19 +91,19 @@ services:
       <%- else %>
       - << storage.data_volume if storage.data_volume else service_name ~ "-data" >>:/app/data
       <%- endif %>
-      <## Optional host directory for projects and Compose stacks under /app/data/projects. ##>
+      <#-# Optional host directory for projects and Compose stacks under /app/data/projects. ##>
       <%- if storage.project_path | default("") %>
       - << storage.project_path >>:/app/data/projects
       <%- endif %>
-      <## Optional host directory for the build workspace at /builds. ##>
+      <#-# Optional host directory for the build workspace at /builds. ##>
       <%- if storage.builds_path | default("") %>
       - << storage.builds_path >>:/builds
       <%- endif %>
-      <## Optional host directory for volume backups at /backups. ##>
+      <#-# Optional host directory for volume backups at /backups. ##>
       <%- if storage.backups_path | default("") %>
       - << storage.backups_path >>:/backups
       <%- endif %>
-    <## @traefik Route the manager through an existing Traefik network. ##>
+    <#-# @traefik Route the manager through an existing Traefik network. ##>
     <%- if traefik.enabled | default(false) %>
     networks:
       - << traefik.network | default("traefik") >>
@@ -123,7 +123,7 @@ services:
       - traefik.http.routers.<< service_name >>-http.service=<< service_name >>-web
       - traefik.http.routers.<< service_name >>-http.rule=Host(`<< traefik.hostname >>`)
       - traefik.http.routers.<< service_name >>-http.entrypoints=<< traefik.entrypoint | default("web") >>
-      <## Add an HTTPS router with certificate management by Traefik.
+      <#-# Add an HTTPS router with certificate management by Traefik.
       @label TLS
       ##>
       <%- if traefik.tls_enabled | default(false) %>
@@ -134,12 +134,13 @@ services:
       - traefik.http.routers.<< service_name >>-https.tls.certresolver=<< traefik.tls_certresolver | default("cloudflare") >>
       <%- endif %>
     <%- endif %>
-
 <%- if storage.mode == 'volume' or (storage.mode == 'bind' and not storage.data_path) %>
+
 volumes:
   << storage.data_volume if storage.data_volume else service_name ~ "-data" >>:
     driver: local
 <%- elif storage.mode == 'nfs' %>
+
 volumes:
   << storage.data_volume if storage.data_volume else service_name ~ "-data" >>:
     driver: local
@@ -154,8 +155,8 @@ volumes:
       ##>
       device: ":<< storage.nfs_path | default("") >>"
 <%- endif %>
-
 <%- if traefik.enabled %>
+
 networks:
   << traefik.network >>:
     external: true

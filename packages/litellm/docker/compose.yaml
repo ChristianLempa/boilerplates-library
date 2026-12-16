@@ -1,0 +1,193 @@
+<% input str(service_name) | pattern("^[a-z][a-z0-9-]*$") | default("litellm") %>
+<% input restart_policy: ["unless-stopped", "always", "on-failure", "no"] | default("unless-stopped") %>
+<## Choose local Ollama, an OpenAI-compatible HTTPS endpoint, or both with separate aliases. ##>
+<% input provider: ["ollama", "openai", "both"] | default("ollama") %>
+<## @database.mode Use bundled PostgreSQL, supply an external connection URL, or choose none for master-key-only access without the UI. ##>
+<% input database.mode: ["bundled", "external", "none"] | default("bundled") %>
+<## @auth
+@label Admin authentication
+##>
+<## @auth.bootstrap_enabled Require LITELLM_UI_PASSWORD for the initial admin login. Turn off only after testing a named admin account. ##>
+<% input bool(auth.bootstrap_enabled) | default(true) %>
+<## @traefik Route the gateway and any Admin UI over HTTPS instead of publishing a host port. ##>
+<% input bool(traefik.enabled) | default(false) %>
+<## @traefik.hostname DNS name only, without scheme or path.
+@example llm.home.arpa
+##>
+<% input traefik.hostname | pattern("^[a-zA-Z0-9][a-zA-Z0-9.-]*$") %>
+<## @network.http_port Publish HTTP on the Docker host's loopback interface only. ##>
+<% input int(network.http_port) | min(1) | max(65535) | default(4000) %>
+<## @ollama.network Existing private network shared with Ollama. Leave blank for an endpoint reachable without a shared Docker network. ##>
+<% input ollama.network | pattern("^[a-zA-Z0-9_.-]*$") | default("ai") %>
+name: << service_name | tojson >>
+services:
+  << service_name | tojson >>:
+    image: ghcr.io/berriai/litellm:v1.113.5
+    restart: << restart_policy | tojson >>
+    command: ["--config", "/app/config.yaml"]
+    volumes:
+      - ./config.yaml:/app/config.yaml:ro
+    environment:
+      LITELLM_MASTER_KEY: ${LITELLM_MASTER_KEY:?Set LITELLM_MASTER_KEY}
+      LITELLM_LOCAL_MODEL_COST_MAP: "True"
+      NO_DOCS: "true"
+      <%- if provider in ["openai", "both"] %>
+      LITELLM_PROVIDER_API_KEY: ${LITELLM_PROVIDER_API_KEY:?Set LITELLM_PROVIDER_API_KEY}
+      <%- endif %>
+      <%- if traefik.enabled %>
+      PROXY_BASE_URL: "https://<< traefik.hostname >>"
+      <%- else %>
+      PROXY_BASE_URL: "http://127.0.0.1:<< network.http_port >>"
+      <%- endif %>
+      <%- if database.mode == "none" %>
+      DISABLE_ADMIN_UI: "true"
+      <%- else %>
+      LITELLM_SALT_KEY: ${LITELLM_SALT_KEY:?Set LITELLM_SALT_KEY}
+      <%- if database.mode == "bundled" %>
+      DATABASE_HOST: << service_name >>-db
+      DATABASE_NAME: litellm
+      DATABASE_USER: litellm
+      DATABASE_PASSWORD: ${LITELLM_DATABASE_PASSWORD:?Set LITELLM_DATABASE_PASSWORD}
+      <%- else %>
+      DATABASE_URL: ${LITELLM_DATABASE_URL:?Set LITELLM_DATABASE_URL}
+      <%- endif %>
+      <%- if auth.bootstrap_enabled %>
+      UI_PASSWORD: ${LITELLM_UI_PASSWORD:?Set LITELLM_UI_PASSWORD}
+      <%- endif %>
+      <#-# @auth.oidc_enabled Enable generic OIDC for the Admin UI. Upstream allows up to five users without an enterprise license.
+      @label OIDC sign-in
+      ##>
+      <%- if traefik.enabled and auth.oidc_enabled | default(false) %>
+      <## Public identifier of your confidential OIDC application, not its secret.
+      @example litellm
+      ##>
+      GENERIC_CLIENT_ID: << auth.oidc_client_id | pattern("^[^$]+$") | tojson >>
+      GENERIC_CLIENT_SECRET: ${LITELLM_OIDC_CLIENT_SECRET:?Set LITELLM_OIDC_CLIENT_SECRET}
+      <## @auth.oidc_authorization_endpoint
+      @example https://id.example.org/oauth2/authorize
+      ##>
+      GENERIC_AUTHORIZATION_ENDPOINT: << url(auth.oidc_authorization_endpoint) | pattern("^https://[^@$# ]+$") | tojson >>
+      <## @auth.oidc_token_endpoint
+      @example https://id.example.org/oauth2/token
+      ##>
+      GENERIC_TOKEN_ENDPOINT: << url(auth.oidc_token_endpoint) | pattern("^https://[^@$# ]+$") | tojson >>
+      <## @auth.oidc_userinfo_endpoint
+      @example https://id.example.org/oauth2/userinfo
+      ##>
+      GENERIC_USERINFO_ENDPOINT: << url(auth.oidc_userinfo_endpoint) | pattern("^https://[^@$# ]+$") | tojson >>
+      GENERIC_CLIENT_USE_PKCE: "true"
+      GENERIC_SCOPE: "openid profile email"
+      GENERIC_USER_ID_ATTRIBUTE: sub
+      <%- endif %>
+      <%- endif %>
+    <%- if database.mode == "bundled" %>
+    depends_on:
+      << service_name >>-db:
+        condition: service_healthy
+    <%- endif %>
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:4000/health/readiness', timeout=4).close()"]
+      interval: 30s
+      timeout: 5s
+      start_period: 90s
+      retries: 5
+    <%- if provider in ["ollama", "both"] and ollama.network == "" %>
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    <%- endif %>
+    networks:
+      - default
+      <%- if database.mode == "bundled" %>
+      - database
+      <%- endif %>
+      <%- if provider in ["ollama", "both"] and ollama.network != "" %>
+      - ollama
+      <%- endif %>
+      <%- if traefik.enabled %>
+      - traefik
+      <%- endif %>
+    <%- if traefik.enabled %>
+    labels:
+      traefik.enable: "true"
+      <## Existing Docker network shared with Traefik. ##>
+      traefik.docker.network: << traefik.network | pattern("^[a-zA-Z0-9_.-]+$") | default("traefik") | tojson >>
+      traefik.http.services.<< service_name >>.loadbalancer.server.port: "4000"
+      traefik.http.routers.<< service_name >>.service: << service_name | tojson >>
+      traefik.http.routers.<< service_name >>.rule: "Host(`<< traefik.hostname >>`)"
+      traefik.http.routers.<< service_name >>.entrypoints: << traefik.tls_entrypoint | pattern("^[a-zA-Z0-9_.-]+$") | default("websecure") | tojson >>
+      traefik.http.routers.<< service_name >>.tls: "true"
+      <#-# Existing certificate resolver. Leave blank to use Traefik's configured certificates.
+      @label Certificate resolver
+      ##>
+      <% input traefik.tls_certresolver | pattern("^[a-zA-Z0-9_.-]*$") | default("") %>
+      <%- if traefik.tls_certresolver != "" %>
+      traefik.http.routers.<< service_name >>.tls.certresolver: << traefik.tls_certresolver | tojson >>
+      <%- endif %>
+      <#-# Comma-separated middleware references. Preserve bearer tokens and streaming responses.
+      @example internal-only@file,security-headers@file
+      ##>
+      <% input traefik.middlewares | pattern("^[a-zA-Z0-9_@.,-]*$") | default("") %>
+      <%- if traefik.middlewares != "" %>
+      traefik.http.routers.<< service_name >>.middlewares: << traefik.middlewares | tojson >>
+      <%- endif %>
+    <%- else %>
+    labels:
+      traefik.enable: "false"
+    ports:
+      - "127.0.0.1:<< network.http_port >>:4000"
+    <%- endif %>
+  <%- if database.mode == "bundled" %>
+
+  << service_name >>-db:
+    image: docker.io/library/postgres:18.7
+    restart: << restart_policy | tojson >>
+    environment:
+      POSTGRES_DB: litellm
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+      LITELLM_DATABASE_PASSWORD: ${LITELLM_DATABASE_PASSWORD:?Set LITELLM_DATABASE_PASSWORD}
+    volumes:
+      - ./init.sql:/docker-entrypoint-initdb.d/10-litellm.sql:ro
+      <%- input storage.mode: ["volume", "bind"] | default("volume") %>
+      <%- if storage.mode == "bind" %>
+      - type: bind
+        <## Dedicated host directory for the PostgreSQL 18 cluster.
+        @example /srv/litellm/postgres
+        ##>
+        source: << storage.data_path | pattern("^/[^$]+$") | tojson >>
+        target: /var/lib/postgresql
+      <%- else %>
+      - postgres-data:/var/lib/postgresql
+      <%- endif %>
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "litellm", "-d", "litellm"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    labels:
+      traefik.enable: "false"
+    networks:
+      - database
+<%- if storage.mode == "volume" %>
+
+volumes:
+  postgres-data:
+<%- endif %>
+<%- endif %>
+<%- if database.mode == "bundled" or traefik.enabled or (provider in ["ollama", "both"] and ollama.network != "") %>
+
+networks:
+  <%- if database.mode == "bundled" %>
+  database:
+    internal: true
+  <%- endif %>
+  <%- if provider in ["ollama", "both"] and ollama.network != "" %>
+  ollama:
+    external: true
+    name: << ollama.network | tojson >>
+  <%- endif %>
+  <%- if traefik.enabled %>
+  traefik:
+    external: true
+    name: << traefik.network | tojson >>
+  <%- endif %>
+<%- endif %>

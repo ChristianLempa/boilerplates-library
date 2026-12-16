@@ -13,7 +13,7 @@ resource "proxmox_lxc" "<< resource_name if resource_name != '' else 'lxc' >>" {
   ##>
   <% input lxc.hostname %>
   hostname     = "<< lxc.hostname >>"
-  <## Notes displayed for the container in Proxmox.
+  <#-# Notes displayed for the container in Proxmox.
   @label Container description
   @example Application container
   @multiline
@@ -67,7 +67,7 @@ resource "proxmox_lxc" "<< resource_name if resource_name != '' else 'lxc' >>" {
   ##>
   <% input network.lxc_nameserver %>
   nameserver = "<< network.lxc_nameserver >>"
-  <## Search domain used by the container.
+  <#-# Search domain used by the container.
   @example home.arpa
   ##>
   <% input network.lxc_search_domain | default("") %>

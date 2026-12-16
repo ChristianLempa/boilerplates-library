@@ -1,0 +1,30 @@
+{
+  "Servers": {
+    <%- if server.enabled %>
+    "1": {
+      "Name": << server.name | minlength(1) | default("PostgreSQL") | tojson >>,
+      "Group": "Servers",
+      <## @server.host Hostname or address as seen from the pgAdmin container.
+      @example db.example.org
+      ##>
+      "Host": << server.host | pattern("^[a-zA-Z0-9_.:-]+$") | tojson >>,
+      "Port": << int(server.port) | min(1) | max(65535) | default(5432) >>,
+      "MaintenanceDB": << server.maintenance_db | minlength(1) | default("postgres") | tojson >>,
+      <## @server.username PostgreSQL role for this connection, not the pgAdmin login.
+      @example operator
+      ##>
+      "Username": << server.username | tojson >>,
+      <## @server.sslmode Verify the server against system CAs, require encryption only, prefer TLS with plaintext fallback or disable TLS.
+      @label TLS mode
+      ##>
+      <% input server.sslmode: ["verify-full", "require", "prefer", "disable"] | default("verify-full") %>
+      "ConnectionParameters": {
+        <%- if server.sslmode == "verify-full" %>
+        "sslrootcert": "system",
+        <%- endif %>
+        "sslmode": "<< server.sslmode >>"
+      }
+    }
+    <%- endif %>
+  }
+}

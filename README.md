@@ -76,6 +76,34 @@ services:
 
 The app and CLI infer a **Network** switch and a bounded integer port. Turning the switch off omits the port mapping. Keep shared inputs unqualified in General; group only related features with dotted keys. Use `<% input … %>` for context that shouldn't emit a value. Defaults apply only to missing inputs; use numbers and Booleans without quotes for those types. An active input without a default needs an answer. The README body is also source, so an unguarded reference there can make an otherwise conditional input required.
 
+### Whitespace in generated files
+
+Keep indentation on the lines that produce output. For standalone conditions and loops, use `<%- if … %>`, `<%- else %>`, `<%- endif %>` and the same left trim on `for` and `endfor`. The minus removes whitespace **before** the tag, including the previous newline. Leave inline conditions as `<% … %>` when the surrounding spaces belong to the value.
+
+A standalone `<% input … %>` or `<## … ##>` already consumes its own line. A following `<%- if … %>` can't trim through that metadata. Put the declaration above the surrounding key when it stays in the same scope:
+
+```yaml
+services:
+  web:
+    image: nginx:alpine
+    <% input storage.mode: ["volume", "bind"] | default("volume") %>
+    volumes:
+      <%- if storage.mode == "bind" %>
+      - /srv/web:/data
+      <%- else %>
+      - web-data:/data
+      <%- endif %>
+<%- if storage.mode == "volume" %>
+
+volumes:
+  web-data:
+<%- endif %>
+```
+
+If the metadata needs to stay immediately before a guard, trim the **first** tag in that group: `<%- input … %>` or `<#-# Description. ##>` for a documentation comment. Keep conditional inputs inside their original guard.
+
+Put a blank line separating an optional section **inside** that section, after its opening tag. Reserve `-%>` for cases where removing the following whitespace is intentional, such as a file that starts with an optional, unindented block. It can remove YAML or Python indentation. Render both branches and check the first and last lines, list items and multiline values.
+
 ### Additional authored-file conventions
 
 These are example filenames, not required entrypoints:
@@ -114,6 +142,12 @@ When migrating saved inputs, compare the old and new names for the package with 
 Importing or generating a template doesn't execute its scripts. Supply credentials through the deployment environment or a secret manager, never as template inputs, examples or defaults. Use external references the downstream tool actually resolves. For example, Boilerplates leaves `${DB_PASSWORD:?Set DB_PASSWORD}` for Compose to evaluate.
 
 Existing downloads and deployments aren't rewritten. When replacing an older configuration, remove obsolete credential files from managed output and rotate any exposed credentials.
+
+### Connecting services
+
+- [ExcaliDash](packages/excalidash/) and [pgAdmin](packages/pgadmin/) support local accounts and optional OpenID Connect behind Traefik. Register the callback for the actual HTTPS hostname. A proxy login alone doesn't provision application accounts.
+- [MongoDB](packages/mongodb/), [Redis](packages/redis/) and [Valkey](packages/valkey/) use native authentication and optional TLS. Put clients on a trusted network; these are not HTTP services.
+- For a local model gateway, connect [Ollama](packages/ollama/) and [LiteLLM](packages/litellm/) on a dedicated private Docker network. Only the gateway should be reachable by other clients. [Mem0](packages/mem0/) can use a restricted LiteLLM key and separate chat and embedding aliases. Build its pinned upstream images and claim the first administrator before starting the API.
 
 ## Contributing
 

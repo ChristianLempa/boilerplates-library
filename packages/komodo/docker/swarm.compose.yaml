@@ -34,7 +34,7 @@ services:
       @label Swarm database name
       ##>
       KOMODO_DATABASE_DB_NAME: "<< database.swarm_name | default("komodo") >>"
-      <## Leave blank to omit the username from the Swarm service.
+      <#-# Leave blank to omit the username from the Swarm service.
       @label Swarm database user
       @example komodo
       ##>
@@ -86,14 +86,15 @@ services:
         - traefik.http.routers.<< service_name >>-https.tls.certresolver=<< traefik.tls_certresolver >>
         <%- endif %>
       <%- endif %>
-
 <%- if storage.mode == 'volume' %>
+
 volumes:
   << service_name >>-data:
     driver: local
   << service_name >>-repos:
     driver: local
 <%- elif storage.mode == 'nfs' %>
+
 volumes:
   << service_name >>-data:
     driver: local
@@ -108,8 +109,8 @@ volumes:
       o: addr=<< storage.nfs_server >>,<< storage.nfs_options >>
       device: ":<< storage.nfs_path >>/repos"
 <%- endif %>
-
 <%- if network.mode != 'host' %>
+
 networks:
   << network.name >>:
     <%- if network.external %>

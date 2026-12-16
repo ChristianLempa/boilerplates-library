@@ -11,20 +11,20 @@ services:
       - --config.file=/etc/prometheus/prometheus.yaml
       <## @metrics.retention_time How long to keep samples, for example 30d or 1y. ##>
       - --storage.tsdb.retention.time=<< metrics.retention_time | default("15d") >>
-      <## @metrics.retention_size Limit storage by size, for example 5GB or 1TB. Use 0 for no size limit. ##>
+      <#-# @metrics.retention_size Limit storage by size, for example 5GB or 1TB. Use 0 for no size limit. ##>
       <% input metrics.retention_size | default("0") %>
       <%- if metrics.retention_size != '0' %>
       - --storage.tsdb.retention.size=<< metrics.retention_size >>
       <%- endif %>
-      <## Accept samples pushed by remote write clients at /api/v1/write.
+      <#-# Accept samples pushed by remote write clients at /api/v1/write.
       @label Remote write receiver
       ##>
       <%- if metrics.remote_write_enabled | default(false) %>
       - --web.enable-remote-write-receiver
       <%- endif %>
-      <## @traefik Route the web interface through Traefik instead of publishing its ports. ##>
+      <#-# @traefik Route the web interface through Traefik instead of publishing its ports. ##>
       <%- if traefik.enabled | default(false) %>
-      <## @traefik.tls_enabled Add an HTTPS router alongside the HTTP router.
+      <#-# @traefik.tls_enabled Add an HTTPS router alongside the HTTP router.
       @label TLS
       ##>
       <%- if traefik.tls_enabled | default(false) %>
@@ -77,8 +77,8 @@ services:
 volumes:
   << storage.data_volume if storage.data_volume != '' else service_name ~ "_data" >>:
     driver: local
-
 <%- if traefik.enabled %>
+
 networks:
   << traefik.network >>:
     external: true

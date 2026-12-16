@@ -25,18 +25,18 @@ schema_config:
       index:
         prefix: index_
         period: 24h
-
-<## Set a positive number of days to enable automatic log expiry. Use 0 to keep logs indefinitely.
+<#-# Set a positive number of days to enable automatic log expiry. Use 0 to keep logs indefinitely.
 @unit days
 ##>
 <% input logging.retention_days: range(0, 365) | default(0) %>
 <%- if logging.retention_days > 0 %>
+
 compactor:
   working_directory: /loki/compactor
   retention_enabled: true
   delete_request_store: filesystem
-
 <%- endif %>
+
 limits_config:
   <%- if logging.retention_days > 0 %>
   retention_period: "<< logging.retention_days >>d"

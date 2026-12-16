@@ -5,7 +5,7 @@ resource "gitlab_project_variable" "<< resource_name if resource_name != "" else
 ##>
   key               = "<< projects.variable_key >>"
   value             = var.gitlab_project_variable_value
-<## Explain what the project variable controls without including its value.
+<#-# Explain what the project variable controls without including its value.
 @example Container registry hostname
 ##>
 <% input projects.variable_description | default("") %>
@@ -24,7 +24,6 @@ resource "gitlab_project_variable" "<< resource_name if resource_name != "" else
 <%- endif %>
   raw               = << projects.variable_raw | default(true) | lower >>
 }
-
 
 variable "gitlab_project_variable_value" {
   type      = string

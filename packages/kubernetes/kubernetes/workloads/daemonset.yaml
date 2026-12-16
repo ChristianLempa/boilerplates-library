@@ -12,20 +12,20 @@ spec:
     metadata:
       labels:
         app: << daemonset.app_label >>
+    <## @network.host_network_enabled Run Pods on the host network namespace. ##>
     spec:
-<## @network.host_network_enabled Run Pods on the host network namespace. ##>
 <%- if network.host_network_enabled | default(false) %>
       hostNetwork: true
       dnsPolicy: ClusterFirstWithHostNet
 <%- endif %>
-<## @daemonset.service_account_name ServiceAccount Name.
+<#-# @daemonset.service_account_name ServiceAccount Name.
 @example agent-serviceaccount
 ##>
 <% input daemonset.service_account_name | default("") %>
 <%- if daemonset.service_account_name != "" %>
       serviceAccountName: << daemonset.service_account_name >>
 <%- endif %>
-<## @daemonset.control_plane_toleration_enabled Allow scheduling on control-plane nodes. ##>
+<#-# @daemonset.control_plane_toleration_enabled Allow scheduling on control-plane nodes. ##>
 <%- if daemonset.control_plane_toleration_enabled | default(false) %>
       tolerations:
         - key: node-role.kubernetes.io/control-plane
@@ -50,12 +50,12 @@ spec:
             ##>
             - containerPort: << int(network.daemonset_container_port) | default(9100) >>
               protocol: << network.daemonset_container_port_protocol: ["TCP", "UDP", "SCTP"] | default("TCP") >>
-<% input network.daemonset_container_port_name | default("metrics") %>
+<%- input network.daemonset_container_port_name | default("metrics") %>
 <%- if network.daemonset_container_port_name != "" %>
               name: << network.daemonset_container_port_name >>
 <%- endif %>
 <%- endif %>
-<## @daemonset.env_fieldref_enabled Add one fieldRef environment variable. ##>
+<#-# @daemonset.env_fieldref_enabled Add one fieldRef environment variable. ##>
 <% input daemonset.env_fieldref_enabled | default(false) %>
 <%- if environment.literal_enabled or daemonset.env_fieldref_enabled %>
           env:
@@ -72,7 +72,7 @@ spec:
                   fieldPath: << daemonset.env_fieldref_field_path | default("spec.nodeName") >>
 <%- endif %>
 <%- endif %>
-<## @storage.daemonset_host_path_enabled Mount a node directory in every DaemonSet Pod. Missing directories are created on the host. ##>
+<#-# @storage.daemonset_host_path_enabled Mount a node directory in every DaemonSet Pod. Missing directories are created on the host. ##>
 <%- if storage.daemonset_host_path_enabled | default(false) %>
           volumeMounts:
             - name: host-path

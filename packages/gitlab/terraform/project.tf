@@ -6,28 +6,28 @@
 @example platform/team
 ##>
 <% input projects.namespace_group_full_path | default("") %>
-<%- if projects.namespace_id == 0 and projects.namespace_group_full_path != "" %>
+<% if projects.namespace_id == 0 and projects.namespace_group_full_path != "" -%>
 data "gitlab_group" "project_namespace" {
   full_path = "<< projects.namespace_group_full_path >>"
 }
 
-<%- endif %>
+<% endif -%>
 <## Look up a personal namespace when no group path or numeric ID is set.
 @example octocat
 ##>
 <% input projects.namespace_user_username | default("") %>
-<%- if projects.namespace_id == 0 and projects.namespace_group_full_path == "" and projects.namespace_user_username != "" %>
+<% if projects.namespace_id == 0 and projects.namespace_group_full_path == "" and projects.namespace_user_username != "" -%>
 data "gitlab_user" "project_namespace" {
   username = "<< projects.namespace_user_username >>"
 }
 
-<%- endif %>
+<% endif -%>
 resource "gitlab_project" "<< resource_name if resource_name != "" else "project" >>" {
 <## Display name for the new project.
 @example my-app
 ##>
   name = "<< projects.name >>"
-<## Leave blank to let GitLab derive the URL path from the project name.
+<#-# Leave blank to let GitLab derive the URL path from the project name.
 @example my-app
 ##>
 <% input projects.path | default("") %>
@@ -41,7 +41,7 @@ resource "gitlab_project" "<< resource_name if resource_name != "" else "project
 <%- elif projects.namespace_user_username != "" %>
   namespace_id = data.gitlab_user.project_namespace.namespace_id
 <%- endif %>
-<## Describe the repository on its GitLab project page.
+<#-# Describe the repository on its GitLab project page.
 @example Application repository
 @multiline
 ##>
@@ -56,7 +56,7 @@ resource "gitlab_project" "<< resource_name if resource_name != "" else "project
   lfs_enabled            = << projects.lfs_enabled | default(true) | lower >>
   request_access_enabled = << projects.request_access_enabled | default(false) | lower >>
   shared_runners_enabled = << projects.shared_runners_enabled | default(true) | lower >>
-<## Comma-separated project topics.
+<#-# Comma-separated project topics.
 @example terraform,homelab,app
 ##>
 <% input projects.topics | default("") %>
@@ -67,4 +67,3 @@ resource "gitlab_project" "<< resource_name if resource_name != "" else "project
   ]
 <%- endif %>
 }
-

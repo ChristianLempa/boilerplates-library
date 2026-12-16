@@ -17,16 +17,16 @@ services:
       <%- endif %>
     sysctls:
       net.ipv4.ping_group_range: "0 2147483647"
+    <## Replicated runs a fixed number of tasks. Global runs one task per eligible node. ##>
+    <% input swarm.mode: ["replicated", "global"] | default("replicated") %>
     deploy:
-      <## Replicated runs a fixed number of tasks. Global runs one task per eligible node. ##>
-      <% input swarm.mode: ["replicated", "global"] | default("replicated") %>
       <%- if swarm.mode == 'replicated' %>
       mode: replicated
       <## All replicas share the service's connector tokens. Use separate services for independent connectors.
       @unit replicas
       ##>
       replicas: << swarm.replicas: range(1, 10, 1) | default(1) >>
-      <## Pin the service to a node by hostname, or leave empty for Swarm to choose.
+      <#-# Pin the service to a node by hostname, or leave empty for Swarm to choose.
       @example swarm-node-1
       ##>
       <% input swarm.node_hostname | default("") %>
@@ -40,7 +40,7 @@ services:
       <%- endif %>
       restart_policy:
         condition: on-failure
-      <## @resources Set Swarm CPU and memory limits and reservations per task.
+      <#-# @resources Set Swarm CPU and memory limits and reservations per task.
       @label Swarm resources
       ##>
       <%- if resources.enabled | default(false) %>

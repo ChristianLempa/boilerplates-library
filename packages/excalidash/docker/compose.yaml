@@ -1,0 +1,184 @@
+<## Base name for the Compose project, services and routes. ##>
+<% input service_name | pattern("^[a-z]([a-z0-9-]*[a-z0-9])?$") | maxlength(50) | default("excalidash") %>
+<% input restart_policy: ["unless-stopped", "always", "on-failure", "no"] | default("unless-stopped") %>
+<## HTTPS origin of your own proxy, without a trailing slash. Needed for OIDC where no route is generated.
+@example https://draw.example.org
+##>
+<% input url(public_url) | pattern("^https://[a-z0-9.-]+(:[0-9]+)?$") %>
+<## @auth Local self-registration is controlled in Admin, not by an environment variable.
+@label Authentication
+##>
+<## Enable a confidential OpenID Connect client. All targets require HTTPS for this mode. ##>
+<% input bool(auth.oidc_enabled) | default(false) %>
+<## Allow only OIDC logins. Otherwise keep local passwords alongside OIDC. ##>
+<% input bool(auth.oidc_enforced) | default(false) %>
+<## Exact provider issuer, including a trailing slash if present. Not the discovery document.
+@example https://id.example.org/realms/main
+##>
+<% input url(auth.oidc_issuer_url) | pattern("^https://[^$@ ]+$") %>
+<## Public identifier of the confidential client.
+@example excalidash
+##>
+<% input auth.oidc_client_id | pattern("^[^$]+$") %>
+<## Sign-in button label. ##>
+<% input auth.oidc_provider_name | pattern("^[^$]+$") | default("OIDC") %>
+<## Space-separated scopes. Add groups if your provider requires it for role mapping. ##>
+<% input auth.oidc_scopes | pattern("^openid( [a-zA-Z0-9._:/-]+)*$") | default("openid profile email") %>
+<## Create accounts on first sign-in. Disable only after provisioning users. ##>
+<% input bool(auth.oidc_jit_provisioning) | default(true) %>
+<## Comma-separated groups. When set, users outside these groups lose admin rights on OIDC login.
+@example drawing-admins,admins
+##>
+<% input auth.oidc_admin_groups | pattern("^[^$]*$") | default("") %>
+<## Allow the first OIDC user to claim admin on an empty instance. Restrict access at the provider first. ##>
+<% input bool(auth.oidc_first_user_admin) | default(false) %>
+<## @traefik Route the Docker frontend through an existing HTTPS proxy instead of publishing a port. ##>
+<% input bool(traefik.enabled) | default(false) %>
+<## Public DNS name without scheme, path or port.
+@example draw.example.org
+##>
+<% input traefik.hostname | pattern("^[a-z0-9]([a-z0-9-]*[a-z0-9])?([.][a-z0-9]([a-z0-9-]*[a-z0-9])?)*$") %>
+<## Existing bridge for Compose or overlay for Swarm. ##>
+<% input traefik.network | pattern("^[a-zA-Z0-9][a-zA-Z0-9_.-]*$") | default("traefik") %>
+<% input traefik.tls_entrypoint | pattern("^[a-zA-Z0-9_.-]+$") | default("websecure") %>
+<## Leave blank when Traefik already has a certificate for this hostname.
+@label TLS certificate resolver
+##>
+<% input traefik.tls_certresolver | pattern("^[a-zA-Z0-9_.-]*$") | default("") %>
+<## Optional comma-separated middleware references, in request order.
+@example headers@file,limits@file
+##>
+<% input traefik.middlewares | pattern("^[a-zA-Z0-9_.@,-]*$") | default("") %>
+<## @network.http_port Loopback port on the Compose host. ##>
+<% input int(network.http_port) | min(1) | max(65535) | default(6767) %>
+<## @storage.mode Use project volumes or pre-create writable prisma and uploads directories on the Docker host. ##>
+<% input storage.mode: ["volume", "bind"] | default("volume") %>
+<## Absolute parent path on the Compose host or selected Swarm node.
+@example /srv/excalidash
+##>
+<% input storage.base_path | pattern("^/[a-zA-Z0-9._/-]+$") %>
+name: "<< service_name >>"
+services:
+  << service_name >>-backend:
+    image: zimengxiong/excalidash-backend:0.7.0
+    init: true
+    restart: "<< restart_policy >>"
+    labels:
+      traefik.enable: "false"
+    networks: [private]
+    environment:
+      NODE_ENV: production
+      PORT: "8000"
+      DATABASE_PROVIDER: sqlite
+      DATABASE_URL: file:/app/prisma/dev.db
+      <%- if traefik.enabled %>
+      FRONTEND_URL: "https://<< traefik.hostname >>"
+      TRUST_PROXY: "1"
+      <%- elif auth.oidc_enabled %>
+      FRONTEND_URL: << public_url | tojson >>
+      TRUST_PROXY: "1"
+      <%- else %>
+      FRONTEND_URL: "http://localhost:<< network.http_port >>"
+      TRUST_PROXY: "false"
+      <%- endif %>
+      JWT_SECRET: ${EXCALIDASH_JWT_SECRET:?Set EXCALIDASH_JWT_SECRET}
+      CSRF_SECRET: ${EXCALIDASH_CSRF_SECRET:?Set EXCALIDASH_CSRF_SECRET}
+      API_KEY_HASH_PEPPER: ${EXCALIDASH_API_KEY_HASH_PEPPER:?Set EXCALIDASH_API_KEY_HASH_PEPPER}
+      ENABLE_REFRESH_TOKEN_ROTATION: "true"
+      ENABLE_AUDIT_LOGGING: "<< auth.audit_logging | default(true) | lower >>"
+      <%- if not auth.oidc_enabled or not auth.oidc_enforced %>
+      PASSWORD_MIN_LENGTH: "<< int(auth.password_min_length) | min(12) | max(100) | default(12) >>"
+      <%- endif %>
+      <%- if auth.oidc_enabled %>
+      AUTH_MODE: << 'oidc_enforced' if auth.oidc_enforced else 'hybrid' >>
+      OIDC_ISSUER_URL: << auth.oidc_issuer_url | tojson >>
+      OIDC_CLIENT_ID: << auth.oidc_client_id | tojson >>
+      OIDC_CLIENT_SECRET: ${EXCALIDASH_OIDC_CLIENT_SECRET:?Set EXCALIDASH_OIDC_CLIENT_SECRET}
+      <%- if traefik.enabled %>
+      OIDC_REDIRECT_URI: "https://<< traefik.hostname >>/api/auth/oidc/callback"
+      <%- else %>
+      OIDC_REDIRECT_URI: "<< public_url >>/api/auth/oidc/callback"
+      <%- endif %>
+      OIDC_PROVIDER_NAME: << auth.oidc_provider_name | tojson >>
+      OIDC_SCOPES: << auth.oidc_scopes | tojson >>
+      OIDC_REQUIRE_EMAIL_VERIFIED: "true"
+      OIDC_JIT_PROVISIONING: "<< auth.oidc_jit_provisioning | lower >>"
+      <%- if auth.oidc_admin_groups != "" %>
+      OIDC_ADMIN_GROUPS: << auth.oidc_admin_groups | tojson >>
+      OIDC_GROUPS_CLAIM: << auth.oidc_groups_claim | pattern("^[^$]+$") | default("groups") | tojson >>
+      <%- endif %>
+      <%- if auth.oidc_admin_groups == "" and auth.oidc_jit_provisioning %>
+      OIDC_FIRST_USER_ADMIN: "<< auth.oidc_first_user_admin | lower >>"
+      <%- else %>
+      OIDC_FIRST_USER_ADMIN: "false"
+      <%- endif %>
+      <%- else %>
+      AUTH_MODE: local
+      <%- endif %>
+    volumes:
+      <%- if storage.mode == "bind" %>
+      - "<< storage.base_path >>/prisma:/app/prisma"
+      - "<< storage.base_path >>/uploads:/app/uploads"
+      <%- else %>
+      - data:/app/prisma
+      - uploads:/app/uploads
+      <%- endif %>
+    healthcheck:
+      test: ["CMD", "node", "-e", "require('http').get('http://127.0.0.1:8000/health', r => process.exit(r.statusCode === 200 ? 0 : 1))"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 2m
+
+  << service_name >>-frontend:
+    image: zimengxiong/excalidash-frontend:0.7.0
+    restart: "<< restart_policy >>"
+    depends_on:
+      << service_name >>-backend:
+        condition: service_healthy
+    environment:
+      BACKEND_URL: "<< service_name >>-backend:8000"
+    networks:
+      - private
+      <%- if traefik.enabled %>
+      - proxy
+    labels:
+      traefik.enable: "true"
+      traefik.docker.network: "<< traefik.network >>"
+      traefik.http.routers.<< service_name >>.rule: "Host(`<< traefik.hostname >>`)"
+      traefik.http.routers.<< service_name >>.entrypoints: "<< traefik.tls_entrypoint >>"
+      traefik.http.routers.<< service_name >>.tls: "true"
+      <%- if traefik.tls_certresolver != "" %>
+      traefik.http.routers.<< service_name >>.tls.certresolver: "<< traefik.tls_certresolver >>"
+      <%- endif %>
+      <%- if traefik.middlewares != "" %>
+      traefik.http.routers.<< service_name >>.middlewares: "<< traefik.middlewares >>"
+      <%- endif %>
+      traefik.http.routers.<< service_name >>.service: "<< service_name >>"
+      traefik.http.services.<< service_name >>.loadbalancer.server.port: "8080"
+      <%- else %>
+    labels:
+      traefik.enable: "false"
+    ports:
+      - "127.0.0.1:<< network.http_port >>:8080"
+      <%- endif %>
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:8080/"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+networks:
+  private:
+    driver: bridge
+  <%- if traefik.enabled %>
+  proxy:
+    external: true
+    name: "<< traefik.network >>"
+  <%- endif %>
+<%- if storage.mode == "volume" %>
+
+volumes:
+  data:
+  uploads:
+<%- endif %>

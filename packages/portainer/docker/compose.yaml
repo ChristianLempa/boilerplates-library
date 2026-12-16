@@ -11,7 +11,7 @@ services:
       @example Europe/Berlin
       ##>
       - TZ=<< timezone | default("") >>
-    <## @traefik Route the web interface through Traefik instead of publishing its ports. ##>
+    <#-# @traefik Route the web interface through Traefik instead of publishing its ports. ##>
     <%- if traefik.enabled | default(false) %>
     networks:
       <## @traefik.network Existing Docker network shared with Traefik. ##>
@@ -26,7 +26,7 @@ services:
       - "<< int(network.edge_port) | min(1) | max(65535) | default(8000) >>:8000"
     volumes:
       - /run/docker.sock:/var/run/docker.sock
-      <## @storage.mode Use a local Docker volume, a bind mount on the host or an NFS export. ##>
+      <#-# @storage.mode Use a local Docker volume, a bind mount on the host or an NFS export. ##>
       <% input storage.mode: ["volume", "bind", "nfs"] | default("volume") %>
       <%- if storage.mode == 'bind' %>
       - << storage.base_path | default("/data") >>/data:/data
@@ -51,7 +51,7 @@ services:
       @label HTTP entrypoint (Compose)
       ##>
       - traefik.http.routers.<< service_name >>_http.entrypoints=<< traefik.entrypoint | default("web") >>
-      <## @traefik.tls_enabled Add an HTTPS router alongside the HTTP router.
+      <#-# @traefik.tls_enabled Add an HTTPS router alongside the HTTP router.
       @label TLS
       ##>
       <%- if traefik.tls_enabled | default(false) %>
@@ -68,12 +68,13 @@ services:
       - traefik.http.routers.<< service_name >>_https.tls.certresolver=<< traefik.tls_certresolver | default("cloudflare") >>
       <%- endif %>
     <%- endif %>
-
 <%- if storage.mode == 'volume' %>
+
 volumes:
   << storage.data_volume if storage.data_volume != '' else service_name ~ "_data" >>:
     driver: local
 <%- elif storage.mode == 'nfs' %>
+
 volumes:
   << storage.data_volume if storage.data_volume != '' else service_name ~ "_data" >>:
     driver: local
@@ -84,8 +85,8 @@ volumes:
       <## @storage.nfs_path Base export path, without the data subdirectory. ##>
       device: ":<< storage.nfs_path | default("/export") >>/data"
 <%- endif %>
-
 <%- if traefik.enabled %>
+
 networks:
   << traefik.network >>:
     external: true

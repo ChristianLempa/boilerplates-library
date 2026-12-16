@@ -20,7 +20,7 @@ services:
       - TWINGATE_REFRESH_TOKEN=${TWINGATE_REFRESH_TOKEN:?Set TWINGATE_REFRESH_TOKEN}
       <## Connector log level: 1 = ERROR, 2 = WARN, 3 = INFO, 4 = DEBUG. ##>
       - TWINGATE_LOG_LEVEL=<< logging.verbosity: range(1, 4, 1) | default(1) >>
-      <## Local DNS server IP. Leave empty to use the default resolver.
+      <#-# Local DNS server IP. Leave empty to use the default resolver.
       @label DNS server
       ##>
       <% input network.dns_servers | default("") %>

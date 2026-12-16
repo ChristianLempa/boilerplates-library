@@ -1,0 +1,61 @@
+<## @ingress Publish the Kubernetes frontend. OIDC always requires TLS. ##>
+<% input bool(ingress.enabled) | default(false) %>
+<## Public DNS name without scheme, path or port.
+@example draw.example.org
+##>
+<% input ingress.hostname | pattern("^[a-z0-9]([a-z0-9-]*[a-z0-9])?([.][a-z0-9]([a-z0-9-]*[a-z0-9])?)*$") %>
+<% input bool(ingress.tls_enabled) | default(true) %>
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: "<< service_name >>-backend"
+  namespace: "<< access.namespace_name >>"
+data:
+  NODE_ENV: production
+  PORT: "8000"
+  DATABASE_PROVIDER: sqlite
+  DATABASE_URL: file:/app/prisma/dev.db
+  <%- if ingress.enabled %>
+  <%- if auth.oidc_enabled or ingress.tls_enabled %>
+  FRONTEND_URL: "https://<< ingress.hostname >>"
+  <%- else %>
+  FRONTEND_URL: "http://<< ingress.hostname >>"
+  <%- endif %>
+  TRUST_PROXY: "1"
+  <%- elif auth.oidc_enabled %>
+  FRONTEND_URL: << public_url | tojson >>
+  TRUST_PROXY: "1"
+  <%- else %>
+  FRONTEND_URL: "http://localhost:6767"
+  TRUST_PROXY: "false"
+  <%- endif %>
+  ENABLE_REFRESH_TOKEN_ROTATION: "true"
+  ENABLE_AUDIT_LOGGING: "<< auth.audit_logging | lower >>"
+  <%- if not auth.oidc_enabled or not auth.oidc_enforced %>
+  PASSWORD_MIN_LENGTH: "<< auth.password_min_length >>"
+  <%- endif %>
+  <%- if auth.oidc_enabled %>
+  AUTH_MODE: << 'oidc_enforced' if auth.oidc_enforced else 'hybrid' >>
+  OIDC_ISSUER_URL: << auth.oidc_issuer_url | tojson >>
+  OIDC_CLIENT_ID: << auth.oidc_client_id | tojson >>
+  <%- if ingress.enabled %>
+  OIDC_REDIRECT_URI: "https://<< ingress.hostname >>/api/auth/oidc/callback"
+  <%- else %>
+  OIDC_REDIRECT_URI: "<< public_url >>/api/auth/oidc/callback"
+  <%- endif %>
+  OIDC_PROVIDER_NAME: << auth.oidc_provider_name | tojson >>
+  OIDC_SCOPES: << auth.oidc_scopes | tojson >>
+  OIDC_REQUIRE_EMAIL_VERIFIED: "true"
+  OIDC_JIT_PROVISIONING: "<< auth.oidc_jit_provisioning | lower >>"
+  <%- if auth.oidc_admin_groups != "" %>
+  OIDC_ADMIN_GROUPS: << auth.oidc_admin_groups | tojson >>
+  OIDC_GROUPS_CLAIM: << auth.oidc_groups_claim | tojson >>
+  <%- endif %>
+  <%- if auth.oidc_admin_groups == "" and auth.oidc_jit_provisioning %>
+  OIDC_FIRST_USER_ADMIN: "<< auth.oidc_first_user_admin | lower >>"
+  <%- else %>
+  OIDC_FIRST_USER_ADMIN: "false"
+  <%- endif %>
+  <%- else %>
+  AUTH_MODE: local
+  <%- endif %>

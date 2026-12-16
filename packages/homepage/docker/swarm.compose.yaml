@@ -31,9 +31,9 @@ services:
       - << service_name >>_images:/app/images
       - << service_name >>_icons:/app/icons
       <%- endif %>
+    <## Run a fixed number of replicas or one task per eligible Swarm node. ##>
+    <% input swarm.mode: ["replicated", "global"] | default("replicated") %>
     deploy:
-      <## Run a fixed number of replicas or one task per eligible Swarm node. ##>
-      <% input swarm.mode: ["replicated", "global"] | default("replicated") %>
       <%- if swarm.mode == 'replicated' %>
       <## Number of Homepage tasks to keep running.
       @unit replicas
@@ -66,19 +66,20 @@ services:
         - traefik.http.routers.<< service_name >>-https.tls.certresolver=<< traefik.tls_certresolver >>
         <%- endif %>
       <%- endif %>
-
 <%- if traefik.enabled %>
+
 networks:
   << traefik.network >>:
     external: true
 <%- endif %>
-
 <%- if storage.mode == 'volume' %>
+
 volumes:
   << service_name >>_config:
   << service_name >>_images:
   << service_name >>_icons:
 <%- elif storage.mode == 'nfs' %>
+
 volumes:
   << service_name >>_config:
     driver: local

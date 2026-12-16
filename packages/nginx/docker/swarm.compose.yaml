@@ -24,7 +24,7 @@ services:
       ##>
       replicas: << swarm.replicas: range(1, 20, 1) | default(1) >>
       <%- endif %>
-      <## Restrict placement to a single node by hostname. Leave empty to let Swarm choose.
+      <#-# Restrict placement to a single node by hostname. Leave empty to let Swarm choose.
       @example swarm-node-1
       ##>
       <% input swarm.node_hostname | default("") %>
@@ -53,8 +53,8 @@ services:
         - traefik.http.routers.<< service_name >>-web-https.service=<< service_name >>-web
         <%- endif %>
       <%- endif %>
-
 <%- if traefik.enabled %>
+
 networks:
   << traefik.network >>:
     external: true

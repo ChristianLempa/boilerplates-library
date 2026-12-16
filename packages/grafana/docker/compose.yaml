@@ -20,7 +20,7 @@ services:
     environment:
       <%- if database.type == 'postgres' %>
       - GF_DATABASE_TYPE=postgres
-      <## Use a reachable PostgreSQL server instead of starting one with Grafana. ##>
+      <#-# Use a reachable PostgreSQL server instead of starting one with Grafana. ##>
       <%- if database.external | default(false) %>
       <## Existing PostgreSQL server address.
       @example postgres.home.arpa
@@ -92,8 +92,8 @@ services:
       - traefik.http.routers.<< service_name >>_https.tls.certresolver=<< traefik.tls_certresolver | default("cloudflare") >>
       <%- endif %>
     <%- endif %>
-
   <%- if database.type == "postgres" and not database.external %>
+
   << service_name >>_db:
     image: docker.io/library/postgres:17.9
     restart: "<< restart_policy >>"
@@ -114,8 +114,8 @@ services:
     volumes:
       - << storage.database_volume if storage.database_volume != "" else service_name ~ "_db" >>:/var/lib/postgresql/data
   <%- endif %>
-
 <%- if (database.type == "postgres" and not database.external) or traefik.enabled %>
+
 networks:
   <%- if database.type != "postgres" or not database.external %>
   << service_name >>_backend:
@@ -126,7 +126,6 @@ networks:
     external: true
   <%- endif %>
 <%- endif %>
-
 
 volumes:
   << storage.data_volume if storage.data_volume != "" else service_name ~ "_data" >>:

@@ -6,7 +6,7 @@ services:
     image: docker.io/library/nginx:1.30.0-alpine
     restart: '<< restart_policy: ["unless-stopped", "always", "on-failure", "no"] | default("unless-stopped") >>'
     container_name: << container_name | default("nginx") >>
-    <## @traefik Route through an existing Traefik proxy instead of publishing a host port. ##>
+    <#-# @traefik Route through an existing Traefik proxy instead of publishing a host port. ##>
     <%- if traefik.enabled | default(false) %>
     networks:
       <## External Docker network shared with the proxy. ##>
@@ -30,7 +30,7 @@ services:
       - traefik.http.routers.<< service_name >>-web-http.rule=Host(`<< traefik.hostname >>`)
       - traefik.http.routers.<< service_name >>-web-http.entrypoints=<< traefik.entrypoint | default("web") >>
       - traefik.http.routers.<< service_name >>-web-http.service=<< service_name >>-web
-      <## Terminate HTTPS at Traefik and forward HTTP to Nginx.
+      <#-# Terminate HTTPS at Traefik and forward HTTP to Nginx.
       @label TLS
       ##>
       <%- if traefik.tls_enabled | default(false) %>
@@ -48,8 +48,8 @@ services:
       - traefik.http.routers.<< service_name >>-web-https.service=<< service_name >>-web
       <%- endif %>
     <%- endif %>
-
 <%- if traefik.enabled %>
+
 networks:
   << traefik.network >>:
     external: true

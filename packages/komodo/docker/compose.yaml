@@ -11,7 +11,7 @@ services:
     restart: "<< restart_policy: ["unless-stopped", "always", "on-failure", "no"] | default("unless-stopped") >>"
     container_name: << container_name | default("komodo") >>
     hostname: << network.hostname | default("komodo") >>
-    <## Connect Compose to an existing server instead of starting database containers. ##>
+    <#-# Connect Compose to an existing server instead of starting database containers. ##>
     <% input database.external | default(false) %>
     <## Database backend to deploy alongside Komodo in Compose. ##>
     <% input database.type: ["mongo", "ferretdb"] | default("mongo") %>
@@ -23,7 +23,7 @@ services:
       - << service_name >>-ferretdb
       <%- endif %>
     <%- endif %>
-    <## Bridge mode uses a project bridge in Compose and an overlay in Swarm. ##>
+    <#-# Bridge mode uses a project bridge in Compose and an overlay in Swarm. ##>
     <% input network.mode: ["bridge", "macvlan", "host"] | default("bridge") %>
     <## @traefik Route the web interface through Traefik instead of publishing a bridge port. ##>
     <% input traefik.enabled | default(false) %>
@@ -69,9 +69,9 @@ services:
       <## Compose uses this name for both Komodo and its database unless the environment overrides it. ##>
       KOMODO_DATABASE_USERNAME: "${KOMODO_DATABASE_USERNAME:-<< database.user | default("komodo") >>}"
       KOMODO_DATABASE_PASSWORD: "${KOMODO_DATABASE_PASSWORD:?Set KOMODO_DATABASE_PASSWORD}"
-      <## @environment Configure logging, optional Compose JWT settings and the Swarm database connection. ##>
+      <#-# @environment Configure logging, optional Compose JWT settings and the Swarm database connection. ##>
       <%- if environment.enabled | default(true) %>
-      <## Require KOMODO_JWT_SECRET from the Compose environment.
+      <#-# Require KOMODO_JWT_SECRET from the Compose environment.
       @label Compose JWT secret reference
       ##>
       <%- if auth.jwt_enabled | default(false) %>
@@ -79,9 +79,9 @@ services:
       <%- endif %>
       LOG_LEVEL: "<< logging.level: ["debug", "info", "warn", "error"] | default("info") >>"
       <%- endif %>
+    <## Store data and repositories in local Docker volumes, a host directory or an NFS export. ##>
+    <% input storage.mode: ["volume", "bind", "nfs"] | default("volume") %>
     volumes:
-      <## Store data and repositories in local Docker volumes, a host directory or an NFS export. ##>
-      <% input storage.mode: ["volume", "bind", "nfs"] | default("volume") %>
       <%- if storage.mode == 'bind' %>
       <## Host directory containing the data and repos subdirectories.
       @example /data/app
@@ -97,7 +97,7 @@ services:
       - << storage.data_volume if storage.data_volume != "" else service_name ~ "-data" >>:/app/data
       - << storage.repos_volume if storage.repos_volume != "" else service_name ~ "-repos" >>:/app/repos
       <%- endif %>
-    <## @resources Limit Komodo Core in both deployments and reserve capacity in Swarm. ##>
+    <#-# @resources Limit Komodo Core in both deployments and reserve capacity in Swarm. ##>
     <%- if resources.enabled | default(false) %>
     deploy:
       resources:
@@ -125,8 +125,8 @@ services:
       - traefik.http.routers.<< service_name >>-https.tls.certresolver=<< traefik.tls_certresolver | default("cloudflare") >>
       <%- endif %>
     <%- endif %>
-
   <%- if not database.external and database.type == 'mongo' %>
+
   << service_name >>-mongo:
     image: docker.io/library/mongo:8
     restart: "<< restart_policy >>"
@@ -148,6 +148,7 @@ services:
       - << storage.mongo_data_volume if storage.mongo_data_volume != "" else service_name ~ "-mongo-data" >>:/data/db
       - << storage.mongo_config_volume if storage.mongo_config_volume != "" else service_name ~ "-mongo-config" >>:/data/configdb
   <%- elif not database.external and database.type == 'ferretdb' %>
+
   << service_name >>-postgres:
     image: ghcr.io/ferretdb/postgres-documentdb:17
     restart: "<< restart_policy >>"
@@ -190,8 +191,8 @@ services:
       <% input storage.ferretdb_state_volume | default("") %>
       - << storage.ferretdb_state_volume if storage.ferretdb_state_volume != "" else service_name ~ "-ferretdb-state" >>:/state
   <%- endif %>
-
 <%- if storage.mode == 'volume' or storage.mode == 'nfs' or not database.external %>
+
 volumes:
   <%- if storage.mode == 'volume' %>
   << storage.data_volume if storage.data_volume != "" else service_name ~ "-data" >>:
@@ -236,11 +237,11 @@ volumes:
     driver: local
   <%- endif %>
 <%- endif %>
-
 <%- if network.mode != 'host' %>
+
 networks:
   << network.name >>:
-    <## Reuse a pre-existing network instead of creating one for Komodo. ##>
+    <#-# Reuse a pre-existing network instead of creating one for Komodo. ##>
     <%- if network.external | default(false) %>
     external: true
     <%- else %>

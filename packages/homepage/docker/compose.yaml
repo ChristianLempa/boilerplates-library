@@ -9,8 +9,8 @@ services:
     <%- if container_name != "" %>
     container_name: << container_name | default("homepage") >>
     <%- endif %>
+    <## @traefik Route through an existing Traefik proxy instead of publishing a host port. ##>
     environment:
-      <## @traefik Route through an existing Traefik proxy instead of publishing a host port. ##>
       <%- if traefik.enabled | default(false) %>
       <## Hostname accepted by Homepage and matched by the Traefik router, without a scheme.
       @example homepage.home.arpa
@@ -25,7 +25,7 @@ services:
       ##>
       - TZ=<< timezone | default("") >>
       <%- endif %>
-      <## Select default to leave LOG_LEVEL unset.
+      <#-# Select default to leave LOG_LEVEL unset.
       @label Log level
       ##>
       <% input logging.level: ["default", "debug", "info", "warn", "error"] | default("default") %>
@@ -42,9 +42,9 @@ services:
       <## Port published on the Docker host. ##>
       - "<< int(network.http_port) | min(1) | max(65535) | default(3000) >>:3000"
     <%- endif %>
+    <## @storage Choose local Docker volumes, a host bind mount or NFS storage. ##>
+    <% input storage.mode: ["volume", "bind", "nfs"] | default("volume") %>
     volumes:
-      <## @storage Choose local Docker volumes, a host bind mount or NFS storage. ##>
-      <% input storage.mode: ["volume", "bind", "nfs"] | default("volume") %>
       <%- if storage.mode == 'bind' %>
       <## @storage.base_path Parent directory for the service's config, images and icons folders. ##>
       - << storage.base_path | default("/mnt/storage") >>/<< service_name >>/config:/app/config
@@ -75,7 +75,7 @@ services:
       - traefik.http.routers.<< service_name >>-http.service=<< service_name >>-web
       - traefik.http.routers.<< service_name >>-http.rule=Host(`<< traefik.hostname >>`)
       - traefik.http.routers.<< service_name >>-http.entrypoints=<< traefik.entrypoint | default("web") >>
-      <## Also serve HTTPS using a certificate resolver configured in Traefik. ##>
+      <#-# Also serve HTTPS using a certificate resolver configured in Traefik. ##>
       <%- if traefik.tls_enabled | default(false) %>
       - traefik.http.routers.<< service_name >>-https.service=<< service_name >>-web
       - traefik.http.routers.<< service_name >>-https.rule=Host(`<< traefik.hostname >>`)
@@ -84,19 +84,20 @@ services:
       - traefik.http.routers.<< service_name >>-https.tls.certresolver=<< traefik.tls_certresolver | default("cloudflare") >>
       <%- endif %>
     <%- endif %>
-
 <%- if traefik.enabled %>
+
 networks:
   << traefik.network >>:
     external: true
 <%- endif %>
-
 <%- if storage.mode == 'volume' %>
+
 volumes:
   << storage.config_volume if storage.config_volume != "" else service_name ~ "_config" >>:
   << storage.images_volume if storage.images_volume != "" else service_name ~ "_images" >>:
   << storage.icons_volume if storage.icons_volume != "" else service_name ~ "_icons" >>:
 <%- elif storage.mode == 'nfs' %>
+
 <## Address of the NFS server reachable from each Docker host.
 @example nas.home.arpa
 ##>

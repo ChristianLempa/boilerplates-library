@@ -3,10 +3,10 @@
 @example admin@example.com
 ##>
 <% input acme.email | default("") %>
-<%- if acme.email != "" %>
+<% if acme.email != "" -%>
 {
 	email << acme.email >>
 }
 
-<%- endif %>
+<% endif -%>
 import /etc/caddy/config/*.caddy

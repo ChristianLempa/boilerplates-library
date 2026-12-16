@@ -21,11 +21,11 @@ spec:
     metadata:
       labels:
         app: << statefulset.app_label >>
+    <## @statefulset.service_account_name ServiceAccount Name.
+    @example app-serviceaccount
+    ##>
+    <% input statefulset.service_account_name | default("") %>
     spec:
-<## @statefulset.service_account_name ServiceAccount Name.
-@example app-serviceaccount
-##>
-<% input statefulset.service_account_name | default("") %>
 <%- if statefulset.service_account_name != "" %>
       serviceAccountName: << statefulset.service_account_name >>
 <%- endif %>
@@ -41,7 +41,7 @@ spec:
               name: << network.container_port_name >>
 <%- endif %>
 <%- endif %>
-<## @statefulset.env_secret_enabled Read an environment variable from an existing Secret in the StatefulSet namespace. ##>
+<#-# @statefulset.env_secret_enabled Read an environment variable from an existing Secret in the StatefulSet namespace. ##>
 <% input statefulset.env_secret_enabled | default(false) %>
 <%- if environment.literal_enabled or statefulset.env_secret_enabled %>
           env:
@@ -60,7 +60,7 @@ spec:
                   key: << statefulset.secret_key | default("password") >>
 <%- endif %>
 <%- endif %>
-<## @storage.statefulset_persistence_enabled Create a volumeClaimTemplate and mount it into the container. ##>
+<#-# @storage.statefulset_persistence_enabled Create a volumeClaimTemplate and mount it into the container. ##>
 <%- if storage.statefulset_persistence_enabled | default(true) %>
           volumeMounts:
             <## @storage.statefulset_claim_name Name used for the generated volumeClaimTemplate. ##>
@@ -80,12 +80,12 @@ spec:
   volumeClaimTemplates:
     - metadata:
         name: << storage.statefulset_claim_name >>
+      <## @storage.statefulset_class Storage class name. Leave empty to use the cluster default.
+      @label StatefulSet storage class
+      @example longhorn
+      ##>
+      <% input storage.statefulset_class | default("") %>
       spec:
-<## @storage.statefulset_class Storage class name. Leave empty to use the cluster default.
-@label StatefulSet storage class
-@example longhorn
-##>
-<% input storage.statefulset_class | default("") %>
 <%- if storage.statefulset_class != "" %>
         storageClassName: << storage.statefulset_class >>
 <%- endif %>

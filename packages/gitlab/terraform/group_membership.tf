@@ -5,7 +5,7 @@ resource "gitlab_group_membership" "<< resource_name if resource_name != "" else
   user_id     = << groups.user_id | default(42) >>
 <% input groups.access_level: ["guest", "reporter", "developer", "maintainer", "owner"] | default("developer") %>
   access_level = "<< groups.access_level >>"
-<## Optional expiration date in YYYY-MM-DD format.
+<#-# Optional expiration date in YYYY-MM-DD format.
 @example 2026-12-31
 ##>
 <% input groups.expires_at | default("") %>
@@ -16,4 +16,3 @@ resource "gitlab_group_membership" "<< resource_name if resource_name != "" else
   skip_subresources_on_destroy = << groups.skip_subresources_on_destroy | default(false) | lower >>
   unassign_issuables_on_destroy = << groups.unassign_issuables_on_destroy | default(false) | lower >>
 }
-

@@ -20,7 +20,7 @@ crds:
   @label Install CRDs
   ##>
   enabled: << bool(helm.crds_enabled) | default(true) >>
-<## Use the specified recursive resolvers for DNS-01 self-checks instead of querying authoritative servers directly.
+<#-# Use the specified recursive resolvers for DNS-01 self-checks instead of querying authoritative servers directly.
 @label Use Only Recursive Nameservers
 ##>
 <%- if dns.recursive_nameservers_only | default(true) %>

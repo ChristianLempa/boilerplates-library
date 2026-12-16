@@ -19,7 +19,7 @@ services:
       <%- if email.enabled %>
       GITLAB_SMTP_PASSWORD: "${GITLAB_SMTP_PASSWORD:?Set GITLAB_SMTP_PASSWORD}"
       <%- endif %>
-    <## @traefik Route GitLab through an existing Traefik Docker network instead of publishing HTTP directly. ##>
+    <#-# @traefik Route GitLab through an existing Traefik Docker network instead of publishing HTTP directly. ##>
     <%- if traefik.enabled | default(false) %>
     networks:
       << traefik.network | default("traefik") >>:
@@ -86,8 +86,8 @@ volumes:
     driver: local
   << storage.data_volume if storage.data_volume != "" else service_name ~ "_data" >>:
     driver: local
-
 <%- if traefik.enabled %>
+
 networks:
   << traefik.network >>:
     external: true

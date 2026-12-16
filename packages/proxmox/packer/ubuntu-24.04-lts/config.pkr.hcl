@@ -39,7 +39,6 @@ variable "http_interface" {
 }
 <%- endif %>
 
-
 variable "admin_password_hash" {
   type      = string
   sensitive = true

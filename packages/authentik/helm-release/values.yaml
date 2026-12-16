@@ -21,25 +21,25 @@ authentik:
     host: << database.helm_host | default("authentik-postgresql") >>
     port: << database.port >>
 <%- endif %>
-<## @email.helm_enabled Configure outbound mail for the Kubernetes release. ##>
+<#-# @email.helm_enabled Configure outbound mail for the Kubernetes release. ##>
 <%- if email.helm_enabled | default(false) %>
   email:
-    <## SMTP server hostname.
+    <## @email.helm_host SMTP server hostname.
     @example smtp.home.arpa
     ##>
-    host: << email.helm_host | default("") >>
+    host:<% if email.helm_host != "" %> <% endif %><< email.helm_host | default("") >>
     port: << int(email.helm_port) | min(1) | max(65535) | default(587) >>
-    <## SMTP account name. Supply the password in the runtime Secret.
+    <## @email.helm_username SMTP account name. Supply the password in the runtime Secret.
     @example user@example.com
     ##>
-    username: << email.helm_username | default("") >>
+    username:<% if email.helm_username != "" %> <% endif %><< email.helm_username | default("") >>
     <## Upgrade SMTP using STARTTLS or leave the connection unencrypted. ##>
     <% input email.helm_encryption: ["none", "starttls"] | default("starttls") %>
     use_tls: << (email.helm_encryption == 'starttls') | lower >>
-    <## Sender address for outgoing mail.
+    <## @email.helm_from_address Sender address for outgoing mail.
     @example authentik@home.arpa
     ##>
-    from: << email.helm_from_address | default("") >>
+    from:<% if email.helm_from_address != "" %> <% endif %><< email.helm_from_address | default("") >>
 <%- endif %>
   error_reporting:
     enabled: << telemetry.error_reporting | lower >>
@@ -50,13 +50,13 @@ server:
     @label Helm service type
     ##>
     type: << service.type | default("ClusterIP") >>
-<## @ingress Expose the Kubernetes release through the Traefik ingress class. ##>
+<#-# @ingress Expose the Kubernetes release through the Traefik ingress class. ##>
 <%- if ingress.enabled | default(false) %>
   ingress:
     enabled: true
     ingressClassName: traefik
 <%- if ingress.tls_enabled | default(false) %>
-<## Request a certificate from a cert-manager ClusterIssuer. ##>
+<#-# Request a certificate from a cert-manager ClusterIssuer. ##>
 <%- if ingress.cert_manager_enabled | default(false) %>
     annotations:
       cert-manager.io/cluster-issuer: << ingress.cluster_issuer | default("letsencrypt-prod") >>

@@ -5,7 +5,7 @@ services:
   << service_name | default("caddy") >>:
     image: docker.io/library/caddy:2.11.2-alpine
     restart: '<< restart_policy: ["unless-stopped", "always", "on-failure", "no"] | default("unless-stopped") >>'
-    <## Leave blank to omit the TZ environment variable.
+    <#-# Leave blank to omit the TZ environment variable.
     @example UTC
     ##>
     <% input timezone | default("") %>
@@ -22,10 +22,10 @@ services:
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - ./config:/etc/caddy/config:ro
-      <## @webserver Serve a static site from the read-only /srv directory. ##>
+      <#-# @webserver Serve a static site from the read-only /srv directory. ##>
       <% input bool(webserver.enabled) | default(false) %>
       <%- if webserver.enabled %>
-      <## Mount a host directory or use a Docker-managed NFS volume. ##>
+      <#-# Mount a host directory or use a Docker-managed NFS volume. ##>
       <% input storage.mode: ["bind", "nfs"] | default("bind") %>
       <%- if storage.mode == 'bind' %>
       - << storage.content_path | default("./data") >>:/srv:ro
@@ -46,7 +46,7 @@ services:
 
 networks:
   << network.name >>:
-    <## Join an existing Docker network instead of creating a bridge network. ##>
+    <#-# Join an existing Docker network instead of creating a bridge network. ##>
     <%- if network.external | default(false) %>
     external: true
     <%- else %>

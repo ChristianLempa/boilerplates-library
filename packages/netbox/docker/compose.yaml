@@ -51,7 +51,7 @@ services:
       <%- if metrics.enabled %>
       - METRICS_ENABLED=true
       <%- endif %>
-      <## @email Outgoing email for Compose. Supply the password in the Compose environment. ##>
+      <#-# @email Outgoing email for Compose. Supply the password in the Compose environment. ##>
       <%- if email.enabled | default(false) %>
       <## Hostname of the SMTP server.
       @example smtp.home.arpa
@@ -64,7 +64,7 @@ services:
       - EMAIL_FROM=<< email(email.from_address) >>
       - EMAIL_USERNAME=${EMAIL_USERNAME:-<< email.username >>}
       - EMAIL_PASSWORD=${EMAIL_PASSWORD:?Set EMAIL_PASSWORD}
-      <## Choose starttls to upgrade the connection, tls for implicit TLS or none for unencrypted SMTP. ##>
+      <#-# Choose starttls to upgrade the connection, tls for implicit TLS or none for unencrypted SMTP. ##>
       <% input email.encryption: ["none", "starttls", "tls"] | default("none") %>
       <%- if email.encryption == "tls" %>
       - EMAIL_USE_SSL=True
@@ -184,8 +184,8 @@ services:
       << service_name >>_backend:
     volumes:
       - << storage.redis_cache_volume if storage.redis_cache_volume != "" else service_name ~ "_redis-cache" >>:/data
-
   <%- if not database.external %>
+
   << service_name >>_postgres:
     image: docker.io/library/postgres:17.9
     restart: << restart_policy >>

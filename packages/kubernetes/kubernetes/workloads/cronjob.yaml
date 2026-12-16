@@ -25,7 +25,7 @@ spec:
       @example 1
       ##>
       backoffLimit: << int(cronjob.backoff_limit) | default(1) >>
-<## @cronjob.ttl_seconds_after_finished_enabled Set a TTL for finished Jobs.
+<#-# @cronjob.ttl_seconds_after_finished_enabled Set a TTL for finished Jobs.
 @label Job TTL
 ##>
 <%- if cronjob.ttl_seconds_after_finished_enabled | default(false) %>
@@ -39,11 +39,11 @@ spec:
         metadata:
           labels:
             app: << cronjob.app_label | default("app") >>
+        <## @cronjob.service_account_name ServiceAccount Name.
+        @example backup-serviceaccount
+        ##>
+        <% input cronjob.service_account_name | default("") %>
         spec:
-<## @cronjob.service_account_name ServiceAccount Name.
-@example backup-serviceaccount
-##>
-<% input cronjob.service_account_name | default("") %>
 <%- if cronjob.service_account_name != "" %>
           serviceAccountName: << cronjob.service_account_name >>
 <%- endif %>
@@ -57,25 +57,25 @@ spec:
               ##>
               image: << cronjob.image >>
               imagePullPolicy: << image_pull_policy >>
-<## @cronjob.command_enabled Render a custom command list. ##>
+<#-# @cronjob.command_enabled Render a custom command list. ##>
 <%- if cronjob.command_enabled | default(false) %>
+              <## @cronjob.command_items Entrypoint followed by its arguments, one string per list element. ##>
+              <% input cronjob.command_items | default(["sh", "-c", "echo hello from cronjob"]) %>
               command:
-<## @cronjob.command_items Entrypoint followed by its arguments, one string per list element. ##>
-<% input cronjob.command_items | default(["sh", "-c", "echo hello from cronjob"]) %>
 <%- for command_item in cronjob.command_items %>
                 - '<< command_item | replace("'", "''") >>'
 <%- endfor %>
 <%- endif %>
-<## @cronjob.args_enabled Render a custom args list. ##>
+<#-# @cronjob.args_enabled Render a custom args list. ##>
 <%- if cronjob.args_enabled | default(false) %>
+              <## @cronjob.args_items Container arguments, one string per list element. Commas within an argument are preserved. ##>
+              <% input cronjob.args_items | default(["--verbose", "--all"]) %>
               args:
-<## @cronjob.args_items Container arguments, one string per list element. Commas within an argument are preserved. ##>
-<% input cronjob.args_items | default(["--verbose", "--all"]) %>
 <%- for args_item in cronjob.args_items %>
                 - '<< args_item | replace("'", "''") >>'
 <%- endfor %>
 <%- endif %>
-<## @cronjob.env_secret_enabled Read an environment variable from an existing Secret in the Job namespace. ##>
+<#-# @cronjob.env_secret_enabled Read an environment variable from an existing Secret in the Job namespace. ##>
 <% input cronjob.env_secret_enabled | default(false) %>
 <%- if environment.literal_enabled or cronjob.env_secret_enabled %>
               env:
@@ -94,7 +94,7 @@ spec:
                       key: << cronjob.secret_key | default("password") >>
 <%- endif %>
 <%- endif %>
-<## @storage.cronjob_mount_enabled Mount an existing PersistentVolumeClaim into the Job Pod.
+<#-# @storage.cronjob_mount_enabled Mount an existing PersistentVolumeClaim into the Job Pod.
 @label Mount an existing claim
 ##>
 <%- if storage.cronjob_mount_enabled | default(false) %>

@@ -12,11 +12,11 @@ spec:
     privateKeySecretRef:
       <## Secret where cert-manager stores the cluster-wide issuer's ACME account key. ##>
       name: << clusterissuer.account_secret_name | default("letsencrypt-prod-account-key") >>
+    <## Challenge method used in both issuer manifests.
+    @label Challenge solver
+    ##>
+    <% input acme.solver_type: ["cloudflare-dns01", "netcup-dns01", "http01"] | default("cloudflare-dns01") %>
     solvers:
-<## Challenge method used in both issuer manifests.
-@label Challenge solver
-##>
-<% input acme.solver_type: ["cloudflare-dns01", "netcup-dns01", "http01"] | default("cloudflare-dns01") %>
 <%- if acme.solver_type == 'cloudflare-dns01' %>
       - dns01:
           cloudflare:
@@ -25,7 +25,7 @@ spec:
               <## Secret in the cluster resource namespace, normally cert-manager. ##>
               name: << cloudflare.clusterissuer_secret_name | default("cloudflare-api-token-secret") >>
               key: << cloudflare.clusterissuer_secret_key | default("api-token") >>
-        <## Optional comma-separated zones for either DNS-01 solver. Leave blank to omit the selector.
+        <#-# Optional comma-separated zones for either DNS-01 solver. Leave blank to omit the selector.
         @example example.com,home.arpa
         ##>
         <% input acme.dns_zones | default("") %>

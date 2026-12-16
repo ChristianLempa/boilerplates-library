@@ -20,7 +20,7 @@ services:
       <## First bucket to create in the initial organization. ##>
       - DOCKER_INFLUXDB_INIT_BUCKET=${INFLUXDB_INIT_BUCKET:-<< database.bucket | default("default") >>}
       - DOCKER_INFLUXDB_INIT_ADMIN_TOKEN=${INFLUXDB_INIT_ADMIN_TOKEN:?Set INFLUXDB_INIT_ADMIN_TOKEN}
-    <## @traefik Route the UI and API through Traefik instead of publishing a host port. ##>
+    <#-# @traefik Route the UI and API through Traefik instead of publishing a host port. ##>
     <%- if traefik.enabled | default(false) %>
     networks:
       <## Existing Docker network shared with the proxy. ##>
@@ -66,8 +66,8 @@ volumes:
     driver: local
   << storage.config_volume if storage.config_volume != "" else service_name ~ "_config" >>:
     driver: local
-
 <%- if traefik.enabled %>
+
 networks:
   << traefik.network >>:
     external: true

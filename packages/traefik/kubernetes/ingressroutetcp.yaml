@@ -14,7 +14,7 @@ spec:
         - name: << routes.tcp_service_name >>
           <## @routes.tcp_service_port Backend service port for TCP routing ##>
           port: << int(routes.tcp_service_port) | default(5432) >>
-<## @routes.tcp_tls_enabled Pass TLS through to the TCP backend instead of terminating it at Traefik.
+<#-# @routes.tcp_tls_enabled Pass TLS through to the TCP backend instead of terminating it at Traefik.
 @label TCP TLS passthrough
 ##>
 <%- if bool(routes.tcp_tls_enabled) | default(false) %>

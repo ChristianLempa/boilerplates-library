@@ -13,7 +13,7 @@ service:
   @label Kubernetes Service type
   ##>
   type: << service.type | default("ClusterIP") >>
-<## @ingress Route the Kubernetes service through an Ingress controller. ##>
+<#-# @ingress Route the Kubernetes service through an Ingress controller. ##>
 <%- if ingress.enabled | default(false) %>
 
 ingress:
@@ -31,7 +31,7 @@ ingress:
         - << ingress.hostname >>
 <%- endif %>
 <%- endif %>
-<## Let the chart provision storage or reuse a PersistentVolumeClaim.
+<#-# Let the chart provision storage or reuse a PersistentVolumeClaim.
 @label Kubernetes persistence
 ##>
 <% input storage.pvc_mode: ["chart-managed", "existing-pvc"] | default("chart-managed") %>

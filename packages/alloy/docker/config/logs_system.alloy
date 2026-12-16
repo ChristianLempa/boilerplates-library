@@ -1,5 +1,5 @@
 <## @logs.system Collect the systemd journal and host log files. ##>
-<%- if logs.enabled and logs.system | default(true) %>
+<% if logs.enabled and logs.system | default(true) -%>
 loki.source.journal "journal" {
   max_age       = "24h0m0s"
   relabel_rules = discovery.relabel.journal.rules
@@ -42,4 +42,4 @@ loki.source.file "system" {
   targets    = local.file_match.system.targets
   forward_to = [loki.write.default.receiver]
 }
-<%- endif %>
+<% endif -%>

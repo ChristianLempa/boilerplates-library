@@ -19,20 +19,20 @@ spec:
     name: << certificate.issuer_name | default("letsencrypt-prod") >>
     kind: << certificate.issuer_kind: ["ClusterIssuer", "Issuer"] | default("ClusterIssuer") >>
     group: << certificate.issuer_group | default("cert-manager.io") >>
-  <## Optional subject common name. Include the same name in DNS names.
+  <#-# Optional subject common name. Include the same name in DNS names.
   @example app.example.com
   ##>
   <% input certificate.common_name | default("") %>
   <%- if certificate.common_name != "" %>
   commonName: "<< certificate.common_name >>"
   <%- endif %>
+  <## Comma-separated DNS names for the certificate.
+  @example app.example.com,*.example.com
+  ##>
+  <% input certificate.dns_names | default("app.example.com") %>
   dnsNames:
-    <## Comma-separated DNS names for the certificate.
-    @example app.example.com,*.example.com
-    ##>
-    <% input certificate.dns_names | default("app.example.com") %>
     <%- for name in certificate.dns_names.split(',') %>
-    - "<< name.strip() >>"
+    - << name | trim | tojson >>
     <%- endfor %>
   privateKey:
     algorithm: << certificate.private_key_algorithm: ["ECDSA", "RSA"] | default("ECDSA") >>

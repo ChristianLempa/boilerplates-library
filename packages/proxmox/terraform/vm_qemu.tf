@@ -5,14 +5,14 @@ resource "proxmox_vm_qemu" "<< resource_name if resource_name != '' else 'vmqemu
   ##>
   <% input vm.name %>
   name = "<< vm.name >>"
-  <## Leave blank to let Proxmox assign a VM ID.
+  <#-# Leave blank to let Proxmox assign a VM ID.
   @example 20001
   ##>
   <% input vm.id | default("") %>
 <%- if vm.id != "" %>
   vmid = "<< vm.id >>"
 <%- endif %>
-  <## Notes displayed for the VM in Proxmox.
+  <#-# Notes displayed for the VM in Proxmox.
   @label VM description
   @example Application server
   @multiline
@@ -21,7 +21,7 @@ resource "proxmox_vm_qemu" "<< resource_name if resource_name != '' else 'vmqemu
 <%- if vm.description != "" %>
   description = << vm.description | replace('${', '$${') | replace('%{', '%%{') | tojson >>
 <%- endif %>
-  <## Proxmox tags for the cloned VM.
+  <#-# Proxmox tags for the cloned VM.
   @example docker
   ##>
   <% input vm.tags | default("") %>
@@ -49,7 +49,7 @@ resource "proxmox_vm_qemu" "<< resource_name if resource_name != '' else 'vmqemu
 
   <## Start the VM automatically with its node. ##>
   onboot           = << vm.onboot | default(true) | lower >>
-  <## Proxmox VM startup order and delay.
+  <#-# Proxmox VM startup order and delay.
   @example order=1,up=10
   ##>
   <% input vm.startup | default("") %>
@@ -122,7 +122,7 @@ resource "proxmox_vm_qemu" "<< resource_name if resource_name != '' else 'vmqemu
   @example ip=192.0.2.10/24,gw=192.0.2.1
   ##>
   ipconfig0 = "<< network.vm_ipconfig0 | default('ip=dhcp') >>"
-  <## DNS server passed to the guest through cloud-init.
+  <#-# DNS server passed to the guest through cloud-init.
   @example 192.0.2.1
   ##>
   <% input network.vm_nameserver | default("") %>
@@ -131,7 +131,7 @@ resource "proxmox_vm_qemu" "<< resource_name if resource_name != '' else 'vmqemu
 <%- endif %>
   <## Guest account configured by cloud-init. ##>
   ciuser = "<< cloud_init.user | default('admin') >>"
-  <## Public SSH keys for cloud-init, one per line. Never enter private keys.
+  <#-# Public SSH keys for cloud-init, one per line. Never enter private keys.
   @label SSH public keys
   @multiline
   ##>

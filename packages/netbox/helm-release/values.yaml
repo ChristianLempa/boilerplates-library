@@ -19,10 +19,10 @@ superuser:
 allowedHosts:
   <## Comma-separated allowed hostnames. Replace the wildcard to restrict access by host. ##>
   - "<< security.allowed_hosts | default("*") >>"
-
-<## Name of the Kubernetes Secret containing the PostgreSQL credentials. ##>
+<#-# Name of the Kubernetes Secret containing the PostgreSQL credentials. ##>
 <% input database.secret_name | default("netbox-postgres") %>
 <%- if database.external %>
+
 postgresql:
   enabled: false
 
@@ -34,6 +34,7 @@ externalDatabase:
   existingSecretName: << database.secret_name >>
   existingSecretKey: password
 <%- else %>
+
 postgresql:
   enabled: true
   auth:
@@ -41,13 +42,12 @@ postgresql:
     username: << database.user >>
     existingSecret: << database.secret_name >>
 <%- endif %>
-
-<## Kubernetes Secret containing the redis-password key. ##>
+<#-# Kubernetes Secret containing the redis-password key. ##>
 <% input cache.secret_name | default("netbox-redis") %>
 <%- if cache.external | default(false) %>
+
 redis:
   enabled: false
-
 
 tasksRedis:
   <## Redis endpoint for the task queue. ##>
@@ -65,6 +65,7 @@ cachingRedis:
   existingSecretName: << cache.secret_name >>
   existingSecretKey: redis-password
 <%- else %>
+
 redis:
   enabled: true
   architecture: standalone
@@ -75,9 +76,9 @@ redis:
 <%- endif %>
 
 existingSecret: << security.existing_secret >>
-
-<## @email.helm_enabled Configure SMTP for Helm independently of Compose. ##>
+<#-# @email.helm_enabled Configure SMTP for Helm independently of Compose. ##>
 <%- if email.helm_enabled | default(false) %>
+
 email:
   <## SMTP server reachable from the NetBox pods.
   @example smtp.home.arpa
@@ -96,13 +97,13 @@ email:
   useSSL: << (email.helm_encryption == 'tls') | lower >>
   useTLS: << (email.helm_encryption == 'starttls') | lower >>
 <%- endif %>
-
-<## @cors Limit cross-origin browser requests to selected origins. ##>
+<#-# @cors Limit cross-origin browser requests to selected origins. ##>
 <%- if cors.enabled | default(false) %>
+
 cors:
   originAllowAll: false
   originWhitelist: [
-<## Comma-separated origins with schemes and any non-default ports. Leave empty to allow none.
+<#-# Comma-separated origins with schemes and any non-default ports. Leave empty to allow none.
 @example https://portal.home.arpa, https://dashboard.home.arpa:8443
 ##>
 <% input cors.origins | default("https://home.arpa") %>
@@ -115,8 +116,8 @@ cors:
 <%- endif %>
   ]
 <%- endif %>
-
 <%- if metrics.enabled %>
+
 metrics:
   enabled: true
   serviceMonitor:
@@ -128,13 +129,13 @@ service:
   @label Helm service type
   ##>
   type: << service.type | default("ClusterIP") >>
-
-<## @ingress Publish the Helm service with Traefik Ingress. ##>
+<#-# @ingress Publish the Helm service with Traefik Ingress. ##>
 <%- if ingress.enabled | default(false) %>
+
 ingress:
   enabled: true
   className: traefik
-<% input ingress.tls_enabled | default(false) %>
+<%- input ingress.tls_enabled | default(false) %>
 <%- if ingress.tls_enabled %>
 <%- if ingress.cert_manager_enabled | default(false) %>
   annotations:
@@ -157,7 +158,7 @@ ingress:
 
 persistence:
   enabled: true
-  <## Provision chart-managed storage or reuse a PersistentVolumeClaim in the release namespace. ##>
+  <#-# Provision chart-managed storage or reuse a PersistentVolumeClaim in the release namespace. ##>
   <% input storage.pvc_mode: ["chart-managed", "existing-pvc"] | default("chart-managed") %>
   <%- if storage.pvc_mode == 'existing-pvc' %>
   existingClaim: << storage.pvc_name | default("netbox-data") >>

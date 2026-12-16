@@ -1,5 +1,5 @@
 <## @service_token Allow requests authenticated by an existing Cloudflare Access service token. ##>
-<%- if service_token.enabled %>
+<% if service_token.enabled -%>
 resource "cloudflare_zero_trust_access_policy" "<< resource_name if resource_name != '' else 'ztna_app' >>_service_token" {
   account_id       = data.cloudflare_account.main.account_id
   name             = "<< service_token.policy_name | default("service_token_policy") >>"
@@ -14,9 +14,9 @@ resource "cloudflare_zero_trust_access_policy" "<< resource_name if resource_nam
   }]
   session_duration = "<< access.session_duration >>"
 }
-<%- endif %>
+<% endif -%>
 <## @ip_policy Allow requests from the specified IP ranges. ##>
-<%- if ip_policy.enabled %>
+<% if ip_policy.enabled -%>
 resource "cloudflare_zero_trust_access_policy" "<< resource_name if resource_name != '' else 'ztna_app' >>_ip" {
   account_id       = data.cloudflare_account.main.account_id
   name             = "<< ip_policy.name | default("ip_policy") >>"
@@ -33,4 +33,4 @@ resource "cloudflare_zero_trust_access_policy" "<< resource_name if resource_nam
   ]
   session_duration = "<< access.session_duration >>"
 }
-<%- endif %>
+<% endif -%>

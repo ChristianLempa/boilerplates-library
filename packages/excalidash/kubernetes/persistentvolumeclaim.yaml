@@ -1,0 +1,15 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: "<< service_name >>-data"
+  namespace: "<< access.namespace_name >>"
+<## Leave blank for the default StorageClass. Use storage that supports SQLite locking and fsGroup. ##>
+<% input storage.pvc_storage_class | default("") %>
+spec:
+  <%- if storage.pvc_storage_class != "" %>
+  storageClassName: << storage.pvc_storage_class | tojson >>
+  <%- endif %>
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: "<< storage.pvc_storage_size | pattern("^[1-9][0-9]*(Mi|Gi|Ti)$") | default("10Gi") >>"

@@ -1,0 +1,127 @@
+version: "3.8"
+<## Increase this number before redeploying a changed config_local.py or servers.json. Swarm configs are immutable. ##>
+<% input int(swarm.config_revision) | min(1) | default(1) %>
+<## Pin the task to the node holding the data. Only leave blank on a single-node swarm.
+@example worker-1
+##>
+<% input swarm.node_hostname | pattern("^[a-zA-Z0-9_.-]*$") | default("") %>
+<## @network.swarm_publish_http Publish plain HTTP on every interface of the task node. Swarm cannot bind to loopback only. ##>
+services:
+  << service_name | tojson >>:
+    image: dpage/pgadmin4:9.20.0
+    environment:
+      PGADMIN_DEFAULT_EMAIL: "${PGADMIN_DEFAULT_EMAIL:?Set PGADMIN_DEFAULT_EMAIL}"
+      PGADMIN_DEFAULT_PASSWORD_FILE: /run/secrets/pgadmin-password
+      PGADMIN_DISABLE_POSTFIX: "1"
+      PGADMIN_LISTEN_PORT: "5050"
+      <%- if traefik.enabled and auth.oidc_enabled %>
+      PGADMIN_OIDC_CLIENT_SECRET_FILE: /run/secrets/pgadmin-oidc-client-secret
+      <%- endif %>
+    secrets:
+      - pgadmin-password
+      <%- if traefik.enabled and auth.oidc_enabled %>
+      - pgadmin-oidc-client-secret
+      <%- endif %>
+    configs:
+      - source: pgadmin-config-<< swarm.config_revision >>
+        target: /pgadmin4/config_local.py
+      <%- if server.enabled %>
+      - source: pgadmin-servers-<< swarm.config_revision >>
+        target: /pgadmin4/servers.json
+      <%- endif %>
+    volumes:
+      <%- if storage.mode == "bind" %>
+      - type: bind
+        source: << storage.data_path | tojson >>
+        target: /var/lib/pgadmin
+      <%- else %>
+      - << storage.data_volume >>:/var/lib/pgadmin
+      <%- endif %>
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:5050/misc/ping"]
+      start_period: 60s
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    <%- if not traefik.enabled and network.swarm_publish_http | default(false) %>
+    ports:
+      - target: 5050
+        published: << int(network.swarm_http_port) | min(1) | max(65535) | default(5050) >>
+        protocol: tcp
+        mode: host
+    <%- endif %>
+    <%- if traefik.enabled or network.database_network != "" %>
+    networks:
+      <%- if traefik.enabled %>
+      - proxy
+      <%- endif %>
+      <%- if network.database_network != "" %>
+      - database
+      <%- endif %>
+    <%- endif %>
+    deploy:
+      replicas: 1
+      update_config:
+        order: stop-first
+      <%- if swarm.node_hostname != "" %>
+      placement:
+        constraints:
+          - node.hostname == << swarm.node_hostname >>
+      <%- endif %>
+      restart_policy:
+        condition: on-failure
+      <%- if traefik.enabled %>
+      labels:
+        - traefik.enable=true
+        - traefik.swarm.network=<< traefik.network >>
+        - traefik.http.routers.<< service_name >>.rule=Host(`<< traefik.hostname >>`)
+        - traefik.http.routers.<< service_name >>.entrypoints=<< traefik.tls_entrypoint >>
+        - traefik.http.routers.<< service_name >>.tls=true
+        <%- if traefik.tls_certresolver != "" %>
+        - traefik.http.routers.<< service_name >>.tls.certresolver=<< traefik.tls_certresolver >>
+        <%- endif %>
+        <%- if traefik.middlewares != "" %>
+        - traefik.http.routers.<< service_name >>.middlewares=<< traefik.middlewares >>
+        <%- endif %>
+        - traefik.http.routers.<< service_name >>.service=<< service_name >>
+        - traefik.http.services.<< service_name >>.loadbalancer.server.port=5050
+      <%- else %>
+      labels:
+        - traefik.enable=false
+      <%- endif %>
+
+secrets:
+  pgadmin-password:
+    external: true
+  <%- if traefik.enabled and auth.oidc_enabled %>
+  pgadmin-oidc-client-secret:
+    external: true
+  <%- endif %>
+
+configs:
+  pgadmin-config-<< swarm.config_revision >>:
+    file: ./config_local.py
+  <%- if server.enabled %>
+  pgadmin-servers-<< swarm.config_revision >>:
+    file: ./servers.json
+  <%- endif %>
+<%- if storage.mode == "volume" %>
+
+volumes:
+  << storage.data_volume | tojson >>:
+    driver: local
+<%- endif %>
+<%- if traefik.enabled or network.database_network != "" %>
+
+networks:
+  <%- if traefik.enabled %>
+  proxy:
+    name: << traefik.network | tojson >>
+    external: true
+  <%- endif %>
+  <%- if network.database_network != "" %>
+  database:
+    name: << network.database_network | tojson >>
+    external: true
+  <%- endif %>
+<%- endif %>

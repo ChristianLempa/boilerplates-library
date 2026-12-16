@@ -20,7 +20,7 @@ services:
       <% input storage.data_volume | default("") %>
       - << storage.data_volume if storage.data_volume != "" else service_name ~ "_data" >>:/app/data
       - << storage.stacks_path >>:<< storage.stacks_path >>
-    <## @traefik Route HTTP through Traefik instead of publishing a host port. ##>
+    <#-# @traefik Route HTTP through Traefik instead of publishing a host port. ##>
     <% input traefik.enabled | default(false) %>
     <%- if traefik.enabled %>
     networks:
@@ -43,7 +43,7 @@ services:
       - traefik.http.routers.<< service_name >>-http.service=<< service_name >>-web
       - traefik.http.routers.<< service_name >>-http.rule=Host(`<< traefik.hostname >>`)
       - traefik.http.routers.<< service_name >>-http.entrypoints=<< traefik.entrypoint | default("web") >>
-      <## Add an HTTPS router alongside the HTTP router.
+      <#-# Add an HTTPS router alongside the HTTP router.
       @label TLS
       ##>
       <% input traefik.tls_enabled | default(false) %>
@@ -59,12 +59,11 @@ services:
       <%- endif %>
     <%- endif %>
 
-
 volumes:
   << storage.data_volume if storage.data_volume != "" else service_name ~ "_data" >>:
     driver: local
-
 <%- if traefik.enabled %>
+
 networks:
   << traefik.network >>:
     external: true

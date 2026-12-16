@@ -1,0 +1,75 @@
+<## @ollama Local Ollama models. Pull each selected tag before sending requests.
+@label Ollama
+##>
+<## @openai Hosted endpoint that accepts OpenAI chat requests and a bearer API key.
+@label OpenAI compatible
+##>
+model_list:
+  <%- if provider in ["ollama", "both"] %>
+  <## Public chat model name clients use. Keep aliases distinct across providers. ##>
+  - model_name: << ollama.chat_alias | pattern("^[a-zA-Z0-9][a-zA-Z0-9._:/-]*$") | default("local-chat") | tojson >>
+    litellm_params:
+      <## Ollama model tag without a provider prefix. ##>
+      <% input ollama.chat_model | pattern("^[a-zA-Z0-9][a-zA-Z0-9._:/-]*$") | default("llama3.2:3b") %>
+      model: "ollama_chat/<< ollama.chat_model >>"
+      <## Ollama server root as seen from LiteLLM, without /v1 or /api. ##>
+      api_base: << url(ollama.api_base) | pattern("^https?://[^@?# ]+$") | default("http://ollama:11434") | tojson >>
+  <#-# Optional Ollama embedding tag. Leave blank to omit the embedding route.
+  @example nomic-embed-text
+  ##>
+  <% input ollama.embedding_model | pattern("^[a-zA-Z0-9._:/-]*$") | default("") %>
+  <%- if ollama.embedding_model != "" %>
+  - model_name: << ollama.embedding_alias | pattern("^[a-zA-Z0-9][a-zA-Z0-9._:/-]*$") | default("local-embed") | tojson >>
+    litellm_params:
+      model: "ollama/<< ollama.embedding_model >>"
+      api_base: << ollama.api_base | tojson >>
+    model_info:
+      mode: embedding
+  <%- endif %>
+  <%- endif %>
+  <%- if provider in ["openai", "both"] %>
+  <## Public chat model name clients use. Keep aliases distinct across providers. ##>
+  - model_name: << openai.chat_alias | pattern("^[a-zA-Z0-9][a-zA-Z0-9._:/-]*$") | default("hosted-chat") | tojson >>
+    litellm_params:
+      <## Actual model ID at the upstream endpoint, without LiteLLM's openai/ prefix. ##>
+      <% input openai.chat_model | pattern("^[a-zA-Z0-9][a-zA-Z0-9._:/-]*$") | default("gpt-5.4-mini") %>
+      model: "openai/<< openai.chat_model >>"
+      <## Trusted provider URL, including its API prefix but not /chat/completions. This host receives LITELLM_PROVIDER_API_KEY. ##>
+      api_base: << url(openai.api_base) | pattern("^https://[^@?# ]+$") | default("https://api.openai.com/v1") | tojson >>
+      api_key: os.environ/LITELLM_PROVIDER_API_KEY
+  <#-# Optional embedding model at the same endpoint. Leave blank to omit the embedding route.
+  @example text-embedding-3-small
+  ##>
+  <% input openai.embedding_model | pattern("^[a-zA-Z0-9._:/-]*$") | default("") %>
+  <%- if openai.embedding_model != "" %>
+  - model_name: << openai.embedding_alias | pattern("^[a-zA-Z0-9][a-zA-Z0-9._:/-]*$") | default("hosted-embed") | tojson >>
+    litellm_params:
+      model: "openai/<< openai.embedding_model >>"
+      api_base: << openai.api_base | tojson >>
+      api_key: os.environ/LITELLM_PROVIDER_API_KEY
+    model_info:
+      mode: embedding
+  <%- endif %>
+  <%- endif %>
+
+general_settings:
+  master_key: os.environ/LITELLM_MASTER_KEY
+  disable_master_key_return: true
+  <%- if database.mode != "none" %>
+  store_model_in_db: true
+  ui_access_mode: admin_only
+  <%- if not auth.bootstrap_enabled %>
+  disable_env_credential_login: true
+  <%- endif %>
+  <%- if traefik.enabled %>
+  <## Trust only Traefik's source addresses for sign-in rate limits. An empty list treats Traefik as a single client.
+  @label Trusted proxy CIDRs
+  @example ["172.20.0.2/32"]
+  ##>
+  trusted_proxy_ranges: << list(traefik.trusted_proxy_ranges) | default([]) | tojson >>
+  <%- else %>
+  trusted_proxy_ranges: []
+  <%- endif %>
+  <%- else %>
+  disable_env_credential_login: true
+  <%- endif %>

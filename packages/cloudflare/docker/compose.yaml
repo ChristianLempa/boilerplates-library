@@ -15,7 +15,7 @@ services:
 
 networks:
   << network.name >>:
-<## Use an existing Docker network instead of creating a project bridge. ##>
+<#-# Use an existing Docker network instead of creating a project bridge. ##>
 <%- if network.external | default(true) %>
     external: true
 <%- else %>

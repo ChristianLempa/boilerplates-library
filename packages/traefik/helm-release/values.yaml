@@ -7,7 +7,7 @@ image:
   repository: traefik
   tag: v3.7.1
   pullPolicy: IfNotPresent
-<## @traefik.helm_redirect_https Automatically redirect HTTP traffic to HTTPS ##>
+<#-# @traefik.helm_redirect_https Automatically redirect HTTP traffic to HTTPS ##>
 <%- if bool(traefik.helm_redirect_https) | default(true) %>
 
 ports:
@@ -19,7 +19,7 @@ ports:
           scheme: https
           permanent: << bool(traefik.helm_redirect_permanent) | default(true) | lower >>
 <%- endif %>
-<% input bool(dashboard.helm_enabled) | default(false) %>
+<%- input bool(dashboard.helm_enabled) | default(false) %>
 <% input bool(metrics.helm_enabled) | default(false) %>
 <%- if dashboard.helm_enabled or logging.access_log_enabled or metrics.helm_enabled %>
 
@@ -34,10 +34,10 @@ additionalArguments:
   - "--metrics.prometheus=true"
 <%- endif %>
 <%- endif %>
-<## @dashboard_route.enabled Create IngressRoute for Traefik dashboard ##>
+<#-# @dashboard_route.enabled Create IngressRoute for Traefik dashboard ##>
 <% input bool(dashboard_route.enabled) | default(false) %>
 <%- if dashboard_route.enabled %>
- <## @dashboard_route.hostname Fully qualified dashboard hostname. Leave empty to omit the route. ##>
+ <#-# @dashboard_route.hostname Fully qualified dashboard hostname. Leave empty to omit the route. ##>
  <% input dashboard_route.hostname | default("") %>
  <%- if dashboard_route.hostname != '' %>
 

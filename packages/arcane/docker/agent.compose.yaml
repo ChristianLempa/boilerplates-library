@@ -4,14 +4,14 @@ services:
   << agent.service_name | default("arcane-agent") >>:
     image: ghcr.io/getarcaneapp/agent:v2.1.0
     restart: "<< restart_policy >>"
-    <## Leave blank for Compose to generate a container name. ##>
+    <#-# Leave blank for Compose to generate a container name. ##>
     <% input agent.container_name | default("") %>
     <%- if agent.container_name and (agent.container_name | lower) not in ['true', 'false'] %>
     container_name: << agent.container_name >>
     <%- endif %>
+    <## Direct accepts connections from the manager. Edge connects outbound. ##>
+    <% input agent.connection_mode: ["direct", "edge"] | default("direct") %>
     environment:
-      <## Direct accepts connections from the manager. Edge connects outbound. ##>
-      <% input agent.connection_mode: ["direct", "edge"] | default("direct") %>
       <%- if agent.connection_mode == 'direct' %>
       AGENT_MODE: "true"
       <%- elif agent.connection_mode == 'edge' %>
@@ -27,7 +27,7 @@ services:
       TZ: "<< timezone >>"
     volumes:
       - << security.agent_docker_socket_path | default("/var/run/docker.sock") >>:/var/run/docker.sock
-      <% input storage.agent_mode: ["volume", "bind", "nfs"] | default("volume") %>
+      <%- input storage.agent_mode: ["volume", "bind", "nfs"] | default("volume") %>
       <## Host directory for agent data. Leave blank to use a local named volume.
       @example /opt/arcane-agent/data
       ##>
@@ -39,7 +39,7 @@ services:
       <%- else %>
       - << storage.agent_data_volume if storage.agent_data_volume else agent.service_name ~ "-data" >>:/app/data
       <%- endif %>
-      <## Optional host directory for projects this agent manages under /app/data/projects. ##>
+      <#-# Optional host directory for projects this agent manages under /app/data/projects. ##>
       <%- if storage.agent_project_path | default("") %>
       - << storage.agent_project_path >>:/app/data/projects
       <%- endif %>
@@ -47,12 +47,13 @@ services:
     ports:
       - "<< int(network.agent_port) | min(1) | max(65535) | default(3553) >>:3553"
     <%- endif %>
-
 <%- if storage.agent_mode == 'volume' or (storage.agent_mode == 'bind' and not storage.agent_data_path) %>
+
 volumes:
   << storage.agent_data_volume if storage.agent_data_volume else agent.service_name ~ "-data" >>:
     driver: local
 <%- elif storage.agent_mode == 'nfs' %>
+
 volumes:
   << storage.agent_data_volume if storage.agent_data_volume else agent.service_name ~ "-data" >>:
     driver: local

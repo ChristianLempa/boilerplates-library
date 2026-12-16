@@ -10,7 +10,7 @@ services:
     command:
       - "--global.checkNewVersion=false"
       - "--global.sendAnonymousUsage=false"
-       <## @logging.level Auto leaves the Compose log level unset and uses info in Swarm. ##>
+       <#-# @logging.level Auto leaves the Compose log level unset and uses info in Swarm. ##>
        <% input logging.level: ["auto", "debug", "info", "warn", "error"] | default("auto") %>
        <%- if logging.level != 'auto' %>
       - "--log.level=<< logging.level >>"
@@ -20,7 +20,7 @@ services:
       <%- if bool(logging.access_log_enabled) | default(false) %>
       - "--accesslog=true"
       <%- endif %>
-      <## @dashboard.enabled Publish the unauthenticated dashboard and API in Compose and Swarm. Use only on trusted networks. ##>
+      <#-# @dashboard.enabled Publish the unauthenticated dashboard and API in Compose and Swarm. Use only on trusted networks. ##>
       <%- if bool(dashboard.enabled) | default(false) %>
       - "--api.dashboard=true"
       - "--api.insecure=true"
@@ -36,10 +36,10 @@ services:
       <%- endif %>
       - "--entrypoints.web.address=:80"
       - "--entrypoints.web.http.encodedCharacters.allowEncodedSlash=true"
-       <## @traefik.tls_enabled Configure HTTPS with an ACME DNS challenge for Compose and Swarm. ##>
+       <#-# @traefik.tls_enabled Configure HTTPS with an ACME DNS challenge for Compose and Swarm. ##>
        <% input bool(traefik.tls_enabled) | default(false) %>
        <%- if traefik.tls_enabled %>
-       <## @traefik.redirect_https Redirect all HTTP traffic to HTTPS ##>
+       <#-# @traefik.redirect_https Redirect all HTTP traffic to HTTPS ##>
        <%- if bool(traefik.redirect_https) | default(true) %>
       - "--entrypoints.web.http.redirections.entryPoint.to=websecure"
       - "--entrypoints.web.http.redirections.entryPoint.scheme=https"
@@ -62,11 +62,11 @@ services:
       <## @traefik.acme_dns_resolvers Comma-separated recursive DNS servers Traefik uses for ACME DNS-01 propagation checks. ##>
       <% input traefik.acme_dns_resolvers | default("1.1.1.1:53,8.8.8.8:53") %>
       - "--certificatesresolvers.<< traefik.acme_provider >>.acme.dnsChallenge.resolvers=<< traefik.acme_dns_resolvers >>"
-       <## @traefik.tls_secure_ciphers Enable strict cipher suites (recommended) ##>
+       <#-# @traefik.tls_secure_ciphers Enable strict cipher suites (recommended) ##>
        <%- if bool(traefik.tls_secure_ciphers) | default(false) %>
       - "--tls.options.default.cipherSuites=TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256,TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384,TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256,TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384,TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256,TLS_ECDHE_ECDSA_WITH_CHACHA20_POLY1305_SHA256"
       <%- endif %>
-      <## @traefik.tls_skip_verify Skip TLS verification for backend servers
+      <#-# @traefik.tls_skip_verify Skip TLS verification for backend servers
       @label Skip backend TLS verification
       ##>
       <%- if bool(traefik.tls_skip_verify) | default(false) %>
@@ -84,10 +84,10 @@ services:
       <## @network.dashboard_port Dashboard port (external) ##>
       - "<< int(network.dashboard_port) | min(1) | max(65535) | default(8080) >>:8080"
       <%- endif %>
-    
+
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock:ro
-      <% input storage.mode: ["volume", "bind", "nfs"] | default("volume") %>
+      <%- input storage.mode: ["volume", "bind", "nfs"] | default("volume") %>
       <%- if storage.mode == 'bind' %>
       - << storage.certs_path | default("/data") >>:/var/traefik/certs/:rw
       <%- elif storage.mode == 'volume' or storage.mode == 'nfs' %>
@@ -151,23 +151,22 @@ services:
     <% input restart_policy: ["unless-stopped", "always", "on-failure", "no"] | default("unless-stopped") %>
     restart: << restart_policy >>
 
-
 networks:
   << traefik.network >>:
-    <## @traefik.network_external Use existing networks for both Compose and Swarm. ##>
+    <#-# @traefik.network_external Use existing networks for both Compose and Swarm. ##>
     <%- if bool(traefik.network_external) | default(false) %>
     external: true
     <%- else %>
     driver: bridge
     name: << traefik.network >>
     <%- endif %>
-
-
 <%- if storage.mode == 'volume' %>
+
 volumes:
   << storage.certs_volume if storage.certs_volume != '' else 'traefik_certs' >>:
     driver: local
 <%- elif storage.mode == 'nfs' %>
+
 volumes:
   << storage.certs_volume if storage.certs_volume != '' else 'traefik_certs' >>:
     driver: local

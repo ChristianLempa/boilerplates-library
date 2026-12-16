@@ -26,7 +26,7 @@ services:
       @example https://openwebui.home.arpa
       ##>
       - WEBUI_URL=<< url(public_url) | default("http://localhost:8080") >>
-      <## @auth.oidc_enabled Allow sign-in and account creation through an Authentik OpenID Connect provider. ##>
+      <#-# @auth.oidc_enabled Allow sign-in and account creation through an Authentik OpenID Connect provider. ##>
       <%- if auth.oidc_enabled | default(false) %>
       - ENABLE_OAUTH_SIGNUP=true
       - ENABLE_OAUTH_PERSISTENT_CONFIG=false
@@ -54,7 +54,7 @@ services:
       ##>
       - OPENID_REDIRECT_URI=<< url(auth.oidc_redirect_uri) | default("https://openwebui.home.arpa/oauth/oidc/callback") >>
       <%- endif %>
-      <## @traefik Route through an existing Traefik proxy instead of publishing a host port. ##>
+      <#-# @traefik Route through an existing Traefik proxy instead of publishing a host port. ##>
       <% input traefik.enabled | default(false) %>
       <## Enable HTTPS at the proxy and require secure WebUI session cookies.
       @label TLS
@@ -110,8 +110,8 @@ services:
 volumes:
   << storage.data_volume if storage.data_volume != "" else 'data' >>:
     driver: local
-
 <%- if traefik.enabled %>
+
 networks:
   << traefik.network >>:
     external: true

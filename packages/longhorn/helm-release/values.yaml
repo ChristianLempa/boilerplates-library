@@ -51,7 +51,7 @@ longhornUI:
   @unit replicas
   ##>
   replicas: << resources.ui_replicas: range(1, 10) | default(1) >>
-<## Endpoint for the default backup target. Leave blank to omit it from the generated values.
+<#-# Endpoint for the default backup target. Leave blank to omit it from the generated values.
 @example s3://bucket@us-west-1/
 ##>
 <% input backup.target | default("") %>

@@ -18,21 +18,21 @@
       "live-restore": << daemon.live_restore | default(true) >>
       "userland-proxy": << network.userland_proxy | default(false) >>
       "experimental": << daemon.experimental_enabled | default(false) >>
-      <## Leave blank to use Docker's default data directory.
+      <#-# Leave blank to use Docker's default data directory.
       @example /var/lib/docker
       ##>
       <% input storage.data_root | default("") %>
       <%- if storage.data_root != "" %>
       "data-root": "<< storage.data_root >>"
       <%- endif %>
-      <% input daemon.cgroup_driver: ["default", "systemd", "cgroupfs"] | default("default") %>
+      <%- input daemon.cgroup_driver: ["default", "systemd", "cgroupfs"] | default("default") %>
       <%- if daemon.cgroup_driver != 'default' %>
       "exec-opts":
         - "native.cgroupdriver=<< daemon.cgroup_driver >>"
       <%- endif %>
       "iptables": << network.iptables_enabled | default(true) >>
       "ip-forward": << network.ip_forward_enabled | default(true) >>
-      <## @address_pool Set the default address pool for automatically allocated Docker networks. ##>
+      <#-# @address_pool Set the default address pool for automatically allocated Docker networks. ##>
       <%- if address_pool.enabled | default(false) %>
       "default-address-pools":
         <## Base CIDR from which Docker allocates subnets. ##>
@@ -41,28 +41,28 @@
           "size": << address_pool.size | default(24) >>
       <%- endif %>
       "ipv6": << network.daemon_ipv6_enabled | default(false) >>
-      <## IPv6 subnet for the default bridge. Leave blank to omit the setting.
+      <#-# IPv6 subnet for the default bridge. Leave blank to omit the setting.
       @example fd00:dead:beef::/48
       ##>
       <% input network.fixed_cidr_v6 | default("") %>
       <%- if network.daemon_ipv6_enabled and network.fixed_cidr_v6 != "" %>
       "fixed-cidr-v6": "<< network.fixed_cidr_v6 >>"
       <%- endif %>
-      <## Comma-separated registry mirror URLs.
+      <#-# Comma-separated registry mirror URLs.
       @example https://registry-cache.example.com
       ##>
       <% input registry.mirrors | default("") %>
       <%- if registry.mirrors != "" %>
       "registry-mirrors": "{{ '<< registry.mirrors >>'.split(',') | map('trim') | reject('equalto', '') | list }}"
       <%- endif %>
-      <## Comma-separated registries allowed to use HTTP or untrusted TLS certificates.
+      <#-# Comma-separated registries allowed to use HTTP or untrusted TLS certificates.
       @example registry.lan:5000
       ##>
       <% input registry.insecure | default("") %>
       <%- if registry.insecure != "" %>
       "insecure-registries": "{{ '<< registry.insecure >>'.split(',') | map('trim') | reject('equalto', '') | list }}"
       <%- endif %>
-      <## Comma-separated DNS server addresses for containers.
+      <#-# Comma-separated DNS server addresses for containers.
       @example 1.1.1.1,8.8.8.8
       ##>
       <% input network.dns_servers | default("") %>

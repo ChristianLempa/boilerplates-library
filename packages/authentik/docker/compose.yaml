@@ -11,7 +11,7 @@ services:
     environment:
       - AUTHENTIK_SECRET_KEY=${AUTHENTIK_SECRET_KEY:?Set AUTHENTIK_SECRET_KEY}
       - AUTHENTIK_ERROR_REPORTING__ENABLED=<< telemetry.error_reporting | default(false) | lower >>
-      <## Use an existing PostgreSQL server instead of starting one with Compose or Helm. ##>
+      <#-# Use an existing PostgreSQL server instead of starting one with Compose or Helm. ##>
       <%- if database.external | default(false) %>
       <## Hostname reachable by the Compose server and worker.
       @label Compose database host
@@ -26,7 +26,7 @@ services:
       - AUTHENTIK_POSTGRESQL__USER=${DATABASE_USER:-<< database.user | default("authentik") >>}
       - AUTHENTIK_POSTGRESQL__NAME=<< database.name | default("authentik") >>
       - AUTHENTIK_POSTGRESQL__PASSWORD=${DATABASE_PASSWORD:?Set DATABASE_PASSWORD}
-      <## @email Configure SMTP for both Compose services. Set EMAIL_PASSWORD in the environment. ##>
+      <#-# @email Configure SMTP for both Compose services. Set EMAIL_PASSWORD in the environment. ##>
       <%- if email.enabled | default(false) %>
       <## SMTP server hostname.
       @example smtp.home.arpa
@@ -42,7 +42,7 @@ services:
       ##>
       - AUTHENTIK_EMAIL__USERNAME=${EMAIL_USERNAME:-<< email.username >>}
       - AUTHENTIK_EMAIL__PASSWORD=${EMAIL_PASSWORD:?Set EMAIL_PASSWORD}
-      <## Use starttls to upgrade the connection, tls for implicit TLS or none for unencrypted SMTP. ##>
+      <#-# Use starttls to upgrade the connection, tls for implicit TLS or none for unencrypted SMTP. ##>
       <% input email.encryption: ["none", "starttls", "tls"] | default("none") %>
       <%- if email.encryption == "tls" %>
       - AUTHENTIK_EMAIL__USE_SSL=True
@@ -50,8 +50,8 @@ services:
       - AUTHENTIK_EMAIL__USE_TLS=True
       <%- endif %>
       <%- endif %>
+    <## @traefik Route the Compose server through Traefik instead of publishing host ports. ##>
     networks:
-      <## @traefik Route the Compose server through Traefik instead of publishing host ports. ##>
       <%- if traefik.enabled | default(false) %>
       <## Existing Docker network shared with the reverse proxy. ##>
       - << traefik.network | default("traefik") >>
@@ -62,9 +62,9 @@ services:
       - "<< int(network.http_port) | min(1) | max(65535) | default(8000) >>:9000"
       - "<< int(network.https_port) | min(1) | max(65535) | default(8443) >>:9443"
     <%- endif %>
+    <## Store Compose data in named Docker volumes, a host directory or NFS exports. ##>
+    <% input storage.mode: ["volume", "bind", "nfs"] | default("volume") %>
     volumes:
-      <## Store Compose data in named Docker volumes, a host directory or NFS exports. ##>
-      <% input storage.mode: ["volume", "bind", "nfs"] | default("volume") %>
       <%- if storage.mode == 'bind' %>
       - << storage.base_path | default("/data") >>/data:/data
       - << storage.base_path >>/templates:/templates
@@ -141,7 +141,7 @@ services:
       - AUTHENTIK_EMAIL__USE_TLS=True
       <%- endif %>
       <%- endif %>
-      <## Initialize the administrator account using AUTHENTIK_BOOTSTRAP_PASSWORD on the first startup. ##>
+      <#-# Initialize the administrator account using AUTHENTIK_BOOTSTRAP_PASSWORD on the first startup. ##>
       <%- if bootstrap_enabled | default(false) %>
       - AUTHENTIK_BOOTSTRAP_PASSWORD=${AUTHENTIK_BOOTSTRAP_PASSWORD:?Set AUTHENTIK_BOOTSTRAP_PASSWORD}
       <%- endif %>
@@ -163,8 +163,8 @@ services:
     depends_on:
       - << service_name >>_postgres
     <%- endif %>
-  
   <%- if not database.external %>
+
   << service_name >>_postgres:
     image: docker.io/library/postgres:17.9
     restart: "<< restart_policy >>"
@@ -195,13 +195,13 @@ networks:
   << traefik.network >>:
     external: true
   <%- endif %>
-
-<## Optional volume names. Leave empty to derive each name from the service name. ##>
+<#-# Optional volume names. Leave empty to derive each name from the service name. ##>
 <% input storage.data_volume | default("") %>
 <% input storage.certs_volume | default("") %>
 <% input storage.templates_volume | default("") %>
 <% input storage.database_volume | default("") %>
 <%- if storage.mode == 'volume' %>
+
 volumes:
   <%- if not database.external %>
   << storage.database_volume if storage.database_volume else service_name ~ "_postgres" >>:
@@ -214,6 +214,7 @@ volumes:
   << storage.templates_volume if storage.templates_volume else service_name ~ "_templates" >>:
     driver: local
 <%- elif storage.mode == 'nfs' %>
+
 <## Address of the NFSv4 server hosting the Compose data directories. ##>
 <% input storage.nfs_server | default("NFS_SERVER") %>
 <% input storage.nfs_path | default("/export") %>
@@ -241,7 +242,7 @@ volumes:
       device: ":<< storage.nfs_path >>/certs"
   << storage.templates_volume if storage.templates_volume else service_name ~ "_templates" >>:
     driver: local
-    driver_opts:  
+    driver_opts:
       type: nfs
       o: addr=<< storage.nfs_server >>,nfsvers=4,<< storage.nfs_options >>
       device: ":<< storage.nfs_path >>/templates"

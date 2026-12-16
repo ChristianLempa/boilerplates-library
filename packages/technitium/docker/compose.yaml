@@ -7,11 +7,11 @@ services:
     image: docker.io/technitium/dns-server:15.1.0
     <% input restart_policy: ["unless-stopped", "always", "on-failure", "no"] | default("unless-stopped") %>
     restart: << restart_policy >>
-    <% input container_name | default("technitium") %>
+    <%- input container_name | default("technitium") %>
     <%- if container_name != '' %>
     container_name: << container_name >>
     <%- endif %>
-    <% input network.hostname | default("technitium") %>
+    <%- input network.hostname | default("technitium") %>
     <%- if network.hostname != '' %>
     hostname: << network.hostname >>
     <%- endif %>
@@ -27,7 +27,7 @@ services:
       <## @dns.recursion Restrict recursive queries to trusted networks. ##>
       <% input dns.recursion: ["Allow", "Deny", "AllowOnlyForPrivateNetworks", "UseSpecifiedNetworkACL"] | default("AllowOnlyForPrivateNetworks") %>
       - DNS_SERVER_RECURSION=<< dns.recursion >>
-      <## @dns.forwarders Comma-separated upstream DNS forwarders. Leave empty to use recursive resolution. ##>
+      <#-# @dns.forwarders Comma-separated upstream DNS forwarders. Leave empty to use recursive resolution. ##>
       <% input dns.forwarders | default("1.1.1.1,9.9.9.9") %>
       <%- if dns.forwarders != '' %>
       - DNS_SERVER_FORWARDERS=<< dns.forwarders >>
@@ -38,17 +38,17 @@ services:
       <%- if bool(dns.blocking_enabled) | default(false) %>
       - DNS_SERVER_ENABLE_BLOCKING=true
       <%- endif %>
-      <## @dns.dns_over_http_enabled Listen on port 80. Enable this behind a TLS-terminating Traefik proxy to serve /dns-query over HTTPS.
+      <#-# @dns.dns_over_http_enabled Listen on port 80. Enable this behind a TLS-terminating Traefik proxy to serve /dns-query over HTTPS.
       @label Enable DNS-over-HTTP
       ##>
       <%- if bool(dns.dns_over_http_enabled) | default(false) %>
       - DNS_SERVER_OPTIONAL_PROTOCOL_DNS_OVER_HTTP=true
       <%- endif %>
-    <## @network.mode Choose default for the Compose network. Use bridge for a named network, macvlan for a LAN address or host to share the host network. ##>
+    <#-# @network.mode Choose default for the Compose network. Use bridge for a named network, macvlan for a LAN address or host to share the host network. ##>
     <% input network.mode: ["default", "bridge", "macvlan", "host"] | default("default") %>
     <%- if network.mode == 'host' %>
     network_mode: host
-    <## @traefik.enabled Route requests through Traefik on a shared Docker network. ##>
+    <#-# @traefik.enabled Route requests through Traefik on a shared Docker network. ##>
     <% input bool(traefik.enabled) | default(false) %>
     <%- elif network.mode == 'bridge' or network.mode == 'macvlan' or traefik.enabled %>
     networks:
@@ -87,8 +87,8 @@ services:
       - "<< int(network.dns_port) | min(1) | max(65535) | default(53) >>:53/tcp"
       - "<< network.dns_port >>:53/udp"
     <%- endif %>
+    <% input storage.mode: ["volume", "bind", "nfs"] | default("volume") %>
     volumes:
-      <% input storage.mode: ["volume", "bind", "nfs"] | default("volume") %>
       <%- if storage.mode == 'bind' %>
       - << storage.base_path | default("/data") >>/config:/etc/dns:rw
       - << storage.base_path >>/logs:/var/log/technitium/dns:rw
@@ -122,7 +122,7 @@ services:
       @label HTTP entrypoint
       ##>
       - traefik.http.routers.<< service_name >>-http.entrypoints=<< traefik.entrypoint | default("web") >>
-      <## @traefik.tls_enabled Terminate HTTPS at Traefik. ##>
+      <#-# @traefik.tls_enabled Terminate HTTPS at Traefik. ##>
       <% input bool(traefik.tls_enabled) | default(false) %>
       <%- if traefik.tls_enabled %>
       - traefik.http.routers.<< service_name >>-https.service=<< service_name >>-web
@@ -151,7 +151,7 @@ services:
 networks:
   <%- if network.mode == 'bridge' or network.mode == 'macvlan' %>
   << network.name >>:
-    <## @network.external Use an existing Docker network instead of creating one. ##>
+    <#-# @network.external Use an existing Docker network instead of creating one. ##>
     <%- if bool(network.external) | default(false) %>
     external: true
     <%- else %>
@@ -177,7 +177,6 @@ networks:
     external: true
   <%- endif %>
 <%- endif %>
-
 <%- if storage.mode == 'volume' %>
 
 volumes:

@@ -15,7 +15,7 @@ controller:
   replicas: << resources.controller_replicas | default(1) >>
   metrics:
     enabled: << metrics.controller_enabled | default(true) | lower >>
-    <## Create ServiceMonitors for components with metrics enabled. Requires the Prometheus Operator CRD.
+    <#-# Create ServiceMonitors for components with metrics enabled. Requires the Prometheus Operator CRD.
     @label ServiceMonitors
     ##>
     <% input metrics.service_monitor_enabled | default(false) %>
@@ -41,7 +41,7 @@ server:
     serviceMonitor:
       enabled: true
     <%- endif %>
-  <## @ingress Expose the Argo CD server through a Kubernetes ingress. ##>
+  <#-# @ingress Expose the Argo CD server through a Kubernetes ingress. ##>
   <%- if ingress.enabled | default(true) %>
   ingress:
     enabled: true
@@ -52,7 +52,7 @@ server:
     annotations:
       <## Traefik entrypoints that receive requests for Argo CD. ##>
       traefik.ingress.kubernetes.io/router.entrypoints: << ingress.entrypoints | default("websecure") >>
-      <## Optional Traefik middleware reference.
+      <#-# Optional Traefik middleware reference.
       @example traefik-dashboard-secured@kubernetescrd
       ##>
       <% input ingress.middleware | default("") %>
@@ -61,7 +61,7 @@ server:
       <%- endif %>
       <%- if ingress.tls_enabled | default(true) %>
       traefik.ingress.kubernetes.io/router.tls: "true"
-      <## Annotate the ingress for certificate issuance by cert-manager. ##>
+      <#-# Annotate the ingress for certificate issuance by cert-manager. ##>
       <%- if ingress.cert_manager_enabled | default(false) %>
       cert-manager.io/cluster-issuer: << ingress.cluster_issuer | default("letsencrypt-production") >>
       <%- endif %>
@@ -79,10 +79,10 @@ server:
 dex:
   <## Deploy bundled Dex for single sign-on. ##>
   enabled: << auth.dex_enabled | default(true) | lower >>
-  metrics:
-    <## @auth
+  <## @auth
 @label Authentication
 ##>
+  metrics:
 <%- if auth.dex_enabled %>
     enabled: << metrics.dex_enabled | default(false) | lower >>
     <%- if metrics.service_monitor_enabled and metrics.dex_enabled %>

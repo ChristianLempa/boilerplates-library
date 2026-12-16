@@ -1,0 +1,119 @@
+<% input service_name | pattern("^[a-z][a-z0-9_-]*$") | maxlength(48) | default("pgadmin") %>
+<% input restart_policy: ["unless-stopped", "always", "on-failure", "no"] | default("unless-stopped") %>
+<## @traefik Route HTTPS through an existing Traefik instance instead of publishing a host port. ##>
+<% input bool(traefik.enabled) | default(false) %>
+<## DNS name without a scheme, port or path.
+@example pgadmin.example.org
+##>
+<% input traefik.hostname | pattern("^[a-z0-9]([a-z0-9-]*[a-z0-9])?([.][a-z0-9]([a-z0-9-]*[a-z0-9])?)+$") | maxlength(253) %>
+<## Name of the existing Docker network shared with Traefik. ##>
+<% input traefik.network | pattern("^[a-zA-Z0-9][a-zA-Z0-9_.-]*$") | default("traefik") %>
+<% input traefik.tls_entrypoint | pattern("^[a-zA-Z0-9_-]+$") | default("websecure") %>
+<## Leave blank if Traefik already has a certificate for this hostname.
+@example acme
+##>
+<% input traefik.tls_certresolver | pattern("^[a-zA-Z0-9_.-]*$") | default("") %>
+<## Comma-separated middleware references, in request order.
+@example vpn@file,headers@file
+##>
+<% input traefik.middlewares | pattern("^([a-zA-Z0-9_.@-]+(,[a-zA-Z0-9_.@-]+)*)?$") | default("") %>
+<## @auth
+@label Authentication
+##>
+<## Add a confidential OpenID Connect client alongside the local administrator login. ##>
+<% input bool(auth.oidc_enabled) | default(false) %>
+<## @network
+@label Networking
+##>
+<## Optional existing network shared with a PostgreSQL container. Leave blank for a database reachable without it.
+@example postgres_default
+##>
+<% input network.database_network | pattern("^([a-zA-Z0-9][a-zA-Z0-9_.-]*)?$") | default("") %>
+<% input storage.mode: ["volume", "bind"] | default("volume") %>
+name: << service_name | tojson >>
+services:
+  << service_name | tojson >>:
+    image: dpage/pgadmin4:9.20.0
+    restart: "<< restart_policy >>"
+    environment:
+      PGADMIN_DEFAULT_EMAIL: "${PGADMIN_DEFAULT_EMAIL:?Set PGADMIN_DEFAULT_EMAIL}"
+      PGADMIN_DEFAULT_PASSWORD: "${PGADMIN_DEFAULT_PASSWORD:?Set PGADMIN_DEFAULT_PASSWORD}"
+      PGADMIN_DISABLE_POSTFIX: "1"
+      PGADMIN_LISTEN_PORT: "5050"
+      <%- if traefik.enabled and auth.oidc_enabled %>
+      PGADMIN_OIDC_CLIENT_SECRET: "${PGADMIN_OIDC_CLIENT_SECRET:?Set PGADMIN_OIDC_CLIENT_SECRET}"
+      <%- endif %>
+    volumes:
+      - ./config_local.py:/pgadmin4/config_local.py:ro
+      <#-# @server Import a PostgreSQL connection for the initial administrator on first startup.
+      @label PostgreSQL server
+      ##>
+      <%- if server.enabled | default(false) %>
+      - ./servers.json:/pgadmin4/servers.json:ro
+      <%- endif %>
+      <%- if storage.mode == "bind" %>
+      <## @storage.data_path Absolute host directory writable by UID 5050.
+      @example /srv/pgadmin
+      ##>
+      - type: bind
+        source: << storage.data_path | pattern("^/[^:$]+$") | tojson >>
+        target: /var/lib/pgadmin
+      <%- else %>
+      - << storage.data_volume | pattern("^[a-zA-Z0-9][a-zA-Z0-9_.-]*$") | default("pgadmin-data") >>:/var/lib/pgadmin
+      <%- endif %>
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:5050/misc/ping"]
+      start_period: 60s
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    <%- if traefik.enabled %>
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=<< traefik.network >>
+      - traefik.http.routers.<< service_name >>.rule=Host(`<< traefik.hostname >>`)
+      - traefik.http.routers.<< service_name >>.entrypoints=<< traefik.tls_entrypoint >>
+      - traefik.http.routers.<< service_name >>.tls=true
+      <%- if traefik.tls_certresolver != "" %>
+      - traefik.http.routers.<< service_name >>.tls.certresolver=<< traefik.tls_certresolver >>
+      <%- endif %>
+      <%- if traefik.middlewares != "" %>
+      - traefik.http.routers.<< service_name >>.middlewares=<< traefik.middlewares >>
+      <%- endif %>
+      - traefik.http.routers.<< service_name >>.service=<< service_name >>
+      - traefik.http.services.<< service_name >>.loadbalancer.server.port=5050
+    <%- else %>
+    labels:
+      - traefik.enable=false
+    ports:
+      - "127.0.0.1:<< int(network.http_port) | min(1) | max(65535) | default(5050) >>:5050"
+    <%- endif %>
+    <%- if traefik.enabled or network.database_network != "" %>
+    networks:
+      <%- if traefik.enabled %>
+      - proxy
+      <%- endif %>
+      <%- if network.database_network != "" %>
+      - database
+      <%- endif %>
+    <%- endif %>
+<%- if storage.mode == "volume" %>
+
+volumes:
+  << storage.data_volume | tojson >>:
+    driver: local
+<%- endif %>
+<%- if traefik.enabled or network.database_network != "" %>
+
+networks:
+  <%- if traefik.enabled %>
+  proxy:
+    name: << traefik.network | tojson >>
+    external: true
+  <%- endif %>
+  <%- if network.database_network != "" %>
+  database:
+    name: << network.database_network | tojson >>
+    external: true
+  <%- endif %>
+<%- endif %>

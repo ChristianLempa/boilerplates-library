@@ -78,7 +78,7 @@ spec:
       hostNetwork: true
       dnsPolicy: ClusterFirstWithHostNet
       serviceAccountName: << access.service_account_name >>
-<## Schedule only on nodes labeled as control-plane or master. ##>
+<#-# Schedule only on nodes labeled as control-plane or master. ##>
 <%- if control_plane.only | default(true) %>
       affinity:
         nodeAffinity:
@@ -143,12 +143,12 @@ spec:
 <## Reserved virtual IP for the Kubernetes API. ##>
               value: "<< control_plane.address | default("192.168.1.30") >>"
 <%- endif %>
-<## Use a dedicated interface for Service advertisements. ##>
+<#-# Use a dedicated interface for Service advertisements. ##>
 <%- if service.interface_enabled | default(false) %>
             - name: vip_servicesinterface
               value: "<< service.interface | default("eth1") >>"
 <%- endif %>
-<## Watch Services in one namespace instead of the entire cluster. ##>
+<#-# Watch Services in one namespace instead of the entire cluster. ##>
 <%- if service.watch_namespace_enabled | default(false) %>
             - name: svc_namespace
               value: "<< service.watch_namespace | default("apps") >>"

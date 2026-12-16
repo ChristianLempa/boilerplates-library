@@ -2,13 +2,13 @@ apiVersion: v1
 kind: Namespace
 metadata:
   name: << access.namespace_name | default("app") >>
-<## @access.labels_enabled Add a label entry to the namespace ##>
+<#-# @access.labels_enabled Add a label entry to the namespace ##>
 <%- if access.labels_enabled | default(false) %>
   labels:
     <## @access.label_value Label value to assign to the Namespace, not to its Pods. ##>
     "<< access.label_key | default("app.kubernetes.io/name") >>": "<< access.label_value | default("app") >>"
 <%- endif %>
-<## @access.annotations_enabled Add an annotation entry to the namespace ##>
+<#-# @access.annotations_enabled Add an annotation entry to the namespace ##>
 <%- if access.annotations_enabled | default(false) %>
   annotations:
     <## @access.annotation_value Annotation value to attach to the Namespace. Annotations cannot be used as label selectors. ##>

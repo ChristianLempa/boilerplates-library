@@ -4,14 +4,14 @@ resource "gitlab_project_environment" "<< resource_name if resource_name != "" e
 ##>
   project             = "<< projects.target >>"
   name                = "<< projects.environment_name | default("production") >>"
-<## Explain how this deployment environment is used.
+<#-# Explain how this deployment environment is used.
 @example Production environment
 ##>
 <% input projects.environment_description | default("") %>
 <%- if projects.environment_description != "" %>
   description         = "<< projects.environment_description >>"
 <%- endif %>
-<## Optional link to the deployed application.
+<#-# Optional link to the deployed application.
 @example https://app.example.com
 ##>
 <% input projects.environment_external_url | default("") %>
@@ -20,10 +20,9 @@ resource "gitlab_project_environment" "<< resource_name if resource_name != "" e
 <%- endif %>
 <% input projects.tier: ["production", "staging", "testing", "development", "other"] | default("production") %>
   tier                = "<< projects.tier >>"
-<% input projects.kubernetes_namespace | default("") %>
+<%- input projects.kubernetes_namespace | default("") %>
 <%- if projects.kubernetes_namespace != "" %>
   kubernetes_namespace = "<< projects.kubernetes_namespace >>"
 <%- endif %>
   stop_before_destroy = << projects.stop_before_destroy | default(true) | lower >>
 }
-

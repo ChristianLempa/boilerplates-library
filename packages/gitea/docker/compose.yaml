@@ -14,7 +14,7 @@ services:
       - USER_GID=<< int(security.gid) | default(1000) >>
       <%- if database.type != 'sqlite' %>
       - GITEA__database__DB_TYPE=<< database.type >>
-      <## Connect to an existing server instead of starting one in this stack. ##>
+      <#-# Connect to an existing server instead of starting one in this stack. ##>
       <% input database.external | default(false) %>
       <## @database.host Hostname reachable from the application container, optionally followed by a port. ##>
       <%- if database.external %>
@@ -28,7 +28,7 @@ services:
       <%- endif %>
       <## Host port advertised in SSH clone URLs. ##>
       - GITEA__server__SSH_PORT=<< int(network.ssh_port) | min(1) | max(65535) | default(2221) >>
-      <## @traefik Route HTTP through Traefik instead of publishing a host port. ##>
+      <#-# @traefik Route HTTP through Traefik instead of publishing a host port. ##>
       <% input traefik.enabled | default(false) %>
       <%- if not traefik.enabled %>
       <## Base URL for generated links, including the port for direct HTTP access. ##>
@@ -69,7 +69,7 @@ services:
       - traefik.http.routers.<< service_name >>_http.service=<< service_name >>_web
       - traefik.http.routers.<< service_name >>_http.rule=Host(`<< traefik.hostname >>`)
       - traefik.http.routers.<< service_name >>_http.entrypoints=<< traefik.entrypoint | default("web") >>
-      <## Add an HTTPS router alongside the HTTP router.
+      <#-# Add an HTTPS router alongside the HTTP router.
       @label TLS
       ##>
       <% input traefik.tls_enabled | default(false) %>
@@ -88,8 +88,8 @@ services:
     depends_on:
       - << service_name >>_db
     <%- endif %>
-
   <%- if database.type == 'postgres' and not database.external %>
+
   << service_name >>_db:
     image: docker.io/library/postgres:17.9
     restart: "<< restart_policy >>"
@@ -114,6 +114,7 @@ services:
       <% input storage.database_volume | default("") %>
       - << storage.database_volume if storage.database_volume != "" else service_name ~ "_db" >>:/var/lib/postgresql/data
   <%- elif database.type == 'mysql' and not database.external %>
+
   << service_name >>_db:
     image: docker.io/library/mysql:8.1
     restart: "<< restart_policy >>"
@@ -135,8 +136,8 @@ volumes:
   << storage.database_volume if storage.database_volume != "" else service_name ~ "_db" >>:
     driver: local
   <%- endif %>
-
 <%- if traefik.enabled or (database.type != 'sqlite' and not database.external) %>
+
 networks:
   <%- if database.type == 'sqlite' or not database.external %>
   << service_name >>_backend:

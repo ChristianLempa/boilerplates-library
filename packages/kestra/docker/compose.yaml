@@ -12,8 +12,8 @@ services:
     command:
       - -c
       - /app/kestra server standalone --worker-thread=<< resources.worker_threads: range(4, 256, 4) | default(128) >> -c config.yaml
+    <## Allow Kestra tasks to control the host Docker daemon through its socket. ##>
     volumes:
-<## Allow Kestra tasks to control the host Docker daemon through its socket. ##>
 <%- if security.docker_socket_enabled | default(true) %>
       - /var/run/docker.sock:/var/run/docker.sock
 <%- endif %>
@@ -24,7 +24,7 @@ services:
       - ./config/config.yaml:/app/config.yaml:ro
     networks:
       - << network.name | default("proxy") >>
-<## @traefik Route the Kestra web interface through Traefik on the shared network. ##>
+<#-# @traefik Route the Kestra web interface through Traefik on the shared network. ##>
 <% input traefik.enabled | default(false) %>
 <% input traefik.hostname | default("kestra.home.arpa") %>
 <## Leave blank to route only the primary hostname.
@@ -60,7 +60,7 @@ volumes:
 
 networks:
   << network.name >>:
-<## Use an existing Docker network instead of creating a project bridge. ##>
+<#-# Use an existing Docker network instead of creating a project bridge. ##>
 <%- if network.external | default(true) %>
     external: true
 <%- else %>

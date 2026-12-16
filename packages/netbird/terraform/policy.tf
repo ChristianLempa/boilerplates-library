@@ -28,7 +28,7 @@ locals {
   ]
 <%- endif %>
 <%- if rule.protocol == "netbird-ssh" %>
-<## SSH authorization entries in group|user1,user2 format, separated by semicolons.
+<#-# SSH authorization entries in group|user1,user2 format, separated by semicolons.
 @example Admins|ubuntu;SRE|root,ec2-user
 @multiline
 ##>
@@ -63,14 +63,14 @@ data "netbird_group" "policy_groups" {
   for_each = toset(local.policy_group_names)
   name     = each.value
 }
-
 <%- if rule.source_posture_check_names != "" %>
+
 data "netbird_posture_check" "source_posture_checks" {
   for_each = toset(local.policy_source_posture_check_names)
   name     = each.value
 }
-
 <%- endif %>
+
 resource "netbird_policy" "<< resource_name if resource_name != "" else 'policy' >>" {
   name = "<< policy.name >>"
 <%- if policy.description != "" %>
@@ -99,7 +99,7 @@ resource "netbird_policy" "<< resource_name if resource_name != "" else 'policy'
     ##>
     description   = << rule.description | default("") | tojson >>
 <%- endif %>
-<## Raw HCL port entries, without the enclosing brackets.
+<#-# Raw HCL port entries, without the enclosing brackets.
 @example "443", "8443"
 @multiline
 ##>

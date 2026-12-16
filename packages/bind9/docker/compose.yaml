@@ -6,7 +6,7 @@ services:
     image: docker.io/ubuntu/bind9:9.20-24.10_edge
     <% input restart_policy: ["unless-stopped", "always", "on-failure", "no"] | default("unless-stopped") %>
     restart: "<< restart_policy >>"
-    <% input network.hostname | default("") %>
+    <%- input network.hostname | default("") %>
     <%- if network.hostname != "" %>
     hostname: << network.hostname >>
     <%- endif %>
@@ -16,7 +16,7 @@ services:
       ##>
       - TZ=<< timezone | default("") >>
       - BIND9_USER=bind
-    <## Publish port 53 on a bridge, assign a dedicated LAN address with macvlan or share the host network. ##>
+    <#-# Publish port 53 on a bridge, assign a dedicated LAN address with macvlan or share the host network. ##>
     <% input network.mode: ["bridge", "macvlan", "host"] | default("bridge") %>
     <%- if network.mode == 'host' %>
     network_mode: host
@@ -39,7 +39,7 @@ services:
       <%- if dns.tsig_enabled %>
       - ${BIND_TSIG_KEY_FILE:?Set BIND_TSIG_KEY_FILE}:/etc/bind/tsig.key:ro
       <%- endif %>
-      <## Choose package to mount the rendered config and zones directly. Seed storage first for local volumes, host mounts or NFS. ##>
+      <#-# Choose package to mount the rendered config and zones directly. Seed storage first for local volumes, host mounts or NFS. ##>
       <% input storage.mode: ["volume", "package", "bind", "nfs"] | default("volume") %>
       <%- if storage.mode == 'bind' %>
       - << storage.base_path | default("/data") >>/config:/etc/bind:rw
@@ -68,11 +68,11 @@ services:
       <% input storage.cache_volume | default("") %>
       - << storage.cache_volume if storage.cache_volume else service_name ~ "_cache" >>:/var/cache/bind
       <%- endif %>
-
 <%- if network.mode == 'bridge' or network.mode == 'macvlan' %>
+
 networks:
   << network.name >>:
-    <## Join an existing Docker network instead of creating one. ##>
+    <#-# Join an existing Docker network instead of creating one. ##>
     <%- if network.external | default(false) %>
     external: true
     <%- else %>
@@ -99,8 +99,8 @@ networks:
     <%- endif %>
   <%- endif %>
 <%- endif %>
-
 <%- if storage.mode == 'volume' or storage.mode == 'package' %>
+
 volumes:
   <%- if storage.mode == 'volume' %>
   << storage.config_volume if storage.config_volume else service_name ~ "_config" >>:
@@ -111,6 +111,7 @@ volumes:
   << storage.cache_volume if storage.cache_volume else service_name ~ "_cache" >>:
     driver: local
 <%- elif storage.mode == 'nfs' %>
+
 <## NFS server hosting the config, zones and cache directories. ##>
 <% input storage.nfs_server | default("NFS_SERVER") %>
 <% input storage.nfs_path | default("/export") %>

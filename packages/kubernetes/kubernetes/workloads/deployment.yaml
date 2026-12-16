@@ -14,12 +14,12 @@ spec:
     metadata:
       labels:
         app: << deployment.app_label >>
+    <## @deployment.service_account_name Leave blank to use the namespace default ServiceAccount.
+    @label Deployment ServiceAccount
+    @example app-serviceaccount
+    ##>
+    <% input deployment.service_account_name | default("") %>
     spec:
-<## @deployment.service_account_name Leave blank to use the namespace default ServiceAccount.
-@label Deployment ServiceAccount
-@example app-serviceaccount
-##>
-<% input deployment.service_account_name | default("") %>
 <%- if deployment.service_account_name != "" %>
       serviceAccountName: << deployment.service_account_name >>
 <%- endif %>
@@ -33,7 +33,7 @@ spec:
           image: << image >>
           <## @image_pull_policy Image pull policy for all four workloads. ##>
           imagePullPolicy: << image_pull_policy: ["Always", "IfNotPresent", "Never"] | default("IfNotPresent") >>
-<## @network.ports_enabled Declare a container port in the Deployment and StatefulSet. ##>
+<#-# @network.ports_enabled Declare a container port in the Deployment and StatefulSet. ##>
 <%- if network.ports_enabled | default(true) %>
           ports:
             <## @network.container_port Container port number.
@@ -41,12 +41,12 @@ spec:
             ##>
             - containerPort: << int(network.container_port) | default(8080) >>
               protocol: << network.container_port_protocol: ["TCP", "UDP", "SCTP"] | default("TCP") >>
-<% input network.container_port_name | default("http") %>
+<%- input network.container_port_name | default("http") %>
 <%- if network.container_port_name != "" %>
               name: << network.container_port_name >>
 <%- endif %>
 <%- endif %>
-<## @environment.literal_enabled Add the same non-sensitive environment variable to all four workloads.
+<#-# @environment.literal_enabled Add the same non-sensitive environment variable to all four workloads.
 @label Literal environment variable
 ##>
 <% input environment.literal_enabled | default(false) %>
@@ -66,7 +66,7 @@ spec:
                   fieldPath: << deployment.field_path | default("status.podIP") >>
 <%- endif %>
 <%- endif %>
-<## @resources.enabled Set CPU and memory requests and limits for the Deployment and CronJob. ##>
+<#-# @resources.enabled Set CPU and memory requests and limits for the Deployment and CronJob. ##>
 <%- if resources.enabled | default(false) %>
           resources:
             limits:

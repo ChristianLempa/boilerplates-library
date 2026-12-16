@@ -14,7 +14,7 @@ services:
       - ./config:/etc/teleport
       <## @storage.data_path Host path for persistent Teleport data ##>
       - << storage.data_path | default("./data") >>:/var/lib/teleport
-<## @traefik.enabled Route requests through Traefik on a shared Docker network. ##>
+<#-# @traefik.enabled Route requests through Traefik on a shared Docker network. ##>
 <% input bool(traefik.enabled) | default(false) %>
 <%- if traefik.enabled %>
     labels:
@@ -23,7 +23,7 @@ services:
       @example tp.home.arpa
       ##>
       - traefik.http.routers.<< service_name >>.rule=HostRegexp(`^(?i)(?:[[:alnum:]]+(?:-+[[:alnum:]]+)*\\.)?<< public_hostname >>(?::\\d+)?$`)
-<## @traefik.tls_enabled Terminate HTTPS at Traefik. ##>
+<#-# @traefik.tls_enabled Terminate HTTPS at Traefik. ##>
 <% input bool(traefik.tls_enabled) | default(false) %>
 <%- if traefik.tls_enabled %>
       <% input traefik.tls_entrypoint | default("websecure") %>
@@ -52,7 +52,7 @@ services:
 
 networks:
   << network.name >>:
-<## @network.external Use an existing Docker network instead of creating one. ##>
+<#-# @network.external Use an existing Docker network instead of creating one. ##>
 <%- if bool(network.external) | default(true) %>
     external: true
 <%- else %>

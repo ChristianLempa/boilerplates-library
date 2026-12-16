@@ -9,11 +9,11 @@ services:
     ports:
       <## Host port for Passbolt's HTTP listener. ##>
       - "<< int(network.http_port) | min(1) | max(65535) | default(8080) >>:80"
+    <## Leave empty to use Passbolt's default time zone.
+    @example Europe/Berlin
+    ##>
+    <% input timezone | default("") %>
     environment:
-      <## Leave empty to use Passbolt's default time zone.
-      @example Europe/Berlin
-      ##>
-      <% input timezone | default("") %>
       <%- if timezone != "" %>
       - APP_DEFAULT_TIMEZONE=<< timezone >>
       <%- endif %>
@@ -34,7 +34,7 @@ services:
       @label SMTP server port
       ##>
       - EMAIL_TRANSPORT_DEFAULT_PORT=<< int(email.port) | min(1) | max(65535) | default(587) >>
-      <## Leave empty to omit the SMTP username. Otherwise EMAIL_USERNAME can override it at deployment.
+      <#-# Leave empty to omit the SMTP username. Otherwise EMAIL_USERNAME can override it at deployment.
       @label SMTP username
       @example user@example.com
       ##>

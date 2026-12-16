@@ -17,14 +17,14 @@ gitlab_rails['gitlab_shell_ssh_port'] = << network.ssh_port >>
 letsencrypt['enable'] = false
 nginx['listen_port']  = 80
 nginx['listen_https'] = false
-
 <%- if traefik.enabled and traefik.tls_enabled %>
+
 # Traefik settings, to redirect http to https
 nginx['redirect_http_to_https'] = true
 <%- endif %>
-
-<## @registry Host the GitLab Container Registry on this instance. ##>
+<#-# @registry Host the GitLab Container Registry on this instance. ##>
 <%- if registry.enabled | default(false) %>
+
 # Container Registry settings
 <## Registry URL used by container clients, including the published port if needed. ##>
 registry_external_url '<< url(registry.external_url) | default("http://localhost:5000") >>'
@@ -32,9 +32,9 @@ gitlab_rails['registry_enabled']  = true
 registry_nginx['listen_https']    = false
 registry_nginx['listen_port']     = 5000
 <%- endif %>
-
-<## @auth.oidc_enabled Sign in to GitLab through an Authentik OpenID Connect provider. ##>
+<#-# @auth.oidc_enabled Sign in to GitLab through an Authentik OpenID Connect provider. ##>
 <%- if auth.oidc_enabled | default(false) %>
+
 <## Base URL of the Authentik instance without a trailing slash. ##>
 <% input url(auth.oidc_provider_url) | default("https://auth.home.arpa") %>
 <## Authentik application slug used in the OpenID issuer URL. ##>
@@ -66,9 +66,9 @@ gitlab_rails['omniauth_providers'] = [
   }
 ]
 <%- endif %>
-
-<## @email Send outbound GitLab notifications over SMTP. ##>
+<#-# @email Send outbound GitLab notifications over SMTP. ##>
 <%- if email.enabled | default(false) %>
+
 # SMTP settings
 gitlab_rails['smtp_enable']           = true
 <## SMTP server hostname.
@@ -92,10 +92,10 @@ gitlab_rails['smtp_enable_starttls_auto'] = << (email.encryption == 'starttls') 
 gitlab_rails['gitlab_email_from']     = '<< email.from_address | default("") >>'
 gitlab_rails['gitlab_email_reply_to'] = '<< email.from_address >>'
 <%- endif %>
-
-<## The homelab preset reduces memory and concurrency for lightly used instances. ##>
+<#-# The homelab preset reduces memory and concurrency for lightly used instances. ##>
 <% input resources.preset: ["homelab", "default"] | default("homelab") %>
 <%- if resources.preset == 'homelab' %>
+
 # Performance optimizations for homelab/low-resource environments
 # NOTE: These settings reduce resource usage but may impact performance under high load
 postgresql['shared_buffers'] = "256MB"

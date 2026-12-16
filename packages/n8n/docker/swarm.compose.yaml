@@ -29,15 +29,14 @@ services:
       placement:
         constraints:
           - node.role == manager
-
-<%- endif %>
+<% endif %>
   << service_name >>:
     image: n8nio/n8n:2.20.0
+    <## Inherit omits N8N_LOG_LEVEL on both the main service and the worker.
+    @label Swarm log level
+    ##>
+    <% input logging.swarm_level: ["inherit", "debug", "info", "warn", "error"] | default("inherit") %>
     environment:
-      <## Inherit omits N8N_LOG_LEVEL on both the main service and the worker.
-      @label Swarm log level
-      ##>
-      <% input logging.swarm_level: ["inherit", "debug", "info", "warn", "error"] | default("inherit") %>
       <%- if logging.swarm_level != "inherit" %>
       - N8N_LOG_LEVEL=<< logging.swarm_level >>
       <%- endif %>
@@ -47,7 +46,7 @@ services:
       <%- endif %>
       - N8N_ENFORCE_SETTINGS_FILE_PERMISSIONS=true
       - N8N_RUNNERS_ENABLED=true
-      <## @traefik.swarm_enabled Route the Swarm service through Traefik on the overlay network. ##>
+      <#-# @traefik.swarm_enabled Route the Swarm service through Traefik on the overlay network. ##>
       <% input bool(traefik.swarm_enabled) | default(false) %>
       <%- if network.mode == 'bridge' and traefik.swarm_enabled %>
       <## Editor hostname without a scheme.
@@ -63,7 +62,7 @@ services:
       <%- endif %>
       <%- endif %>
       - NODE_ENV=production
-      <## Use external PostgreSQL instead of SQLite in Swarm. Queue mode always uses PostgreSQL.
+      <#-# Use external PostgreSQL instead of SQLite in Swarm. Queue mode always uses PostgreSQL.
       @label Swarm PostgreSQL
       ##>
       <% input bool(database.swarm_enabled) | default(false) %>
@@ -78,7 +77,7 @@ services:
       <%- endif %>
       <## Name of the existing encryption key secret shared by n8n and every worker. ##>
       - N8N_ENCRYPTION_KEY_FILE=/run/secrets/<< security.encryption_key_secret_name | default("n8n-encryption-key") >>
-      <## Public base URL for Swarm webhooks. Leave empty to let n8n determine it.
+      <#-# Public base URL for Swarm webhooks. Leave empty to let n8n determine it.
       @example https://n8n.home.arpa/
       ##>
       <% input webhook_url | default("") %>
@@ -89,10 +88,10 @@ services:
       @unit hops
       ##>
       - N8N_PROXY_HOPS=<< int(network.proxy_hops) | min(0) | default(1) >>
-      <## @metrics Expose Prometheus metrics for the Swarm services. ##>
+      <#-# @metrics Expose Prometheus metrics for the Swarm services. ##>
       <%- if metrics.enabled | default(false) %>
       - N8N_METRICS=true
-      <## Include workflow and node labels and API endpoint statistics. ##>
+      <#-# Include workflow and node labels and API endpoint statistics. ##>
       <%- if metrics.detailed | default(false) %>
       - N8N_METRICS_INCLUDE_WORKFLOW_ID_LABELS=true
       - N8N_METRICS_INCLUDE_NODE_TYPE_LABEL=true
@@ -142,7 +141,7 @@ services:
     labels:
       - traefik.enable=true
       - traefik.docker.network=<< traefik.swarm_network >>
-      <## Optional second hostname for webhook requests.
+      <#-# Optional second hostname for webhook requests.
       @example hooks.n8n.home.arpa
       ##>
       <% input traefik.swarm_webhook_hostname | default("") %>
@@ -172,7 +171,7 @@ services:
       @unit replicas
       ##>
       replicas: << swarm.replicas: range(1, 20, 1) | default(1) >>
-      <## Pin the service and embedded worker to a Swarm node by hostname.
+      <#-# Pin the service and embedded worker to a Swarm node by hostname.
       @example swarm-node-1
       ##>
       <% input swarm.node_hostname | default("") %>
@@ -205,7 +204,7 @@ services:
       <%- if queue.enabled or database.swarm_enabled %>
       - << database.swarm_password_secret_name >>
       <%- endif %>
-<## Include one worker service in this stack. Otherwise provide workers separately. ##>
+<#-# Include one worker service in this stack. Otherwise provide workers separately. ##>
 <% input bool(queue.embedded_worker) | default(false) %>
 <%- if queue.enabled and queue.embedded_worker %>
 
@@ -271,11 +270,11 @@ volumes:
   redis_data:
     driver: local
 <%- endif %>
-
 <%- if network.mode == 'bridge' %>
+
 networks:
   << network.name >>:
-  <## Reuse an existing overlay instead of creating one with the stack. ##>
+  <#-# Reuse an existing overlay instead of creating one with the stack. ##>
   <%- if network.external | default(false) %>
     external: true
   <%- else %>
@@ -284,7 +283,7 @@ networks:
   <%- endif %>
   <%- if traefik.swarm_enabled %>
   << traefik.swarm_network >>:
-  <## Use an existing proxy network shared with Traefik. ##>
+  <#-# Use an existing proxy network shared with Traefik. ##>
   <%- if traefik.swarm_network_external | default(true) %>
     external: true
   <%- else %>

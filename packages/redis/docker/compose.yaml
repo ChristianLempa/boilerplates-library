@@ -1,0 +1,75 @@
+<## @network
+@label Networking
+##>
+<## @tls Use TLS only on the normal service port. Mount the server certificate, private key and CA as Compose secrets.
+@label TLS
+##>
+<## @service_name Compose project name and hostname used by other containers. ##>
+name: "<< service_name | pattern('^[a-z][a-z0-9-]*$') | default('redis') >>"
+services:
+  "<< service_name >>":
+    image: docker.io/library/redis:8.12.2-alpine
+    restart: '<< restart_policy: ["unless-stopped", "always", "on-failure", "no"] | default("unless-stopped") >>'
+    command: ["redis-server", "/etc/redis/redis.conf"]
+    labels:
+      traefik.enable: "false"
+    <#-# @network.publish Expose the service on host loopback only. Containers on the same Docker network can always use port 6379. ##>
+    <%- if network.publish | default(true) %>
+    ports:
+      - "127.0.0.1:<< int(network.redis_port) | min(1) | max(65535) | default(6379) >>:6379"
+    <%- endif %>
+    secrets:
+      - users.acl
+      <%- if tls.enabled | default(false) %>
+      - server.crt
+      - server.key
+      - ca.crt
+      <%- endif %>
+    volumes:
+      - ./redis.conf:/etc/redis/redis.conf:ro
+      <%- if persistence.mode != 'none' %>
+      <%- input storage.mode: ["volume", "bind"] | default("volume") %>
+      <%- if storage.mode == 'bind' %>
+      <## @storage.data_path Dedicated, writable host directory. The image may change file ownership here.
+      @example /srv/redis/data
+      ##>
+      - type: bind
+        source: << storage.data_path | pattern('^/[^$]+$') | tojson >>
+        target: /data
+        bind:
+          create_host_path: false
+      <%- else %>
+      - "<< storage.data_volume | pattern('^[a-zA-Z0-9][a-zA-Z0-9_.-]*$') | default('data') >>:/data"
+      <%- endif %>
+      <%- else %>
+    tmpfs:
+      - /data
+      <%- endif %>
+
+secrets:
+  users.acl:
+    file: "${REDIS_ACL_FILE:?Set REDIS_ACL_FILE to the host path of the ACL file}"
+  <%- if tls.enabled %>
+  server.crt:
+    file: "${REDIS_TLS_CERT_FILE:?Set REDIS_TLS_CERT_FILE}"
+  server.key:
+    file: "${REDIS_TLS_KEY_FILE:?Set REDIS_TLS_KEY_FILE}"
+  ca.crt:
+    file: "${REDIS_TLS_CA_FILE:?Set REDIS_TLS_CA_FILE}"
+  <%- endif %>
+<%- if persistence.mode != 'none' and storage.mode == 'volume' %>
+
+volumes:
+  "<< storage.data_volume >>":
+<%- endif %>
+<#-# @network.external Join an existing private application network instead of creating a project network. ##>
+<%- if network.external | default(false) %>
+
+networks:
+  default:
+    external: true
+    <## Existing Docker network shared only with trusted clients.
+    @example cache
+    ##>
+    name: << network.name | pattern('^[a-zA-Z0-9][a-zA-Z0-9_.-]*$') | tojson >>
+<%- endif %>

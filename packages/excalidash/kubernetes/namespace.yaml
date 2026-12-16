@@ -1,0 +1,11 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: "<< access.namespace_name | pattern("^[a-z0-9]([a-z0-9-]*[a-z0-9])?$") | maxlength(63) | default("excalidash") >>"
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: "<< service_name >>"
+  namespace: "<< access.namespace_name >>"
+automountServiceAccountToken: false

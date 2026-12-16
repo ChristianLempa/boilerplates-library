@@ -298,7 +298,7 @@
             release_namespace: "<< metrics_server.namespace | default('kube-system') >>"
             create_namespace: true
             wait: true
-<## Skip kubelet certificate verification for self-signed certificates. Disable when kubelet certificates are trusted. ##>
+<#-# Skip kubelet certificate verification for self-signed certificates. Disable when kubelet certificates are trusted. ##>
 <%- if metrics_server.kubelet_insecure_tls | default(true) %>
             values:
               args:
@@ -343,7 +343,7 @@
                 routes:
                   - match: "Host(`<< traefik_dashboard.hostname | default('traefik.example.internal') >>`)"
                     kind: Rule
-<## Name of an existing middleware to protect the dashboard. Leave blank to omit the middleware.
+<#-# Name of an existing middleware to protect the dashboard. Leave blank to omit the middleware.
 @example traefik-dashboard-auth
 ##>
 <% input traefik_dashboard.middleware_name | default("") %>

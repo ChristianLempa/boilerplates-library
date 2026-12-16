@@ -1,15 +1,15 @@
 <## Ingest auth.log and syslog from the host's /var/log directory. ##>
-<%- if logs.host_enabled | default(true) %>
+<% if logs.host_enabled | default(true) -%>
 filenames:
   - /var/log-host/auth.log
   - /var/log-host/syslog
 labels:
   type: syslog
-<%- endif %>
-<%- if logs.host_enabled and (docker_logs.enabled or traefik.accesslog_enabled) %>
+<% endif -%>
+<% if logs.host_enabled and (docker_logs.enabled or traefik.accesslog_enabled) -%>
 ---
-<%- endif %>
-<%- if docker_logs.enabled %>
+<% endif -%>
+<% if docker_logs.enabled -%>
 source: docker
 container_name_regexp:
   <## Regular expression matching container names to collect logs from. ##>
@@ -17,14 +17,14 @@ container_name_regexp:
 labels:
   <## Parser type for the selected containers' logs. ##>
   type: << docker_logs.log_type | default("traefik") >>
-<%- endif %>
-<%- if docker_logs.enabled and traefik.accesslog_enabled %>
+<% endif -%>
+<% if docker_logs.enabled and traefik.accesslog_enabled -%>
 ---
-<%- endif %>
-<%- if traefik.accesslog_enabled %>
+<% endif -%>
+<% if traefik.accesslog_enabled -%>
 filenames:
   <## Filename inside the mounted Traefik log directory. ##>
   - /var/log/traefik/<< traefik.accesslog_filename | default("access.log") >>
 labels:
   type: traefik
-<%- endif %>
+<% endif -%>

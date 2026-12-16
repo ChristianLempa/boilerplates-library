@@ -3,9 +3,9 @@ apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
   name: << storage.pvc_name | default("app-pvc") >>
-spec:
 <## @storage.pvc_storage_class Storage class name (leave empty for default) ##>
 <% input storage.pvc_storage_class | default("") %>
+spec:
 <%- if storage.pvc_storage_class != "" %>
   storageClassName: << storage.pvc_storage_class >>
 <%- endif %>

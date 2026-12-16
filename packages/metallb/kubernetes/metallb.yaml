@@ -2,13 +2,13 @@
 @label Networking
 ##>
 <## Include the metallb-system namespace before the pool. This does not install MetalLB. ##>
-<%- if access.create_namespace | default(false) %>
+<% if access.create_namespace | default(false) -%>
 ---
 apiVersion: v1
 kind: Namespace
 metadata:
   name: metallb-system
-<%- endif %>
+<% endif -%>
 ---
 apiVersion: metallb.io/v1beta1
 kind: IPAddressPool
@@ -30,13 +30,13 @@ metadata:
 spec:
   ipAddressPools:
     - << address_pool.name >>
-<## @node_selector Limit announcements to nodes matching a Kubernetes label. ##>
+<#-# @node_selector Limit announcements to nodes matching a Kubernetes label. ##>
 <%- if node_selector.enabled | default(false) %>
   nodeSelectors:
     - matchLabels:
         << node_selector.key | default("kubernetes.io/hostname") >>: "<< node_selector.value | default("k3s-server-1") >>"
 <%- endif %>
-<## Restrict Layer 2 announcements to one interface on the advertising nodes. ##>
+<#-# Restrict Layer 2 announcements to one interface on the advertising nodes. ##>
 <%- if network.bind_interfaces_enabled | default(false) %>
   interfaces:
     <## Host interface shared by the eligible speaker nodes. ##>

@@ -46,21 +46,21 @@
           parent: "<< network.parent >>"
           ipvlan_mode: "<< network.ipvlan_mode: ["l2", "l3", "l3s"] | default("l2") >>"
         <%- endif %>
-        <## Leave blank for automatic addressing or supply a subnet in CIDR notation.
+        <#-# Leave blank for automatic addressing or supply a subnet in CIDR notation.
         @example 192.168.10.0/24
         ##>
         <% input network.subnet | default("") %>
         <%- if network.subnet != "" %>
         ipam_config:
           - subnet: "<< network.subnet >>"
-            <## Gateway address inside the chosen subnet.
+            <#-# Gateway address inside the chosen subnet.
             @example 192.168.10.1
             ##>
             <% input network.gateway | default("") %>
             <%- if network.gateway != "" %>
             gateway: "<< network.gateway >>"
             <%- endif %>
-            <## Restrict address allocation to a smaller CIDR within the subnet.
+            <#-# Restrict address allocation to a smaller CIDR within the subnet.
             @example 192.168.10.128/25
             ##>
             <% input network.ip_range | default("") %>

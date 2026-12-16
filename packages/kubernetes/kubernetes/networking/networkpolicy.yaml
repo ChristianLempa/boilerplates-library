@@ -5,8 +5,8 @@ apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
   name: << network.policy_name | default("app-networkpolicy") >>
-spec:
 <## @network.apply_to_all_pods Target all Pods in the namespace instead of a specific label selector. ##>
+spec:
 <%- if network.apply_to_all_pods | default(false) %>
   podSelector: {}
 <%- else %>
@@ -16,7 +16,7 @@ spec:
       <## @network.pod_selector_label_value Match the label value on the Pods this policy should protect. ##>
       << network.pod_selector_label_key | default("app") >>: << network.pod_selector_label_value | default("app") >>
 <%- endif %>
-<## @ingress_policy.enabled Apply ingress isolation to selected Pods. With no allow rules, all ingress is denied. ##>
+<#-# @ingress_policy.enabled Apply ingress isolation to selected Pods. With no allow rules, all ingress is denied. ##>
 <% input ingress_policy.enabled | default(true) %>
 <## @egress_policy.enabled Apply egress isolation to selected Pods. With no allow rules, even DNS queries are denied. ##>
 <% input egress_policy.enabled | default(false) %>
@@ -30,7 +30,7 @@ spec:
 <%- endif %>
 <%- endif %>
 <%- if ingress_policy.enabled %>
-<## @ingress_policy.allow_same_namespace Allow ingress from any Pod in the same namespace. ##>
+<#-# @ingress_policy.allow_same_namespace Allow ingress from any Pod in the same namespace. ##>
 <% input ingress_policy.allow_same_namespace | default(true) %>
 <## @ingress_policy.namespace_enabled Allow ingress from namespaces matching one label selector. ##>
 <% input ingress_policy.namespace_enabled | default(false) %>
@@ -72,7 +72,7 @@ spec:
 <%- endif %>
 <%- endif %>
 <%- if egress_policy.enabled %>
-<## @egress_policy.allow_same_namespace Allow egress to any Pod in the same namespace. ##>
+<#-# @egress_policy.allow_same_namespace Allow egress to any Pod in the same namespace. ##>
 <% input egress_policy.allow_same_namespace | default(false) %>
 <## @egress_policy.namespace_enabled Allow egress to namespaces matching one label selector. ##>
 <% input egress_policy.namespace_enabled | default(false) %>

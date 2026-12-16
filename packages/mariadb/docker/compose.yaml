@@ -1,7 +1,6 @@
 <## @network
 @label Networking
 ##>
-
 ---
 services:
   << service_name | default("mariadb") >>:

@@ -1,0 +1,178 @@
+version: "3.8"
+<## Pin the SQLite writer to this hostname, or label exactly one node with excalidash.data=true.
+@example worker-1
+##>
+<% input swarm.node_hostname | pattern("^[a-zA-Z0-9.-]*$") | default("") %>
+services:
+  << service_name >>-backend:
+    image: zimengxiong/excalidash-backend:0.7.0
+    init: true
+    networks: [private]
+    # Only the OIDC client supports a native file setting. Load the other
+    # secrets inside the task, not into the Swarm service specification.
+    entrypoint:
+      - /bin/sh
+      - -ec
+      - |
+        JWT_SECRET=$$(cat /run/secrets/jwt)
+        CSRF_SECRET=$$(cat /run/secrets/csrf)
+        API_KEY_HASH_PEPPER=$$(cat /run/secrets/pepper)
+        export JWT_SECRET CSRF_SECRET API_KEY_HASH_PEPPER
+        exec /app/docker-entrypoint.sh
+    secrets:
+      - source: jwt
+        target: jwt
+        uid: "1001"
+        mode: 0400
+      - source: csrf
+        target: csrf
+        uid: "1001"
+        mode: 0400
+      - source: pepper
+        target: pepper
+        uid: "1001"
+        mode: 0400
+      <%- if auth.oidc_enabled %>
+      - source: oidc
+        target: oidc
+        uid: "1001"
+        mode: 0400
+      <%- endif %>
+    environment:
+      NODE_ENV: production
+      PORT: "8000"
+      DATABASE_PROVIDER: sqlite
+      DATABASE_URL: file:/app/prisma/dev.db
+      <%- if traefik.enabled %>
+      FRONTEND_URL: "https://<< traefik.hostname >>"
+      <%- elif auth.oidc_enabled %>
+      FRONTEND_URL: << public_url | tojson >>
+      <%- else %>
+      FRONTEND_URL: ${EXCALIDASH_SWARM_URL:?Set EXCALIDASH_SWARM_URL to the HTTPS origin of your proxy}
+      <%- endif %>
+      TRUST_PROXY: "1"
+      ENABLE_REFRESH_TOKEN_ROTATION: "true"
+      ENABLE_AUDIT_LOGGING: "<< auth.audit_logging | lower >>"
+      <%- if not auth.oidc_enabled or not auth.oidc_enforced %>
+      PASSWORD_MIN_LENGTH: "<< auth.password_min_length >>"
+      <%- endif %>
+      <%- if auth.oidc_enabled %>
+      AUTH_MODE: << 'oidc_enforced' if auth.oidc_enforced else 'hybrid' >>
+      OIDC_ISSUER_URL: << auth.oidc_issuer_url | tojson >>
+      OIDC_CLIENT_ID: << auth.oidc_client_id | tojson >>
+      OIDC_CLIENT_SECRET_FILE: /run/secrets/oidc
+      <%- if traefik.enabled %>
+      OIDC_REDIRECT_URI: "https://<< traefik.hostname >>/api/auth/oidc/callback"
+      <%- else %>
+      OIDC_REDIRECT_URI: "<< public_url >>/api/auth/oidc/callback"
+      <%- endif %>
+      OIDC_PROVIDER_NAME: << auth.oidc_provider_name | tojson >>
+      OIDC_SCOPES: << auth.oidc_scopes | tojson >>
+      OIDC_REQUIRE_EMAIL_VERIFIED: "true"
+      OIDC_JIT_PROVISIONING: "<< auth.oidc_jit_provisioning | lower >>"
+      <%- if auth.oidc_admin_groups != "" %>
+      OIDC_ADMIN_GROUPS: << auth.oidc_admin_groups | tojson >>
+      OIDC_GROUPS_CLAIM: << auth.oidc_groups_claim | tojson >>
+      <%- endif %>
+      <%- if auth.oidc_admin_groups == "" and auth.oidc_jit_provisioning %>
+      OIDC_FIRST_USER_ADMIN: "<< auth.oidc_first_user_admin | lower >>"
+      <%- else %>
+      OIDC_FIRST_USER_ADMIN: "false"
+      <%- endif %>
+      <%- else %>
+      AUTH_MODE: local
+      <%- endif %>
+    volumes:
+      <%- if storage.mode == "bind" %>
+      - "<< storage.base_path >>/prisma:/app/prisma"
+      - "<< storage.base_path >>/uploads:/app/uploads"
+      <%- else %>
+      - data:/app/prisma
+      - uploads:/app/uploads
+      <%- endif %>
+    healthcheck:
+      test: ["CMD", "node", "-e", "require('http').get('http://127.0.0.1:8000/health', r => process.exit(r.statusCode === 200 ? 0 : 1))"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 2m
+    deploy:
+      labels:
+        traefik.enable: "false"
+      replicas: 1
+      placement:
+        constraints:
+          <%- if swarm.node_hostname != "" %>
+          - node.hostname == << swarm.node_hostname >>
+          <%- else %>
+          - node.labels.excalidash.data == true
+          <%- endif %>
+      update_config:
+        order: stop-first
+      rollback_config:
+        order: stop-first
+
+  << service_name >>-frontend:
+    image: zimengxiong/excalidash-frontend:0.7.0
+    environment:
+      BACKEND_URL: "<< service_name >>-backend:8000"
+    networks: [private, proxy]
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:8080/"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    deploy:
+      replicas: 1
+      labels:
+        <%- if traefik.enabled %>
+        traefik.enable: "true"
+        traefik.swarm.network: "<< traefik.network >>"
+        traefik.http.routers.<< service_name >>.rule: "Host(`<< traefik.hostname >>`)"
+        traefik.http.routers.<< service_name >>.entrypoints: "<< traefik.tls_entrypoint >>"
+        traefik.http.routers.<< service_name >>.tls: "true"
+        <%- if traefik.tls_certresolver != "" %>
+        traefik.http.routers.<< service_name >>.tls.certresolver: "<< traefik.tls_certresolver >>"
+        <%- endif %>
+        <%- if traefik.middlewares != "" %>
+        traefik.http.routers.<< service_name >>.middlewares: "<< traefik.middlewares >>"
+        <%- endif %>
+        traefik.http.routers.<< service_name >>.service: "<< service_name >>"
+        traefik.http.services.<< service_name >>.loadbalancer.server.port: "8080"
+        <%- else %>
+        traefik.enable: "false"
+        <%- endif %>
+
+networks:
+  private:
+    driver: overlay
+  proxy:
+    external: true
+    <%- if traefik.enabled %>
+    name: "<< traefik.network >>"
+    <%- else %>
+    <## Existing overlay shared only with your own HTTPS proxy. Swarm cannot publish to loopback. ##>
+    name: "<< network.swarm_proxy_network | pattern("^[a-zA-Z0-9][a-zA-Z0-9_.-]*$") | default("proxy") >>"
+    <%- endif %>
+<%- if storage.mode == "volume" %>
+
+volumes:
+  data:
+  uploads:
+<%- endif %>
+
+secrets:
+  jwt:
+    external: true
+    name: "<< service_name >>-jwt"
+  csrf:
+    external: true
+    name: "<< service_name >>-csrf"
+  pepper:
+    external: true
+    name: "<< service_name >>-pepper"
+  <%- if auth.oidc_enabled %>
+  oidc:
+    external: true
+    name: "<< service_name >>-oidc"
+  <%- endif %>

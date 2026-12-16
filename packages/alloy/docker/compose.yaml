@@ -5,11 +5,11 @@ services:
   << service_name | default("alloy") >>:
     image: docker.io/grafana/alloy:v1.16.0
     restart: "<< restart_policy: ["unless-stopped", "always", "on-failure", "no"] | default("unless-stopped") >>"
-    <## Override the hostname used to identify this collector in logs and metrics. ##>
+    <#-# Override the hostname used to identify this collector in logs and metrics. ##>
     <%- if network.hostname | default("") %>
     hostname: << network.hostname >>
     <%- endif %>
-    <## @traefik Route the Alloy UI through an existing Traefik network. ##>
+    <#-# @traefik Route the Alloy UI through an existing Traefik network. ##>
     <%- if traefik.enabled | default(false) %>
     networks:
       << traefik.network | default("traefik") >>:
@@ -27,7 +27,7 @@ services:
       <% input storage.data_volume | default("") %>
       - << storage.data_volume if storage.data_volume else service_name ~ "_data" >>:/alloy/data
       - ./config:/etc/alloy/alloy.d/:ro
-      <## @logs Collect Docker and host logs for Loki. ##>
+      <#-# @logs Collect Docker and host logs for Loki. ##>
       <% input logs.enabled | default(false) %>
       <## @metrics Send Docker and host metrics to a Prometheus remote-write receiver. ##>
       <% input metrics.enabled | default(false) %>
@@ -56,7 +56,7 @@ services:
       - traefik.http.routers.<< service_name >>-http.service=<< service_name >>-web
       - traefik.http.routers.<< service_name >>-http.rule=Host(`<< traefik.hostname >>`)
       - traefik.http.routers.<< service_name >>-http.entrypoints=<< traefik.entrypoint | default("web") >>
-      <## Add an HTTPS router with certificate management by Traefik.
+      <#-# Add an HTTPS router with certificate management by Traefik.
       @label TLS
       ##>
       <%- if traefik.tls_enabled | default(false) %>
@@ -67,8 +67,8 @@ services:
       - traefik.http.routers.<< service_name >>-https.tls.certresolver=<< traefik.tls_certresolver | default("cloudflare") >>
       <%- endif %>
     <%- endif %>
-
 <%- if traefik.enabled %>
+
 networks:
   << traefik.network >>:
     external: true

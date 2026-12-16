@@ -13,7 +13,6 @@ provider "gitlab" {
 <%- if terraform.gitlab_base_url != "" %>
   base_url = var.gitlab_base_url
 <%- endif %>
-
 <%- if terraform.gitlab_cacert_file != "" %>
   cacert_file = var.gitlab_cacert_file
 <%- endif %>

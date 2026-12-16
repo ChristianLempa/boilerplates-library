@@ -5,7 +5,7 @@
 @multiline
 ##>
 <% input group.peer_names | default("") %>
-<%- if group.peer_names != "" %>
+<% if group.peer_names != "" -%>
 locals {
   netbird_group_peer_names = [
     for name in split(",", << group.peer_names | tojson >>) : trimspace(name)
@@ -18,13 +18,13 @@ data "netbird_peer" "group_peers" {
   name     = each.value
 }
 
-<%- endif %>
+<% endif -%>
 <## Existing resources in network|resource pairs, separated by semicolons.
 @example production-network|internal-app;production-network|corp-lan
 @multiline
 ##>
 <% input group.resource_lookups | default("") %>
-<%- if group.resource_lookups != "" %>
+<% if group.resource_lookups != "" -%>
 locals {
   netbird_group_resource_items = [
     for item in split(";", << group.resource_lookups | tojson >>) : trimspace(item)
@@ -53,7 +53,7 @@ data "netbird_network_resource" "group_resources" {
   name       = each.value.name
 }
 
-<%- endif %>
+<% endif -%>
 resource "netbird_group" "<< resource_name if resource_name != "" else 'group' >>" {
   <## Name of the new NetBird group.
   @example Engineering

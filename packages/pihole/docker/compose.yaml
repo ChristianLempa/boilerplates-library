@@ -8,12 +8,11 @@ services:
 
     <% input restart_policy: ["unless-stopped", "always", "on-failure", "no"] | default("unless-stopped") %>
     restart: "<< restart_policy >>"
-    <% input container_name | default("pihole") %>
+    <%- input container_name | default("pihole") %>
     <%- if container_name != '' %>
     container_name: << container_name >>
     <%- endif %>
-
-    <## Leave blank to let Docker assign the hostname. ##>
+    <#-# Leave blank to let Docker assign the hostname. ##>
     <% input network.hostname | default("") %>
     <%- if network.hostname != '' %>
     hostname: << network.hostname >>
@@ -27,17 +26,18 @@ services:
       - PIHOLE_UID=<< security.uid | default(1000) >>
       - PIHOLE_GID=<< security.gid | default(1000) >>
       - FTLCONF_webserver_api_password=${WEBPASSWORD:?Set WEBPASSWORD}
-      <## Use default for the Compose network, bridge for a named network, macvlan for a LAN address or host to share the host network. ##>
+      <#-# Use default for the Compose network, bridge for a named network, macvlan for a LAN address or host to share the host network. ##>
       <% input network.mode: ["default", "bridge", "macvlan", "host"] | default("default") %>
       <%- if network.mode == 'bridge' %>
       - FTLCONF_dns_listeningMode=all
       <%- endif %>
-
-    <## @traefik Route the web interface through Traefik instead of publishing its ports. ##>
+    <#-# @traefik Route the web interface through Traefik instead of publishing its ports. ##>
     <% input traefik.enabled | default(false) %>
     <%- if network.mode == 'host' %>
+
     network_mode: host
     <%- elif network.mode == 'bridge' or network.mode == 'macvlan' or traefik.enabled %>
+
     networks:
       <%- if traefik.enabled %>
       <## @traefik.network Existing Docker network shared with Traefik. ##>
@@ -51,8 +51,8 @@ services:
       << network.name >>:
       <%- endif %>
     <%- endif %>
-
     <%- if network.mode == 'default' or network.mode == 'bridge' or traefik.enabled %>
+
     ports:
       <%- if not traefik.enabled %>
       - "<< int(network.http_port) | min(1) | max(65535) | default(80) >>:80/tcp"
@@ -63,9 +63,9 @@ services:
       - "<< int(network.ntp_port) | min(1) | max(65535) | default(123) >>:123/udp"
     <%- endif %>
 
+    <## @storage.mode Use a local Docker volume, a bind mount on the host or an NFS export. ##>
+    <% input storage.mode: ["volume", "bind", "nfs"] | default("volume") %>
     volumes:
-      <## @storage.mode Use a local Docker volume, a bind mount on the host or an NFS export. ##>
-      <% input storage.mode: ["volume", "bind", "nfs"] | default("volume") %>
       <%- if storage.mode == 'bind' %>
       - << storage.base_path | default("/data") >>/dnsmasq:/etc/dnsmasq.d:rw
       - << storage.base_path >>/pihole:/etc/pihole:rw
@@ -85,8 +85,8 @@ services:
     cap_add:
       - NET_ADMIN
       - SYS_TIME
-
     <%- if traefik.enabled %>
+
     labels:
       - traefik.enable=true
       - traefik.docker.network=<< traefik.network >>
@@ -100,7 +100,7 @@ services:
       @label HTTP entrypoint (Compose)
       ##>
       - traefik.http.routers.<< service_name >>-http.entrypoints=<< traefik.entrypoint | default("web") >>
-      <## @traefik.tls_enabled Add an HTTPS router alongside the HTTP router.
+      <#-# @traefik.tls_enabled Add an HTTPS router alongside the HTTP router.
       @label TLS
       ##>
       <%- if traefik.tls_enabled | default(false) %>
@@ -117,15 +117,15 @@ services:
       - traefik.http.routers.<< service_name >>-https.tls.certresolver=<< traefik.tls_certresolver | default("cloudflare") >>
       <%- endif %>
     <%- endif %>
-
-
 <%- if storage.mode == 'volume' %>
+
 volumes:
   << storage.dnsmasq_volume if storage.dnsmasq_volume != '' else service_name ~ "-dnsmasq" >>:
     driver: local
   << storage.data_volume if storage.data_volume != '' else service_name ~ "-pihole" >>:
     driver: local
 <%- elif storage.mode == 'nfs' %>
+
 volumes:
   << storage.dnsmasq_volume if storage.dnsmasq_volume != '' else service_name ~ "-dnsmasq" >>:
     driver: local
@@ -142,13 +142,12 @@ volumes:
       o: addr=<< storage.nfs_server >>,<< storage.nfs_options >>
       device: ":<< storage.nfs_path >>/pihole"
 <%- endif %>
-
-
 <%- if network.mode == 'bridge' or network.mode == 'macvlan' or traefik.enabled %>
+
 networks:
   <%- if network.mode == 'bridge' or network.mode == 'macvlan' %>
   << network.name >>:
-    <## @network.external Use an existing Docker network instead of creating one. ##>
+    <#-# @network.external Use an existing Docker network instead of creating one. ##>
     <%- if network.external | default(false) %>
     external: true
     <%- else %>

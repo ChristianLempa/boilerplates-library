@@ -3,8 +3,8 @@ apiVersion: traefik.io/v1alpha1
 kind: Middleware
 metadata:
   name: << middleware.name | default("app-middleware") >>
-spec:
 <% input middleware.type: ["redirectScheme", "stripPrefix", "addPrefix", "headers", "rateLimit"] | default("redirectScheme") %>
+spec:
 <%- if middleware.type == 'redirectScheme' %>
   redirectScheme:
     scheme: https

@@ -172,7 +172,7 @@ services:
       placement:
         constraints:
           - node.role == manager
-          <## @swarm.node_hostname Optional manager-node hostname constraint. The selected node must be a Swarm manager.
+          <#-# @swarm.node_hostname Optional manager-node hostname constraint. The selected node must be a Swarm manager.
           @example swarm-node-1
           ##>
           <% input swarm.node_hostname | default("") %>
@@ -181,8 +181,8 @@ services:
           <%- endif %>
       restart_policy:
         condition: any
-
 <%- if traefik.tls_enabled %>
+
 secrets:
   <%- if traefik.swarm_acme_provider == 'route53' %>
   << service_name >>_aws_credentials:
@@ -210,12 +210,13 @@ networks:
     attachable: true
     name: << traefik.swarm_network >>
     <%- endif %>
-
 <%- if storage.mode == 'volume' %>
+
 volumes:
   << service_name >>_certs:
     driver: local
 <%- elif storage.mode == 'nfs' %>
+
 volumes:
   << service_name >>_certs:
     driver: local

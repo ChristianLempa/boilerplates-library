@@ -8,17 +8,17 @@ data "netbox_cluster" "<< resource_name >>_cluster" {
   <## Existing NetBox cluster to look up by name. ##>
   name = "<< vm.cluster_name | default("clustername") >>"
 }
-
 <%- if vm.site_name != "" %>
+
 data "netbox_site" "<< resource_name >>_site" {
   <## Existing site name. Leave blank to skip site assignment. ##>
   name = "<< vm.site_name | default("") >>"
 }
 <%- endif %>
-
-<## Existing device name for host assignment. Leave blank to skip the lookup. ##>
+<#-# Existing device name for host assignment. Leave blank to skip the lookup. ##>
 <% input vm.device_name | default("") %>
 <%- if vm.device_name != "" %>
+
 data "netbox_devices" "<< resource_name >>_device_lookup" {
   limit = 1
 
@@ -40,7 +40,7 @@ resource "netbox_virtual_machine" "<< resource_name >>" {
 <%- if vm.device_name != "" %>
   device_id  = data.netbox_devices.<< resource_name >>_device_lookup.devices[0].device_id
 <%- endif %>
-<## @resources Record VM capacity in NetBox. ##>
+<#-# @resources Record VM capacity in NetBox. ##>
 <%- if resources.enabled | default(false) %>
   <## Virtual CPU count.
   @unit vCPU
@@ -66,9 +66,9 @@ resource "netbox_virtual_machine" "<< resource_name >>" {
 <%- endif %>
 
 }
-
-<## @ipam Create a VM interface and assign its primary IPv4 address. ##>
+<#-# @ipam Create a VM interface and assign its primary IPv4 address. ##>
 <%- if ipam.enabled | default(false) %>
+
 resource "netbox_interface" "<< resource_name >>_interface" {
   name               = "<< ipam.interface_name | default("eth0") >>"
   virtual_machine_id = netbox_virtual_machine.<< resource_name >>.id

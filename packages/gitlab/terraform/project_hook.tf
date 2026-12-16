@@ -4,11 +4,11 @@ resource "gitlab_project_hook" "<< resource_name if resource_name != "" else "ho
 @example https://example.com/gitlab-webhook
 ##>
   url                     = "<< url(projects.hook_url) >>"
-<% input projects.hook_name | default("") %>
+<%- input projects.hook_name | default("") %>
 <%- if projects.hook_name != "" %>
   name                    = "<< projects.hook_name >>"
 <%- endif %>
-<## Describe which system receives the webhook.
+<#-# Describe which system receives the webhook.
 @example Notify deployment system
 ##>
 <% input projects.hook_description | default("") %>
@@ -17,7 +17,7 @@ resource "gitlab_project_hook" "<< resource_name if resource_name != "" else "ho
 <%- endif %>
   token                   = var.webhook_token
   enable_ssl_verification = << projects.enable_ssl_verification | default(true) | lower >>
-<## Limit push notifications to matching branches.
+<#-# Limit push notifications to matching branches.
 @example main
 ##>
 <% input projects.push_events_branch_filter | default("") %>
@@ -36,7 +36,6 @@ resource "gitlab_project_hook" "<< resource_name if resource_name != "" else "ho
   note_events           = << projects.note_events | default(false) | lower >>
   wiki_page_events      = << projects.wiki_page_events | default(false) | lower >>
 }
-
 
 variable "webhook_token" {
   type      = string

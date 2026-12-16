@@ -16,7 +16,7 @@ services:
       @example --data-checksums
       ##>
       - POSTGRES_INITDB_ARGS=<< database.initdb_args | default("") >>
-      <## Leave blank to use the image's default authentication method.
+      <#-# Leave blank to use the image's default authentication method.
       @example scram-sha-256
       ##>
       <% input auth.host_auth_method | default("") %>
@@ -31,7 +31,7 @@ services:
       @example Europe/Berlin
       ##>
       - TZ=<< timezone | default("") >>
-    <## Choose host to use the node's port 5432 without a port mapping. ##>
+    <#-# Choose host to use the node's port 5432 without a port mapping. ##>
     <% input network.mode: ["bridge", "host"] | default("bridge") %>
     <%- if network.mode == 'host' %>
     network_mode: host
@@ -41,9 +41,9 @@ services:
     ports:
       - "<< int(network.postgres_port) | min(1) | max(65535) | default(5432) >>:5432"
     <%- endif %>
+    <## @storage.mode Use a local Docker volume, a bind mount on the host or an NFS export. ##>
+    <% input storage.mode: ["volume", "bind", "nfs"] | default("volume") %>
     volumes:
-      <## @storage.mode Use a local Docker volume, a bind mount on the host or an NFS export. ##>
-      <% input storage.mode: ["volume", "bind", "nfs"] | default("volume") %>
       <%- if storage.mode == 'bind' %>
       - << storage.data_path | default("/var/lib/postgresql/data") >>:/var/lib/postgresql:rw
       <%- else %>
@@ -59,12 +59,13 @@ services:
       interval: 10s
       timeout: 10s
       retries: 5
-
 <%- if storage.mode == 'volume' %>
+
 volumes:
   << storage.data_volume if storage.data_volume != '' else service_name ~ "-data" >>:
     driver: local
 <%- elif storage.mode == 'nfs' %>
+
 volumes:
   << storage.data_volume if storage.data_volume != '' else service_name ~ "-data" >>:
     driver: local
@@ -79,11 +80,11 @@ volumes:
       ##>
       device: ":<< storage.nfs_path | default("") >>"
 <%- endif %>
-
 <%- if network.mode == 'bridge' %>
+
 networks:
   << network.name >>:
-    <## @network.external Use an existing Docker network instead of creating one. ##>
+    <#-# @network.external Use an existing Docker network instead of creating one. ##>
     <%- if network.external | default(false) %>
     external: true
     <%- else %>

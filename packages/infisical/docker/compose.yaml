@@ -7,14 +7,14 @@ services:
     image: infisical/infisical:v0.158.0
     <% input restart_policy: ["unless-stopped", "always", "on-failure", "no"] | default("unless-stopped") %>
     restart: "<< restart_policy >>"
-    <## Leave empty to let Compose choose the container name. ##>
+    <#-# Leave empty to let Compose choose the container name. ##>
     <% input container_name | default("") %>
     <%- if container_name != "" %>
     container_name: << container_name >>
     <%- endif %>
     environment:
       - NODE_ENV=production
-      <## Allow connections to private IP addresses. Disable for stricter SSRF protection. ##>
+      <#-# Allow connections to private IP addresses. Disable for stricter SSRF protection. ##>
       <%- if security.allow_internal_ip_connections | default(true) %>
       - ALLOW_INTERNAL_IP_CONNECTIONS=true
       <%- endif %>
@@ -24,7 +24,7 @@ services:
       - AUTH_SECRET=${AUTH_SECRET:?Set AUTH_SECRET}
       - DB_CONNECTION_URI=${DB_CONNECTION_URI:?Set DB_CONNECTION_URI}
       - REDIS_URL=${REDIS_URL:?Set REDIS_URL}
-      <## @email Send Infisical email through an external SMTP relay. ##>
+      <#-# @email Send Infisical email through an external SMTP relay. ##>
       <%- if email.enabled | default(false) %>
       - SMTP_HOST=${SMTP_HOST:-<< email.host | default("smtp.home.arpa") >>}
       - SMTP_PORT=${SMTP_PORT:-<< int(email.port) | min(1) | max(65535) | default(587) >>}
@@ -46,7 +46,7 @@ services:
       timeout: 5s
       start_period: 8m
       retries: 5
-    <## Omit the PostgreSQL service and use the external database in DB_CONNECTION_URI. ##>
+    <#-# Omit the PostgreSQL service and use the external database in DB_CONNECTION_URI. ##>
     <% input database.external | default(false) %>
     <## Omit the Redis service and use the external server in REDIS_URL. ##>
     <% input cache.external | default(false) %>
@@ -63,7 +63,7 @@ services:
     <%- endif %>
     networks:
       - << service_name >>_backend
-      <## @traefik Route Compose traffic through an existing Traefik proxy instead of publishing a host port. ##>
+      <#-# @traefik Route Compose traffic through an existing Traefik proxy instead of publishing a host port. ##>
       <%- if traefik.enabled | default(false) %>
       <## Existing Docker network shared with the proxy. ##>
       - << traefik.network | default("traefik") >>
@@ -81,7 +81,7 @@ services:
       - traefik.http.routers.<< service_name >>_http.service=<< service_name >>
       - traefik.http.routers.<< service_name >>_http.rule=Host(`<< traefik.hostname | default("infisical.home.arpa") >>`)
       - traefik.http.routers.<< service_name >>_http.entrypoints=<< traefik.entrypoint | default("web") >>
-      <## Add an HTTPS router alongside the HTTP router. ##>
+      <#-# Add an HTTPS router alongside the HTTP router. ##>
       <%- if traefik.tls_enabled | default(false) %>
       - traefik.http.routers.<< service_name >>_https.service=<< service_name >>
       - traefik.http.routers.<< service_name >>_https.rule=Host(`<< traefik.hostname >>`)
@@ -91,12 +91,12 @@ services:
       - traefik.http.routers.<< service_name >>_https.tls.certresolver=<< traefik.tls_certresolver | default("cloudflare") >>
       <%- endif %>
     <%- endif %>
-
-  <## Storage for the bundled services: named volumes, a host directory or an NFSv4 export. ##>
+  <#-# Storage for the bundled services: named volumes, a host directory or an NFSv4 export. ##>
   <% input storage.mode: ["volume", "bind", "nfs"] | default("volume") %>
   <## Parent directory for the postgres and redis bind mounts. ##>
   <% input storage.base_path | default("/data/infisical") %>
   <%- if not database.external %>
+
   << service_name >>_postgres:
     image: docker.io/library/postgres:14-alpine
     restart: "<< restart_policy >>"
@@ -120,8 +120,8 @@ services:
       - << storage.database_volume if storage.database_volume != "" else service_name ~ "_postgres" >>:/var/lib/postgresql/data
       <%- endif %>
   <%- endif %>
-
   <%- if not cache.external %>
+
   << service_name >>_redis:
     image: docker.io/library/redis:7-alpine
     restart: "<< restart_policy >>"
@@ -145,9 +145,9 @@ networks:
   << traefik.network >>:
     external: true
   <%- endif %>
-
 <%- if not database.external or not cache.external %>
 <%- if storage.mode == 'volume' %>
+
 volumes:
   <%- if not database.external %>
   << storage.database_volume if storage.database_volume != "" else service_name ~ "_postgres" >>:
@@ -158,6 +158,7 @@ volumes:
     driver: local
   <%- endif %>
 <%- elif storage.mode == 'nfs' %>
+
 <## Address of the NFSv4 server. Replace the example before mounting. ##>
 <% input storage.nfs_server | default("NFS_SERVER") %>
 <## Export containing the postgres and redis directories. ##>

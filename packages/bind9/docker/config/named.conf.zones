@@ -2,16 +2,16 @@
 zone "<< dns.domain | default("home.arpa") >>" {
     type master;
     file "/var/lib/bind/db.primary.zone";
-
     <%- if dns.tsig_enabled %>
+
     allow-transfer { key "tsig-transfer-key"; };
     allow-update { key "tsig-transfer-key"; };
     <%- endif %>
-
-    <## Sign the primary zone using BIND's default DNSSEC policy. The zone directory must be writable.
+    <#-# Sign the primary zone using BIND's default DNSSEC policy. The zone directory must be writable.
     @label DNSSEC
     ##>
     <%- if dns.dnssec_enabled | default(false) %>
+
     dnssec-policy default;
     inline-signing yes;
     <%- endif %>

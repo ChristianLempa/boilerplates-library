@@ -10,7 +10,7 @@ services:
       <% input database.type: ["sqlite", "postgres", "mysql"] | default("sqlite") %>
       - SEMAPHORE_DB_DIALECT=<< database.type >>
       <%- if database.type == "sqlite" %>
-      <## SQLite file inside the container. Keep it under /etc/semaphore to use the persistent volume.
+      <#-# SQLite file inside the container. Keep it under /etc/semaphore to use the persistent volume.
       @label SQLite path
       ##>
       <% input database.path | default("/etc/semaphore/semaphore.sqlite") %>
@@ -18,7 +18,7 @@ services:
       - SEMAPHORE_DB=<< database.path >>
       <%- endif %>
       <%- else %>
-      <## Use an existing database server instead of starting one with Compose. ##>
+      <#-# Use an existing database server instead of starting one with Compose. ##>
       <%- if database.external | default(false) %>
       - SEMAPHORE_DB_HOST=<< database.host | default("postgres") >>
       <%- else %>
@@ -44,7 +44,7 @@ services:
       <% input storage.config_volume | default("") %>
       - << storage.config_volume if storage.config_volume != "" else service_name ~ "_config" >>:/etc/semaphore
     <%- endif %>
-    <## @traefik Route the UI through a proxy instead of publishing a host port. ##>
+    <#-# @traefik Route the UI through a proxy instead of publishing a host port. ##>
     <% input traefik.enabled | default(false) %>
     <%- if (database.type != "sqlite" and not database.external) or traefik.enabled %>
     networks:
@@ -85,13 +85,13 @@ services:
     depends_on:
       - << service_name >>_db
     <%- endif %>
-
   <%- if database.type != "sqlite" and not database.external %>
-  <## Leave blank to append _db to the service name.
+  <#-# Leave blank to append _db to the service name.
   @example semaphoreui_db
   ##>
   <% input storage.database_volume | default("") %>
   <%- if database.type == "postgres" %>
+
   << service_name >>_db:
     image: docker.io/library/postgres:17.9
     restart: "<< restart_policy >>"
@@ -110,6 +110,7 @@ services:
     volumes:
       - << storage.database_volume if storage.database_volume != "" else service_name ~ "_db" >>:/var/lib/postgresql/data
   <%- elif database.type == "mysql" %>
+
   << service_name >>_db:
     image: docker.io/library/mysql:8.1
     restart: "<< restart_policy >>"
@@ -124,18 +125,19 @@ services:
       - << storage.database_volume if storage.database_volume != "" else service_name ~ "_db" >>:/var/lib/mysql
   <%- endif %>
   <%- endif %>
-
 <%- if database.type == "sqlite" %>
+
 volumes:
   << storage.config_volume if storage.config_volume != "" else service_name ~ "_config" >>:
     driver: local
 <%- elif not database.external %>
+
 volumes:
   << storage.database_volume if storage.database_volume != "" else service_name ~ "_db" >>:
     driver: local
 <%- endif %>
-
 <%- if (database.type != "sqlite" and not database.external) or traefik.enabled %>
+
 networks:
   <%- if database.type != "sqlite" and not database.external %>
   << service_name >>_backend:

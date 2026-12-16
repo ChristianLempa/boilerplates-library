@@ -4,18 +4,17 @@ data "netbird_network" "parent_network" {
   ##>
   name = "<< network.parent_name >>"
 }
-
-<## Comma-separated existing NetBird groups to attach to the resource.
+<#-# Comma-separated existing NetBird groups to attach to the resource.
 @example Administrators, DevOps
 @multiline
 ##>
 <% input network_resource.group_names | default("Administrators") %>
 <%- for group_name in network_resource.group_names.split(',') %>
 <%- if group_name|trim %>
+
 data "netbird_group" "group_<< group_name|trim|replace(' ', '_')|replace('-', '_') >>" {
   name = "<< group_name|trim >>"
 }
-
 <%- endif %>
 <%- endfor %>
 

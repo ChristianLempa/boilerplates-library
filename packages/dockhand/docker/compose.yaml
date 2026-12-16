@@ -9,7 +9,7 @@ services:
     image: docker.io/fnsys/dockhand:v1.0.27
     <% input restart_policy: ["unless-stopped", "always", "on-failure", "no"] | default("unless-stopped") %>
     restart: "<< restart_policy >>"
-    <% input database.type: ["sqlite", "postgres"] | default("sqlite") %>
+    <%- input database.type: ["sqlite", "postgres"] | default("sqlite") %>
     <## Linux user ID from `id -u`. Zero omits PUID and keeps the image default.
     @label PUID
     @example 1000
@@ -53,7 +53,7 @@ services:
       <## Leave blank to use dockhand_data. ##>
       <% input storage.data_volume | default("") %>
       - << storage.data_volume if storage.data_volume != '' else 'dockhand_data' >>:/app/data
-    <## @traefik Route HTTP through Traefik instead of publishing a host port. ##>
+    <#-# @traefik Route HTTP through Traefik instead of publishing a host port. ##>
     <% input traefik.enabled | default(false) %>
     <%- if traefik.enabled %>
     networks:
@@ -76,7 +76,7 @@ services:
       - traefik.http.routers.<< service_name >>-http.service=<< service_name >>-web
       - traefik.http.routers.<< service_name >>-http.rule=Host(`<< traefik.hostname >>`)
       - traefik.http.routers.<< service_name >>-http.entrypoints=<< traefik.entrypoint | default("web") >>
-      <## Add an HTTPS router alongside the HTTP router.
+      <#-# Add an HTTPS router alongside the HTTP router.
       @label TLS
       ##>
       <% input traefik.tls_enabled | default(false) %>
@@ -95,8 +95,8 @@ services:
 volumes:
   << storage.data_volume if storage.data_volume != '' else 'dockhand_data' >>:
     driver: local
-
 <%- if traefik.enabled %>
+
 networks:
   << traefik.network >>:
     external: true

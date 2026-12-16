@@ -11,7 +11,7 @@ roleRef:
 subjects:
   - kind: << access.subject_kind: ["ServiceAccount", "User", "Group"] | default("ServiceAccount") >>
     name: << access.subject_name | default("app-serviceaccount") >>
-<## @access.subject_namespace Subject namespace for ServiceAccount subjects ##>
+<#-# @access.subject_namespace Subject namespace for ServiceAccount subjects ##>
 <% input access.subject_namespace | default("default") %>
 <%- if access.subject_kind == "ServiceAccount" and access.subject_namespace != "" %>
     namespace: << access.subject_namespace >>

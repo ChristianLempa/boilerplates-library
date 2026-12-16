@@ -6,11 +6,11 @@ services:
     image: docker.io/library/nextcloud:33.0.3-apache
     restart: '<< restart_policy: ["unless-stopped", "always", "on-failure", "no"] | default("unless-stopped") >>'
     container_name: << container_name | default("nextcloud") >>-app
+    <## Time zone for the Compose app, cron and database containers.
+    @example Europe/Berlin
+    ##>
+    <% input timezone | default("") %>
     environment:
-      <## Time zone for the Compose app, cron and database containers.
-      @example Europe/Berlin
-      ##>
-      <% input timezone | default("") %>
       <%- if timezone != "" %>
       - TZ=<< timezone >>
       <%- endif %>
@@ -20,7 +20,7 @@ services:
       - NEXTCLOUD_ADMIN_USER=${NEXTCLOUD_ADMIN_USER:-<< admin_user | default("admin") >>}
       - NEXTCLOUD_ADMIN_PASSWORD=${NEXTCLOUD_ADMIN_PASSWORD:?Set NEXTCLOUD_ADMIN_PASSWORD}
       - REDIS_HOST=<< service_name >>-redis
-      <## Choose PostgreSQL or MariaDB (mysql) for both deployment variants. ##>
+      <#-# Choose PostgreSQL or MariaDB (mysql) for both deployment variants. ##>
       <% input database.type: ["postgres", "mysql"] | default("postgres") %>
       <## Database initialized by Compose.
       @label Database name (Compose)
@@ -41,14 +41,14 @@ services:
       - POSTGRES_DB=<< database.name >>
       - POSTGRES_HOST=<< service_name >>-db
       <%- endif %>
-      <## @traefik Route through an existing Traefik proxy instead of publishing a host port. ##>
+      <#-# @traefik Route through an existing Traefik proxy instead of publishing a host port. ##>
       <%- if traefik.enabled | default(false) %>
       <## Public hostname without a scheme or path.
       @example nextcloud.home.arpa
       ##>
       - NEXTCLOUD_TRUSTED_DOMAINS=<< traefik.hostname >>
       - OVERWRITEHOST=<< traefik.hostname >>
-      <## Enable HTTPS at the proxy and tell Nextcloud to generate HTTPS links.
+      <#-# Enable HTTPS at the proxy and tell Nextcloud to generate HTTPS links.
       @label TLS
       ##>
       <%- if traefik.tls_enabled | default(false) %>
@@ -147,11 +147,11 @@ services:
     networks:
       - << service_name >>-backend
 
+  <## Compose database volume. Leave empty for nextcloud-db.
+  @example nextcloud-db
+  ##>
+  <% input storage.database_volume | default("") %>
   << service_name >>-db:
-    <## Compose database volume. Leave empty for nextcloud-db.
-    @example nextcloud-db
-    ##>
-    <% input storage.database_volume | default("") %>
     <%- if database.type == 'mysql' %>
     # See compatibility matrix for Nextcloud 33
     # https://docs.nextcloud.com/server/33/admin_manual/installation/system_requirements.html
