@@ -1,12 +1,12 @@
 ---
-boilerplates: 2
-slug: infisical
-name: Infisical
-description: Open-source secrets management platform for teams and homelabs, including PostgreSQL, Redis, SMTP, and Traefik-friendly Docker Compose configuration.
-tags: [secrets, postgresql, redis, traefik, kubernetes, helm, infisical, cli, apt, ansible]
-icon: selfhst:infisical
-color: default
-draft: false
+boilerplates:
+  slug: infisical
+  name: Infisical
+  description: Open-source secrets management platform for teams and homelabs, including PostgreSQL, Redis, SMTP, and Traefik-friendly Docker Compose configuration.
+  tags: [secrets, postgresql, redis, traefik, kubernetes, helm, infisical, cli, apt, ansible]
+  icon: selfhst:infisical
+  color: default
+  draft: false
 ---
 # Infisical
 

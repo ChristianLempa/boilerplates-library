@@ -1,12 +1,12 @@
 ---
-boilerplates: 2
-slug: mem0
-name: Mem0
-description: Self-host the Mem0 REST API with authenticated access, PostgreSQL and OpenAI-compatible models.
-tags: [docker, ai, postgres, traefik]
-icon: lucide:brain-circuit
-color: violet
-draft: true
+boilerplates:
+  slug: mem0
+  name: Mem0
+  description: Self-host the Mem0 REST API with authenticated access, PostgreSQL and OpenAI-compatible models.
+  tags: [docker, ai, postgres, traefik]
+  icon: lucide:brain-circuit
+  color: violet
+  draft: true
 ---
 # Mem0
 

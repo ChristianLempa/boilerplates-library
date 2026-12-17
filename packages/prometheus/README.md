@@ -1,12 +1,12 @@
 ---
-boilerplates: 2
-slug: prometheus
-name: Prometheus
-description: Open-source systems monitoring and alerting toolkit. Collects and stores metrics as time series data, with a powerful query language (PromQL) and integration with visualization tools like Grafana.
-tags: [traefik, authentik]
-icon: selfhst:prometheus
-color: orange
-draft: false
+boilerplates:
+  slug: prometheus
+  name: Prometheus
+  description: Open-source systems monitoring and alerting toolkit. Collects and stores metrics as time series data, with a powerful query language (PromQL) and integration with visualization tools like Grafana.
+  tags: [traefik, authentik]
+  icon: selfhst:prometheus
+  color: orange
+  draft: false
 ---
 # Prometheus
 

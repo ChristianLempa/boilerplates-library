@@ -1,12 +1,12 @@
 ---
-boilerplates: 2
-slug: litellm
-name: LiteLLM
-description: Serve local Ollama and hosted models through one OpenAI-compatible API, with optional PostgreSQL-backed virtual keys and an Admin UI.
-tags: [ai, docker, traefik, database]
-icon: selfhst:litellm-light
-color: blue
-draft: true
+boilerplates:
+  slug: litellm
+  name: LiteLLM
+  description: Serve local Ollama and hosted models through one OpenAI-compatible API, with optional PostgreSQL-backed virtual keys and an Admin UI.
+  tags: [ai, docker, traefik, database]
+  icon: selfhst:litellm-light
+  color: blue
+  draft: true
 ---
 # LiteLLM
 

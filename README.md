@@ -8,7 +8,7 @@ It contains a growing collection of templates for homelabs and self-hosted infra
 
 ## Service packages
 
-Browse [`packages/`](packages/) by service or workflow. Each directory is one Boilerplates 0.3.0 template. Start with its `README.md` for prerequisites, deployment options and files that belong together. The files are already at their final relative paths.
+Browse [`packages/`](packages/) by service or workflow. Each directory is one Boilerplates template. Start with its `README.md` for prerequisites, deployment options and files that belong together. The files are already at their final relative paths.
 
 | Output | Location under `packages/<service>/` |
 | --- | --- |
@@ -24,7 +24,7 @@ Browse [`packages/`](packages/) by service or workflow. Each directory is one Bo
 
 ## How To Use
 
-Use the [Boilerplates app or standalone CLI](https://github.com/christianlempa/boilerplates) with support for the **0.3.0** source format. In the app, set your Git Library source path to `packages` with recursive discovery off. Each service has one slug, exactly its directory name. For example, `packages/traefik/` uses `traefik` for Compose, Swarm and Helm.
+Use the [Boilerplates app or standalone CLI](https://github.com/christianlempa/boilerplates) with support for [nested README front matter](#authoring-a-package). In the app, set your Git Library source path to `packages` with recursive discovery off. Each service has one slug, exactly its directory name. For example, `packages/traefik/` uses `traefik` for Compose, Swarm and Helm.
 
 Open a service, review its guide and customize the inputs. Filtering the form to a file doesn't limit a whole-package download: other outputs can still need values. Generate the package, then use just the deployment option and companion files you need.
 
@@ -47,10 +47,10 @@ Create one directory under `packages/`. Start `README.md` at the first byte with
 
 ```markdown
 ---
-boilerplates: 2
-slug: web-server
-name: Web Server
-draft: true
+boilerplates:
+  slug: web-server
+  name: Web Server
+  draft: true
 ---
 # Web Server
 
@@ -59,7 +59,9 @@ Run a web server on an available host port. Use `docker/compose.yaml`.
 
 Use the lowercase service directory name as the slug. For example, `packages/web-server/` uses `web-server` whether it contains Docker files, Helm values or both. Changing an existing slug changes its Git sync identity, so treat a rename as a separate migration.
 
-Use one unindented line per identity field, a capitalized display name and an explicit Boolean `draft`. Keep the guide nonempty. The header identifies the package; only the body is rendered. Write prerequisites, companion paths and use steps in the guide. Keep maintainer notes and tests outside the service directory. Use regular UTF-8 files, no symlinks, separate manifest or enclosing payload directory.
+Use `boilerplates:` as the only top-level key. Don't add a version. Indent all metadata, including optional fields like `description` and `tags`, two spaces under that key. Write `slug`, `name` and `draft` on separate lines, with a capitalized display name and an explicit Boolean `draft`.
+
+Keep the guide nonempty. The header identifies the package; only the body is rendered. Write prerequisites, companion paths and use steps in the guide. Keep maintainer notes and tests outside the service directory. Use regular UTF-8 files, no symlinks, separate manifest or enclosing payload directory.
 
 Define inputs in the files that use them. For example, in `docker/compose.yaml`:
 
@@ -173,7 +175,7 @@ If you want to contribute a new template or improve an existing one, keep the te
 
 ### Validate your checkout
 
-Run these offline checks from the library root with **Python 3.9+** (standard library only). The [collection check](tests/check_manifests.py) also needs the **standalone Go CLI** from [Boilerplates](https://github.com/christianlempa/boilerplates) with 0.3.0 support. Omit `--cli` to use `boilerplates` on `PATH`. The [Helm metadata check](tests/check_helm_metadata.py) needs only Python.
+Run these offline checks from the library root with **Python 3.9+** (standard library only). The [collection check](tests/check_manifests.py) also needs the **standalone Go CLI** from [Boilerplates](https://github.com/christianlempa/boilerplates) with support for nested README front matter. Omit `--cli` to use `boilerplates` on `PATH`. The [Helm metadata check](tests/check_helm_metadata.py) needs only Python.
 
 ```sh
 python3 tests/check_manifests.py --cli /path/to/boilerplates

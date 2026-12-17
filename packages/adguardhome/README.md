@@ -1,12 +1,12 @@
 ---
-boilerplates: 2
-slug: adguardhome
-name: AdGuard Home
-description: "Network-wide DNS-based ad and tracker blocker. AdGuard Home operates as a DNS server that blocks tracking domains, with support for DNS-over-HTTPS, DNS-over-TLS, DNS-over-QUIC, parental controls, and safe browsing filters."
-tags: [traefik, network, volume]
-icon: selfhst:adguard-home-light
-color: emerald
-draft: false
+boilerplates:
+  slug: adguardhome
+  name: AdGuard Home
+  description: "Network-wide DNS-based ad and tracker blocker. AdGuard Home operates as a DNS server that blocks tracking domains, with support for DNS-over-HTTPS, DNS-over-TLS, DNS-over-QUIC, parental controls, and safe browsing filters."
+  tags: [traefik, network, volume]
+  icon: selfhst:adguard-home-light
+  color: emerald
+  draft: false
 ---
 # AdGuard Home
 

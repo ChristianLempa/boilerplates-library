@@ -1,12 +1,12 @@
 ---
-boilerplates: 2
-slug: homeassistant
-name: Home Assistant
-description: Open-source smart home automation platform that puts local control and privacy first. Supports thousands of devices and integrations.
-tags: []
-icon: simple-icons:homeassistant
-color: sky
-draft: false
+boilerplates:
+  slug: homeassistant
+  name: Home Assistant
+  description: Open-source smart home automation platform that puts local control and privacy first. Supports thousands of devices and integrations.
+  tags: []
+  icon: simple-icons:homeassistant
+  color: sky
+  draft: false
 ---
 # Home Assistant
 

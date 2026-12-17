@@ -1,12 +1,12 @@
 ---
-boilerplates: 2
-slug: proxmox
-name: Proxmox VE
-description: Terraform for Proxmox VMs and containers, plus Packer builds for guest images.
-tags: [proxmox, provider, terraform, packer, ubuntu, cloud-init]
-icon: selfhst:proxmox
-color: orange
-draft: false
+boilerplates:
+  slug: proxmox
+  name: Proxmox VE
+  description: Terraform for Proxmox VMs and containers, plus Packer builds for guest images.
+  tags: [proxmox, provider, terraform, packer, ubuntu, cloud-init]
+  icon: selfhst:proxmox
+  color: orange
+  draft: false
 ---
 # Proxmox VE
 

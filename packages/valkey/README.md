@@ -1,12 +1,12 @@
 ---
-boilerplates: 2
-slug: valkey
-name: Valkey
-description: Standalone Valkey with named users, optional mutual TLS, memory limits and configurable persistence.
-tags: [docker, valkey, cache, database, tls]
-icon: selfhst:valkey
-color: blue
-draft: true
+boilerplates:
+  slug: valkey
+  name: Valkey
+  description: Standalone Valkey with named users, optional mutual TLS, memory limits and configurable persistence.
+  tags: [docker, valkey, cache, database, tls]
+  icon: selfhst:valkey
+  color: blue
+  draft: true
 ---
 # Valkey
 

@@ -1,12 +1,12 @@
 ---
-boilerplates: 2
-slug: cert-manager
-name: Cert Manager
-description: Helm values, ACME issuers, certificates, and the optional Netcup DNS webhook.
-tags: [cert-manager, netcup, dns01, webhook, tls, certificate, acme, letsencrypt, secret]
-icon: selfhst:cert-manager-light
-color: blue
-draft: false
+boilerplates:
+  slug: cert-manager
+  name: Cert Manager
+  description: Helm values, ACME issuers, certificates, and the optional Netcup DNS webhook.
+  tags: [cert-manager, netcup, dns01, webhook, tls, certificate, acme, letsencrypt, secret]
+  icon: selfhst:cert-manager-light
+  color: blue
+  draft: false
 ---
 # Cert Manager
 

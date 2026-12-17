@@ -1,12 +1,12 @@
 ---
-boilerplates: 2
-slug: dockhand
-name: Dockhand
-description: Modern Docker management UI with Compose stack support, Git-based stack deployments, and optional OIDC authentication.
-tags: [traefik, postgresql, sqlite]
-icon: selfhst:dockhand-light
-color: orange
-draft: false
+boilerplates:
+  slug: dockhand
+  name: Dockhand
+  description: Modern Docker management UI with Compose stack support, Git-based stack deployments, and optional OIDC authentication.
+  tags: [traefik, postgresql, sqlite]
+  icon: selfhst:dockhand-light
+  color: orange
+  draft: false
 ---
 # Dockhand
 

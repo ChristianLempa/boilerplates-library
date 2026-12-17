@@ -1,12 +1,12 @@
 ---
-boilerplates: 2
-slug: authentik
-name: Authentik
-description: Open-source Identity Provider (IdP) that supports OAuth2, SAML, LDAP, and SCIM for single sign-on and user authentication across your applications.
-tags: [traefik, volume]
-icon: selfhst:authentik
-color: orange
-draft: false
+boilerplates:
+  slug: authentik
+  name: Authentik
+  description: Open-source Identity Provider (IdP) that supports OAuth2, SAML, LDAP, and SCIM for single sign-on and user authentication across your applications.
+  tags: [traefik, volume]
+  icon: selfhst:authentik
+  color: orange
+  draft: false
 ---
 # Authentik
 

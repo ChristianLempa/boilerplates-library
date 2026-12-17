@@ -1,12 +1,12 @@
 ---
-boilerplates: 2
-slug: arcane
-name: Arcane
-description: "Arcane server and remote agent deployments for managing Docker environments."
-tags: [docker, management, traefik, agent]
-icon: selfhst:arcane
-color: violet
-draft: false
+boilerplates:
+  slug: arcane
+  name: Arcane
+  description: "Arcane server and remote agent deployments for managing Docker environments."
+  tags: [docker, management, traefik, agent]
+  icon: selfhst:arcane
+  color: violet
+  draft: false
 ---
 # Arcane
 

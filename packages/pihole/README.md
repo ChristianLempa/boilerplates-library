@@ -1,12 +1,12 @@
 ---
-boilerplates: 2
-slug: pihole
-name: Pi-hole
-description: Network-wide DNS-based ad and tracker blocker that acts as a DNS sinkhole. Filters content at the DNS level for all devices on your network.
-tags: [traefik, network, volume]
-icon: selfhst:pi-hole
-color: rose
-draft: false
+boilerplates:
+  slug: pihole
+  name: Pi-hole
+  description: Network-wide DNS-based ad and tracker blocker that acts as a DNS sinkhole. Filters content at the DNS level for all devices on your network.
+  tags: [traefik, network, volume]
+  icon: selfhst:pi-hole
+  color: rose
+  draft: false
 ---
 # Pi-hole
 

@@ -1,12 +1,12 @@
 ---
-boilerplates: 2
-slug: redis
-name: Redis
-description: Standalone Redis with named users, optional mutual TLS, memory limits and configurable persistence.
-tags: [docker, redis, cache, database, tls]
-icon: simple-icons:redis
-color: rose
-draft: true
+boilerplates:
+  slug: redis
+  name: Redis
+  description: Standalone Redis with named users, optional mutual TLS, memory limits and configurable persistence.
+  tags: [docker, redis, cache, database, tls]
+  icon: simple-icons:redis
+  color: rose
+  draft: true
 ---
 # Redis
 

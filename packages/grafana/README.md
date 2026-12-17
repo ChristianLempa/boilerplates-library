@@ -1,12 +1,12 @@
 ---
-boilerplates: 2
-slug: grafana
-name: Grafana
-description: Open-source observability platform for visualizing and analyzing metrics, logs, and traces from various data sources through flexible, customizable dashboards.
-tags: [traefik, authentik]
-icon: selfhst:grafana
-color: orange
-draft: false
+boilerplates:
+  slug: grafana
+  name: Grafana
+  description: Open-source observability platform for visualizing and analyzing metrics, logs, and traces from various data sources through flexible, customizable dashboards.
+  tags: [traefik, authentik]
+  icon: selfhst:grafana
+  color: orange
+  draft: false
 ---
 # Grafana
 

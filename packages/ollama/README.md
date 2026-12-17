@@ -1,12 +1,12 @@
 ---
-boilerplates: 2
-slug: ollama
-name: Ollama
-description: Local model serving with CPU or GPU acceleration, persistent models and optional authenticated Traefik routing.
-tags: [docker, ollama, ai, gpu, traefik]
-icon: simple-icons:ollama
-color: default
-draft: true
+boilerplates:
+  slug: ollama
+  name: Ollama
+  description: Local model serving with CPU or GPU acceleration, persistent models and optional authenticated Traefik routing.
+  tags: [docker, ollama, ai, gpu, traefik]
+  icon: simple-icons:ollama
+  color: default
+  draft: true
 ---
 # Ollama
 

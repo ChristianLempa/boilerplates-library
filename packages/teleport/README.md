@@ -1,12 +1,12 @@
 ---
-boilerplates: 2
-slug: teleport
-name: "Teleport"
-description: "Runs Teleport in Docker Compose with local auth and proxy services plus a companion Teleport configuration file."
-tags: []
-icon: "selfhst:teleport"
-color: "violet"
-draft: false
+boilerplates:
+  slug: teleport
+  name: "Teleport"
+  description: "Runs Teleport in Docker Compose with local auth and proxy services plus a companion Teleport configuration file."
+  tags: []
+  icon: "selfhst:teleport"
+  color: "violet"
+  draft: false
 ---
 # Teleport
 

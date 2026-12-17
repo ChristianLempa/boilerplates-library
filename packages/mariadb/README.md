@@ -1,12 +1,12 @@
 ---
-boilerplates: 2
-slug: mariadb
-name: MariaDB
-description: Community-developed, open-source relational database management system and drop-in replacement for MySQL.
-tags: []
-icon: selfhst:mariadb
-color: default
-draft: false
+boilerplates:
+  slug: mariadb
+  name: MariaDB
+  description: Community-developed, open-source relational database management system and drop-in replacement for MySQL.
+  tags: []
+  icon: selfhst:mariadb
+  color: default
+  draft: false
 ---
 # MariaDB
 

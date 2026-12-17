@@ -1,12 +1,12 @@
 ---
-boilerplates: 2
-slug: caddy
-name: Caddy
-description: Modern web server and reverse proxy with automatic HTTPS, modular Caddyfile config, and simple presets for static sites or upstream proxying.
-tags: [reverse-proxy, web-server, tls]
-icon: selfhst:caddy
-color: sky
-draft: false
+boilerplates:
+  slug: caddy
+  name: Caddy
+  description: Modern web server and reverse proxy with automatic HTTPS, modular Caddyfile config, and simple presets for static sites or upstream proxying.
+  tags: [reverse-proxy, web-server, tls]
+  icon: selfhst:caddy
+  color: sky
+  draft: false
 ---
 # Caddy
 

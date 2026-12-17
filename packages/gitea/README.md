@@ -1,12 +1,12 @@
 ---
-boilerplates: 2
-slug: gitea
-name: Gitea
-description: Lightweight, self-hosted Git service with a web interface for repository hosting, code review, issue tracking, and team collaboration. Written in Go.
-tags: [traefik]
-icon: simple-icons:gitea
-color: emerald
-draft: false
+boilerplates:
+  slug: gitea
+  name: Gitea
+  description: Lightweight, self-hosted Git service with a web interface for repository hosting, code review, issue tracking, and team collaboration. Written in Go.
+  tags: [traefik]
+  icon: simple-icons:gitea
+  color: emerald
+  draft: false
 ---
 # Gitea
 

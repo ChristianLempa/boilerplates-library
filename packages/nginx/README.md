@@ -1,12 +1,12 @@
 ---
-boilerplates: 2
-slug: nginx
-name: Nginx
-description: High-performance web server, reverse proxy, and load balancer known for stability, low resource consumption, and simple configuration.
-tags: [traefik]
-icon: simple-icons:nginx
-color: emerald
-draft: false
+boilerplates:
+  slug: nginx
+  name: Nginx
+  description: High-performance web server, reverse proxy, and load balancer known for stability, low resource consumption, and simple configuration.
+  tags: [traefik]
+  icon: simple-icons:nginx
+  color: emerald
+  draft: false
 ---
 # Nginx
 

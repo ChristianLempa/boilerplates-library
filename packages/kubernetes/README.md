@@ -1,12 +1,12 @@
 ---
-boilerplates: 2
-slug: kubernetes
-name: Kubernetes Resources
-description: Independent examples for Kubernetes workloads, networking, storage, and access.
-tags: []
-icon: simple-icons:kubernetes
-color: blue
-draft: false
+boilerplates:
+  slug: kubernetes
+  name: Kubernetes Resources
+  description: Independent examples for Kubernetes workloads, networking, storage, and access.
+  tags: []
+  icon: simple-icons:kubernetes
+  color: blue
+  draft: false
 ---
 # Kubernetes Resources
 

@@ -1,12 +1,12 @@
 ---
-boilerplates: 2
-slug: homepage
-name: Homepage
-description: Modern, fully static, fast application dashboard with integrations for over 100 services and translations into multiple languages.
-tags: [traefik, volume_modes]
-icon: selfhst:homepage
-color: sky
-draft: false
+boilerplates:
+  slug: homepage
+  name: Homepage
+  description: Modern, fully static, fast application dashboard with integrations for over 100 services and translations into multiple languages.
+  tags: [traefik, volume_modes]
+  icon: selfhst:homepage
+  color: sky
+  draft: false
 ---
 # Homepage
 

@@ -49,11 +49,11 @@ def check_package(package, result):
     path = package / "README.md"
     header, has_body = readme_parts(path)
     # The CLI validates YAML but accepts an unmarked local folder or a missing
-    # slug. Require explicit, single-line identity fields for this Git library.
+    # slug. Require the collection's block layout and explicit identity fields.
+    if not re.fullmatch(r"boilerplates:\n(?:  .*\n|\n)+", header) or not has_body:
+        raise SystemExit(f"{path}: expected nested boilerplates: front matter and a nonempty guide")
     fields = {key: re.split(r"[ \t]+#", value, 1)[0].strip()
-              for key, value in re.findall(r"^([a-z]+):[ \t]+(.+)$", header, re.M)}
-    if fields.get("boilerplates") != "2" or not has_body:
-        raise SystemExit(f"{path}: expected boilerplates: 2 front matter and a nonempty guide")
+              for key, value in re.findall(r"^  (slug|name|draft):[ \t]+(.+)$", header, re.M)}
     if fields.get("draft") not in ("true", "false"):
         raise SystemExit(f"{path}: specify draft: true or draft: false")
     if not fields.get("name", "").lstrip("'\"")[:1].isupper():

@@ -1,12 +1,12 @@
 ---
-boilerplates: 2
-slug: pgadmin
-name: PgAdmin 4
-description: Manage PostgreSQL with pgAdmin 4 on Docker Compose or Swarm, with optional Traefik HTTPS and OpenID Connect.
-tags: [docker, swarm, pgadmin, postgresql, database, traefik, oidc]
-icon: selfhst:pgadmin
-color: blue
-draft: true
+boilerplates:
+  slug: pgadmin
+  name: PgAdmin 4
+  description: Manage PostgreSQL with pgAdmin 4 on Docker Compose or Swarm, with optional Traefik HTTPS and OpenID Connect.
+  tags: [docker, swarm, pgadmin, postgresql, database, traefik, oidc]
+  icon: selfhst:pgadmin
+  color: blue
+  draft: true
 ---
 # pgAdmin 4
 

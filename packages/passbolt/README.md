@@ -1,12 +1,12 @@
 ---
-boilerplates: 2
-slug: passbolt
-name: Passbolt
-description: Open-source password manager designed for teams and businesses. Provides secure storage, sharing, and collaborative management of passwords and sensitive information.
-tags: [traefik, database]
-icon: selfhst:passbolt
-color: rose
-draft: false
+boilerplates:
+  slug: passbolt
+  name: Passbolt
+  description: Open-source password manager designed for teams and businesses. Provides secure storage, sharing, and collaborative management of passwords and sensitive information.
+  tags: [traefik, database]
+  icon: selfhst:passbolt
+  color: rose
+  draft: false
 ---
 # Passbolt
 

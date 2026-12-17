@@ -1,12 +1,12 @@
 ---
-boilerplates: 2
-slug: loki
-name: Loki
-description: Horizontally scalable, multi-tenant log aggregation system by Grafana, inspired by Prometheus. Indexes metadata rather than log content for efficient storage.
-tags: [traefik, authentik]
-icon: selfhst:loki
-color: amber
-draft: false
+boilerplates:
+  slug: loki
+  name: Loki
+  description: Horizontally scalable, multi-tenant log aggregation system by Grafana, inspired by Prometheus. Indexes metadata rather than log content for efficient storage.
+  tags: [traefik, authentik]
+  icon: selfhst:loki
+  color: amber
+  draft: false
 ---
 # Loki
 

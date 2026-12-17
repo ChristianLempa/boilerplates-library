@@ -1,12 +1,12 @@
 ---
-boilerplates: 2
-slug: semaphoreui
-name: Semaphore UI
-description: Modern web UI for Ansible automation with task scheduling, inventory management, and playbook execution. Ideal for teams who want a user-friendly way to run and monitor Ansible.
-tags: [traefik, database]
-icon: selfhst:semaphore-ui-light
-color: cyan
-draft: false
+boilerplates:
+  slug: semaphoreui
+  name: Semaphore UI
+  description: Modern web UI for Ansible automation with task scheduling, inventory management, and playbook execution. Ideal for teams who want a user-friendly way to run and monitor Ansible.
+  tags: [traefik, database]
+  icon: selfhst:semaphore-ui-light
+  color: cyan
+  draft: false
 ---
 # Semaphore UI
 

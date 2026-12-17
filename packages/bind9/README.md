@@ -1,12 +1,12 @@
 ---
-boilerplates: 2
-slug: bind9
-name: BIND 9
-description: The most widely used authoritative and recursive DNS server. This template includes example zones, TSIG authentication for secure zone transfers, and DNSSEC support.
-tags: [network, volume]
-icon: selfhst:bind-9
-color: blue
-draft: false
+boilerplates:
+  slug: bind9
+  name: BIND 9
+  description: The most widely used authoritative and recursive DNS server. This template includes example zones, TSIG authentication for secure zone transfers, and DNSSEC support.
+  tags: [network, volume]
+  icon: selfhst:bind-9
+  color: blue
+  draft: false
 ---
 # BIND 9
 

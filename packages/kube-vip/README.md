@@ -1,12 +1,12 @@
 ---
-boilerplates: 2
-slug: kube-vip
-name: Kube-vip
-description: Practical kube-vip DaemonSet bootstrap with RBAC for control-plane virtual IPs and optional Service LoadBalancer handling in bare-metal clusters.
-tags: []
-icon: mdi:ip-network-outline
-color: rose
-draft: true
+boilerplates:
+  slug: kube-vip
+  name: Kube-vip
+  description: Practical kube-vip DaemonSet bootstrap with RBAC for control-plane virtual IPs and optional Service LoadBalancer handling in bare-metal clusters.
+  tags: []
+  icon: mdi:ip-network-outline
+  color: rose
+  draft: true
 ---
 # Kube-vip
 

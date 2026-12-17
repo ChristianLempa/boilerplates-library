@@ -1,12 +1,12 @@
 ---
-boilerplates: 2
-slug: renovate
-name: Renovate
-description: Self-hosted Mend Renovate CE worker for GitLab that scans repositories and opens dependency update merge requests.
-tags: [traefik]
-icon: selfhst:mend-renovate
-color: blue
-draft: false
+boilerplates:
+  slug: renovate
+  name: Renovate
+  description: Self-hosted Mend Renovate CE worker for GitLab that scans repositories and opens dependency update merge requests.
+  tags: [traefik]
+  icon: selfhst:mend-renovate
+  color: blue
+  draft: false
 ---
 # Renovate
 

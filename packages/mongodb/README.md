@@ -1,12 +1,12 @@
 ---
-boilerplates: 2
-slug: mongodb
-name: MongoDB
-description: Run a standalone MongoDB database with authenticated application access, optional TLS and a Bash backup script.
-tags: [docker, mongodb, database, backup, bash]
-icon: simple-icons:mongodb
-color: emerald
-draft: true
+boilerplates:
+  slug: mongodb
+  name: MongoDB
+  description: Run a standalone MongoDB database with authenticated application access, optional TLS and a Bash backup script.
+  tags: [docker, mongodb, database, backup, bash]
+  icon: simple-icons:mongodb
+  color: emerald
+  draft: true
 ---
 # MongoDB
 

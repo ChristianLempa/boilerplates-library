@@ -1,12 +1,12 @@
 ---
-boilerplates: 2
-slug: checkmk
-name: Checkmk
-description: Checkmk deployment, agent installation, and host registration.
-tags: [traefik]
-icon: selfhst:checkmk
-color: emerald
-draft: false
+boilerplates:
+  slug: checkmk
+  name: Checkmk
+  description: Checkmk deployment, agent installation, and host registration.
+  tags: [traefik]
+  icon: selfhst:checkmk
+  color: emerald
+  draft: false
 ---
 # Checkmk
 

@@ -1,12 +1,12 @@
 ---
-boilerplates: 2
-slug: kestra
-name: Kestra
-description: Runs Kestra in Docker Compose with a companion configuration file, PostgreSQL datasource settings, and persistent storage.
-tags: []
-icon: selfhst:kestra
-color: violet
-draft: true
+boilerplates:
+  slug: kestra
+  name: Kestra
+  description: Runs Kestra in Docker Compose with a companion configuration file, PostgreSQL datasource settings, and persistent storage.
+  tags: []
+  icon: selfhst:kestra
+  color: violet
+  draft: true
 ---
 # Kestra
 

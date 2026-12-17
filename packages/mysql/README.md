@@ -1,12 +1,12 @@
 ---
-boilerplates: 2
-slug: mysql
-name: MySQL
-description: Deploy MySQL with Docker Compose or back up an existing MySQL or MariaDB container with Bash.
-tags: [docker, backup, mysql, mariadb, database, bash]
-icon: selfhst:mysql
-color: blue
-draft: false
+boilerplates:
+  slug: mysql
+  name: MySQL
+  description: Deploy MySQL with Docker Compose or back up an existing MySQL or MariaDB container with Bash.
+  tags: [docker, backup, mysql, mariadb, database, bash]
+  icon: selfhst:mysql
+  color: blue
+  draft: false
 ---
 # MySQL
 

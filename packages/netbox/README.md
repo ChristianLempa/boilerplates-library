@@ -1,12 +1,12 @@
 ---
-boilerplates: 2
-slug: netbox
-name: NetBox
-description: NetBox deployment and Terraform configuration for recording a virtual machine in NetBox.
-tags: [traefik, database, email]
-icon: selfhst:netbox
-color: cyan
-draft: false
+boilerplates:
+  slug: netbox
+  name: NetBox
+  description: NetBox deployment and Terraform configuration for recording a virtual machine in NetBox.
+  tags: [traefik, database, email]
+  icon: selfhst:netbox
+  color: cyan
+  draft: false
 ---
 # NetBox
 

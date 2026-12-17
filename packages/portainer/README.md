@@ -1,12 +1,12 @@
 ---
-boilerplates: 2
-slug: portainer
-name: Portainer
-description: Web-based management UI for Docker and Kubernetes environments. Simplifies container, image, network, and volume management through an intuitive interface.
-tags: [traefik, volumes]
-icon: simple-icons:portainer
-color: sky
-draft: false
+boilerplates:
+  slug: portainer
+  name: Portainer
+  description: Web-based management UI for Docker and Kubernetes environments. Simplifies container, image, network, and volume management through an intuitive interface.
+  tags: [traefik, volumes]
+  icon: simple-icons:portainer
+  color: sky
+  draft: false
 ---
 # Portainer
 

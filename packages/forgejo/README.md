@@ -1,12 +1,12 @@
 ---
-boilerplates: 2
-slug: forgejo
-name: Forgejo
-description: Self-hosted lightweight software forge for Git repository hosting, code review, issue tracking, package publishing, and team collaboration.
-tags: [traefik]
-icon: selfhst:forgejo
-color: orange
-draft: false
+boilerplates:
+  slug: forgejo
+  name: Forgejo
+  description: Self-hosted lightweight software forge for Git repository hosting, code review, issue tracking, package publishing, and team collaboration.
+  tags: [traefik]
+  icon: selfhst:forgejo
+  color: orange
+  draft: false
 ---
 # Forgejo
 

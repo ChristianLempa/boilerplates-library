@@ -1,12 +1,12 @@
 ---
-boilerplates: 2
-slug: komodo
-name: Komodo
-description: Build and deployment automation tool for managing Docker deployments, stacks, and builds across multiple servers. Features real-time container monitoring, batch operations, and a web-based management interface.
-tags: [traefik, deployment, automation]
-icon: selfhst:komodo
-color: emerald
-draft: true
+boilerplates:
+  slug: komodo
+  name: Komodo
+  description: Build and deployment automation tool for managing Docker deployments, stacks, and builds across multiple servers. Features real-time container monitoring, batch operations, and a web-based management interface.
+  tags: [traefik, deployment, automation]
+  icon: selfhst:komodo
+  color: emerald
+  draft: true
 ---
 # Komodo
 

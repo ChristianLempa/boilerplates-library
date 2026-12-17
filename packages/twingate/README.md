@@ -1,12 +1,12 @@
 ---
-boilerplates: 2
-slug: twingate
-name: Twingate
-description: Lightweight agent that establishes secure zero-trust connections between your private network and the Twingate service, allowing authorized users to access internal resources without a VPN.
-tags: []
-icon: selfhst:twingate
-color: default
-draft: true
+boilerplates:
+  slug: twingate
+  name: Twingate
+  description: Lightweight agent that establishes secure zero-trust connections between your private network and the Twingate service, allowing authorized users to access internal resources without a VPN.
+  tags: []
+  icon: selfhst:twingate
+  color: default
+  draft: true
 ---
 # Twingate
 

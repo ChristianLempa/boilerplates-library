@@ -1,12 +1,12 @@
 ---
-boilerplates: 2
-slug: alloy
-name: Grafana Alloy
-description: "OpenTelemetry collector by Grafana that collects, processes, and exports metrics and logs to various backends like Prometheus and Loki."
-tags: [traefik]
-icon: selfhst:grafana-alloy
-color: orange
-draft: false
+boilerplates:
+  slug: alloy
+  name: Grafana Alloy
+  description: "OpenTelemetry collector by Grafana that collects, processes, and exports metrics and logs to various backends like Prometheus and Loki."
+  tags: [traefik]
+  icon: selfhst:grafana-alloy
+  color: orange
+  draft: false
 ---
 # Grafana Alloy
 

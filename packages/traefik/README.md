@@ -1,12 +1,12 @@
 ---
-boilerplates: 2
-slug: traefik
-name: "Traefik"
-description: "Traefik deployment variants and Kubernetes route and middleware examples."
-tags: ["reverse-proxy", "traefik"]
-icon: "devicon:traefikproxy"
-color: "cyan"
-draft: true
+boilerplates:
+  slug: traefik
+  name: "Traefik"
+  description: "Traefik deployment variants and Kubernetes route and middleware examples."
+  tags: ["reverse-proxy", "traefik"]
+  icon: "devicon:traefikproxy"
+  color: "cyan"
+  draft: true
 ---
 # Traefik
 

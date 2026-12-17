@@ -1,12 +1,12 @@
 ---
-boilerplates: 2
-slug: cloudflare
-name: Cloudflare
-description: Cloudflare Tunnel connector deployment and Terraform resources for DNS, tunnels, and Access.
-tags: []
-icon: simple-icons:cloudflare
-color: orange
-draft: false
+boilerplates:
+  slug: cloudflare
+  name: Cloudflare
+  description: Cloudflare Tunnel connector deployment and Terraform resources for DNS, tunnels, and Access.
+  tags: []
+  icon: simple-icons:cloudflare
+  color: orange
+  draft: false
 ---
 # Cloudflare
 
