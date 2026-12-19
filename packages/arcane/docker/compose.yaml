@@ -5,7 +5,7 @@ services:
     restart: "<< restart_policy: ["unless-stopped", "always", "on-failure", "no"] | default("unless-stopped") >>"
     <#-# Leave blank for Compose to generate a container name. ##>
     <% input container_name | default("") %>
-    <%- if container_name and (container_name | lower) not in ['true', 'false'] %>
+    <%- if container_name != '' and (container_name | lower) not in ['true', 'false'] %>
     container_name: << container_name >>
     <%- endif %>
     environment:
@@ -50,25 +50,25 @@ services:
       @example https://auth.example.com/application/o/arcane
       ##>
       OIDC_ISSUER_URL: "<< url(auth.oidc_issuer_url) >>"
-      <%- if auth.oidc_provider_name | default("") %>
+      <%- if auth.oidc_provider_name | default("") != "" %>
       OIDC_PROVIDER_NAME: "<< auth.oidc_provider_name >>"
       <%- endif %>
       <#-# Leave blank for openid email profile. Add the groups scope for role mappings.
       @example openid email profile groups
       ##>
-      <%- if auth.oidc_scopes | default("") %>
+      <%- if auth.oidc_scopes | default("") != "" %>
       OIDC_SCOPES: "<< auth.oidc_scopes >>"
       <%- endif %>
       <#-# Claim that carries group membership.
       @example groups
       ##>
-      <%- if auth.oidc_groups_claim | default("") %>
+      <%- if auth.oidc_groups_claim | default("") != "" %>
       OIDC_GROUPS_CLAIM: "<< auth.oidc_groups_claim >>"
       <%- endif %>
       <#-# JSON array mapping provider groups to Arcane roles.
       @example [{"claimValue":"docker-admins","roleId":"role_admin"}]
       ##>
-      <%- if auth.oidc_role_mappings | default("") %>
+      <%- if auth.oidc_role_mappings | default("") != "" %>
       OIDC_ROLE_MAPPINGS: '<< auth.oidc_role_mappings >>'
       <%- endif %>
       <%- endif %>
@@ -80,22 +80,22 @@ services:
       ##>
       <% input storage.data_path | default("") %>
       <## Leave blank to use the service name followed by -data. ##>
-      <% input storage.data_volume | default("") %>
-      <%- if storage.mode == 'bind' and storage.data_path %>
+      <% input storage.data_volume | default(service_name ~ "-data") %>
+      <%- if storage.mode == 'bind' and storage.data_path != '' %>
       - << storage.data_path >>:/app/data
       <%- else %>
-      - << storage.data_volume if storage.data_volume else service_name ~ "-data" >>:/app/data
+      - << storage.data_volume if storage.data_volume != "" else service_name ~ "-data" >>:/app/data
       <%- endif %>
       <#-# Optional host directory for projects and Compose stacks under /app/data/projects. ##>
-      <%- if storage.project_path | default("") %>
+      <%- if storage.project_path | default("") != "" %>
       - << storage.project_path >>:/app/data/projects
       <%- endif %>
       <#-# Optional host directory for the build workspace at /builds. ##>
-      <%- if storage.builds_path | default("") %>
+      <%- if storage.builds_path | default("") != "" %>
       - << storage.builds_path >>:/builds
       <%- endif %>
       <#-# Optional host directory for volume backups at /backups. ##>
-      <%- if storage.backups_path | default("") %>
+      <%- if storage.backups_path | default("") != "" %>
       - << storage.backups_path >>:/backups
       <%- endif %>
     <#-# @traefik Route the manager through an existing Traefik network. ##>
@@ -127,15 +127,15 @@ services:
       - traefik.http.routers.<< service_name >>-https.tls.certresolver=<< traefik.tls_certresolver | default("cloudflare") >>
       <%- endif %>
     <%- endif %>
-<%- if storage.mode == 'volume' or (storage.mode == 'bind' and not storage.data_path) %>
+<%- if storage.mode == 'volume' or (storage.mode == 'bind' and storage.data_path == '') %>
 
 volumes:
-  << storage.data_volume if storage.data_volume else service_name ~ "-data" >>:
+  << storage.data_volume if storage.data_volume != "" else service_name ~ "-data" >>:
     driver: local
 <%- elif storage.mode == 'nfs' %>
 
 volumes:
-  << storage.data_volume if storage.data_volume else service_name ~ "-data" >>:
+  << storage.data_volume if storage.data_volume != "" else service_name ~ "-data" >>:
     driver: local
     driver_opts:
       type: nfs

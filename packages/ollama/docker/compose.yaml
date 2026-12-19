@@ -15,7 +15,7 @@ services:
     environment:
       OLLAMA_HOST: "0.0.0.0:11434"
       <## Disable Ollama cloud inference and web search. Pulling local models still needs outbound access. ##>
-      OLLAMA_NO_CLOUD: "<< local_only | default(true) | lower >>"
+      OLLAMA_NO_CLOUD: "<< bool(local_only) | default(true) >>"
       <## How long to keep an idle model in memory. Zero unloads immediately; -1 keeps it resident.
       @unit seconds
       ##>

@@ -79,7 +79,7 @@ resource "netbird_policy" "<< resource_name if resource_name != "" else 'policy'
   ##>
   description = << policy.description | default("") | tojson >>
 <%- endif %>
-  enabled = << policy.enabled | default(true) | lower >>
+  enabled = << bool(policy.enabled) | default(true) >>
 <%- if rule.source_posture_check_names != "" %>
   source_posture_checks = [for name in local.policy_source_posture_check_names : data.netbird_posture_check.source_posture_checks[name].id]
 <%- endif %>
@@ -88,8 +88,8 @@ resource "netbird_policy" "<< resource_name if resource_name != "" else 'policy'
     name          = "<< rule.name >>"
     action        = "<< rule.action: ["accept", "drop"] | default("accept") >>"
     <## Allow traffic in both directions between the selected groups. ##>
-    bidirectional = << rule.bidirectional | default(true) | lower >>
-    enabled       = << rule.enabled | default(true) | lower >>
+    bidirectional = << bool(rule.bidirectional) | default(true) >>
+    enabled       = << bool(rule.enabled) | default(true) >>
     protocol      = "<< rule.protocol >>"
     sources       = [for name in local.policy_source_group_names : data.netbird_group.policy_groups[name].id]
     destinations  = [for name in local.policy_destination_group_names : data.netbird_group.policy_groups[name].id]

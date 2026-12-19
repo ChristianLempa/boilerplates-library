@@ -27,7 +27,7 @@ services:
       <## Leave blank to append _data to the service name.
       @example checkmk_data
       ##>
-      <% input storage.data_volume | default("") %>
+      <% input storage.data_volume | default(service_name ~ "_data") %>
       - << storage.data_volume if storage.data_volume != "" else service_name ~ "_data" >>:/omd/sites:rw
     <#-# @traefik Route the web UI through Traefik instead of publishing its HTTP port. ##>
     <% input bool(traefik.enabled) | default(false) %>

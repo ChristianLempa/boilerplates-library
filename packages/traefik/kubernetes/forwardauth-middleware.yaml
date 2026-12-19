@@ -11,7 +11,7 @@ spec:
     ##>
     address: "<< url(middleware.address) >>"
     <## @middleware.trust_forward_header Trust X-Forwarded-* headers sent by the previous hop. ##>
-    trustForwardHeader: << bool(middleware.trust_forward_header) | default(true) | lower >>
+    trustForwardHeader: << bool(middleware.trust_forward_header) | default(true) >>
 <#-# @middleware.auth_response_headers_enabled Forward selected headers from the auth response to the upstream service.
 @label Copy response headers
 ##>

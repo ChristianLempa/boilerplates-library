@@ -13,9 +13,9 @@ server:
   logLevel: "<< logging.level: ["debug", "info", "warn", "error"] | default("info") >>"
   logFile: "console"
   dataDir: "/var/lib/netbird"
-  disableAnonymousMetrics: << telemetry.disable_anonymous_metrics | default(false) | lower >>
+  disableAnonymousMetrics: << bool(telemetry.disable_anonymous_metrics) | default(false) >>
   <## Disable automatic updates of the GeoLite database. ##>
-  disableGeoliteUpdate: << geoip.disable_updates | default(false) | lower >>
+  disableGeoliteUpdate: << bool(geoip.disable_updates) | default(false) >>
   auth:
     <%- if traefik.enabled and traefik.tls_enabled %>
     issuer: "https://<< public_hostname >>/oauth2"

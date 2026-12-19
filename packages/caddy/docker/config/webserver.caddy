@@ -11,7 +11,7 @@
 	##>
 	<% input webserver.custom_config_content | default("") %>
 	<%- if webserver.custom_config_content != "" %>
-	<%- for line in webserver.custom_config_content.split('\n') %>
+	<%- for line in webserver.custom_config_content | split('\n') %>
 	<< line >>
 	<%- endfor %>
 	<%- endif %>
@@ -36,7 +36,7 @@
 	<% input reverse_proxy.custom_config_content | default("") %>
 	<%- if reverse_proxy.custom_config_content != "" %>
 	reverse_proxy << reverse_proxy.upstream >> {
-		<%- for line in reverse_proxy.custom_config_content.split('\n') %>
+		<%- for line in reverse_proxy.custom_config_content | split('\n') %>
 		<< line >>
 		<%- endfor %>
 	}

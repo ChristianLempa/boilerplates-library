@@ -7,7 +7,7 @@ infisical:
   enabled: true
   name: << release_name | default("infisical") >>
   <## Keep one replica for initial bootstrap, then scale out after testing. ##>
-  replicaCount: << resources.replicas | default(1) >>
+  replicaCount: << int(resources.replicas) | default(1) >>
 
   image:
     repository: infisical/infisical
@@ -41,11 +41,11 @@ infisical:
     - name: SMTP_USERNAME
       value: "<< email.username >>"
     - name: SMTP_SECURE
-      value: "<< email.secure | lower >>"
+      value: "<< email.secure >>"
     - name: SMTP_REQUIRE_TLS
-      value: "<< email.require_tls | lower >>"
+      value: "<< email.require_tls >>"
     - name: SMTP_IGNORE_TLS
-      value: "<< email.ignore_tls | lower >>"
+      value: "<< email.ignore_tls >>"
     <%- endif %>
 
   autoBootstrap:
@@ -69,7 +69,7 @@ ingress:
   ingressClassName: << ingress.class_name | default("traefik") >>
   nginx:
     <## Install the chart's NGINX controller. Leave off when using an existing ingress controller. ##>
-    enabled: << ingress.nginx_enabled | default(false) | lower >>
+    enabled: << bool(ingress.nginx_enabled) | default(false) >>
   <## Leave empty to omit the Traefik entrypoint annotation. ##>
   <% input ingress.traefik_entrypoint | default("websecure") %>
   annotations:
@@ -97,7 +97,7 @@ ingress:
 
 ingress-nginx:
   <%- if ingress.enabled %>
-  enabled: << ingress.nginx_enabled | lower >>
+  enabled: << ingress.nginx_enabled >>
   <%- else %>
   enabled: false
   <%- endif %>

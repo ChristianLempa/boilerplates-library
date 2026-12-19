@@ -35,14 +35,14 @@ authentik:
     username:<% if email.helm_username != "" %> <% endif %><< email.helm_username | default("") >>
     <## Upgrade SMTP using STARTTLS or leave the connection unencrypted. ##>
     <% input email.helm_encryption: ["none", "starttls"] | default("starttls") %>
-    use_tls: << (email.helm_encryption == 'starttls') | lower >>
+    use_tls: << email.helm_encryption == 'starttls' >>
     <## @email.helm_from_address Sender address for outgoing mail.
     @example authentik@home.arpa
     ##>
     from:<% if email.helm_from_address != "" %> <% endif %><< email.helm_from_address | default("") >>
 <%- endif %>
   error_reporting:
-    enabled: << telemetry.error_reporting | lower >>
+    enabled: << telemetry.error_reporting >>
   log_level: << logging.level: ["trace", "debug", "info", "warning", "error"] | default("error") >>
 server:
   service:

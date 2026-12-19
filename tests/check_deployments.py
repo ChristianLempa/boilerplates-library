@@ -134,9 +134,8 @@ def basic_inputs(items):
         elif kind == "str":
             value = config.get("placeholder") or examples[kind]
         elif kind in ("int", "float"):
-            prefix = "float_" if kind == "float" else ""
-            value = config.get(prefix + "min", examples[kind])
-            value = min(value, config.get(prefix + "max", value))
+            value = config.get("min", examples[kind])
+            value = min(value, config.get("max", value))
         else:
             value = examples[kind]
         result[item["name"]] = value
@@ -311,7 +310,14 @@ def check_n8n(compose_model, stack, v):
 
 def check_postgres(compose_model, stack, v):
     for prefix, model in (("", compose_model), ("swarm_", stack)):
-        service = model["services"]["postgres"]
+        service = model["services"][v["service_name"]]
+        if v["storage.mode"] != "bind":
+            volume = v["service_name"] + "-data"
+            if not prefix:
+                volume = v.get("storage.data_volume") or volume
+            equal(set(model["volumes"]), {volume}, "PostgreSQL data volume")
+            data, = service["volumes"]
+            equal((data["source"], data["target"]), (volume, "/var/lib/postgresql"), "PostgreSQL data mount")
         env = service["environment"]
         equal(env.get("POSTGRES_HOST_AUTH_METHOD"), v["auth.host_auth_method"] or None, "host auth")
         equal(env["POSTGRES_INITDB_ARGS"], v["database.initdb_args"], "initdb flags")
@@ -681,6 +687,12 @@ def downstream(tools, output, package, v):
                 equal(env.get(prefix + "USE_TLS") == "True", starttls, "SMTP STARTTLS")
     elif package == "postgres":
         check_postgres(models["compose.yaml"], models["swarm.compose.yaml"], v)
+    elif package == "uptimekuma":
+        model = models["compose.yaml"]
+        volume = v["storage.data_volume"] or "uptimekuma-data"
+        equal(set(model["volumes"]), {volume}, "Uptime Kuma data volume")
+        data, = model["services"][v["service_name"]]["volumes"]
+        equal((data["source"], data["target"]), (volume, "/app/data"), "Uptime Kuma data mount")
     elif package == "bind9":
         check_bind(tools, docker, models["compose.yaml"], v)
     elif package == "cert-manager":
@@ -777,7 +789,8 @@ def main():
             template = templates[package]
             expected = {Path(path) for path in template["files"]}
             items = [item for group in template["variables"] for item in group["items"]]
-            defaults = {item["name"]: item["default"] for item in items if not item.get("required")}
+            # Only literal defaults are known before rendering. Leave expressions to the CLI.
+            defaults = {item["name"]: item["default"] for item in items if "default" in item}
             ordinary = basic_inputs(items)
             for name, overrides in {"basic": {}, **variants.get(package.name, {})}.items():
                 print(f"Checking {package.name}/{name}", flush=True)

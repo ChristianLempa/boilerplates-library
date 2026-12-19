@@ -91,7 +91,7 @@ services:
       <## @storage.certs_volume Leave empty to use traefik_certs for Compose.
       @example traefik_certs
       ##>
-      <% input storage.certs_volume | default("") %>
+      <% input storage.certs_volume | default("traefik_certs") %>
       - << storage.certs_volume if storage.certs_volume != '' else 'traefik_certs' >>:/var/traefik/certs/:rw
       <%- endif %>
     environment:

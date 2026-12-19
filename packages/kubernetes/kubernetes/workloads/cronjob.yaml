@@ -8,7 +8,7 @@ spec:
   ##>
   schedule: "<< cronjob.schedule | default("0 3 * * *") >>"
   <## @cronjob.suspend Suspend future scheduled runs. ##>
-  suspend: << cronjob.suspend | default(false) | lower >>
+  suspend: << bool(cronjob.suspend) | default(false) >>
   <## @cronjob.concurrency_policy Policy used when a scheduled run overlaps with a previous run. ##>
   concurrencyPolicy: << cronjob.concurrency_policy: ["Allow", "Forbid", "Replace"] | default("Forbid") >>
   <## @cronjob.successful_jobs_history_limit Number of successful Job resources to retain.
@@ -60,7 +60,7 @@ spec:
 <#-# @cronjob.command_enabled Render a custom command list. ##>
 <%- if cronjob.command_enabled | default(false) %>
               <## @cronjob.command_items Entrypoint followed by its arguments, one string per list element. ##>
-              <% input cronjob.command_items | default(["sh", "-c", "echo hello from cronjob"]) %>
+              <% input list(cronjob.command_items) | default(["sh", "-c", "echo hello from cronjob"]) %>
               command:
 <%- for command_item in cronjob.command_items %>
                 - '<< command_item | replace("'", "''") >>'
@@ -69,7 +69,7 @@ spec:
 <#-# @cronjob.args_enabled Render a custom args list. ##>
 <%- if cronjob.args_enabled | default(false) %>
               <## @cronjob.args_items Container arguments, one string per list element. Commas within an argument are preserved. ##>
-              <% input cronjob.args_items | default(["--verbose", "--all"]) %>
+              <% input list(cronjob.args_items) | default(["--verbose", "--all"]) %>
               args:
 <%- for args_item in cronjob.args_items %>
                 - '<< args_item | replace("'", "''") >>'

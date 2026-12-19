@@ -85,7 +85,7 @@ services:
       CSRF_SECRET: ${EXCALIDASH_CSRF_SECRET:?Set EXCALIDASH_CSRF_SECRET}
       API_KEY_HASH_PEPPER: ${EXCALIDASH_API_KEY_HASH_PEPPER:?Set EXCALIDASH_API_KEY_HASH_PEPPER}
       ENABLE_REFRESH_TOKEN_ROTATION: "true"
-      ENABLE_AUDIT_LOGGING: "<< auth.audit_logging | default(true) | lower >>"
+      ENABLE_AUDIT_LOGGING: "<< bool(auth.audit_logging) | default(true) >>"
       <%- if not auth.oidc_enabled or not auth.oidc_enforced %>
       PASSWORD_MIN_LENGTH: "<< int(auth.password_min_length) | min(12) | max(100) | default(12) >>"
       <%- endif %>
@@ -102,13 +102,13 @@ services:
       OIDC_PROVIDER_NAME: << auth.oidc_provider_name | tojson >>
       OIDC_SCOPES: << auth.oidc_scopes | tojson >>
       OIDC_REQUIRE_EMAIL_VERIFIED: "true"
-      OIDC_JIT_PROVISIONING: "<< auth.oidc_jit_provisioning | lower >>"
+      OIDC_JIT_PROVISIONING: "<< auth.oidc_jit_provisioning >>"
       <%- if auth.oidc_admin_groups != "" %>
       OIDC_ADMIN_GROUPS: << auth.oidc_admin_groups | tojson >>
       OIDC_GROUPS_CLAIM: << auth.oidc_groups_claim | pattern("^[^$]+$") | default("groups") | tojson >>
       <%- endif %>
       <%- if auth.oidc_admin_groups == "" and auth.oidc_jit_provisioning %>
-      OIDC_FIRST_USER_ADMIN: "<< auth.oidc_first_user_admin | lower >>"
+      OIDC_FIRST_USER_ADMIN: "<< auth.oidc_first_user_admin >>"
       <%- else %>
       OIDC_FIRST_USER_ADMIN: "false"
       <%- endif %>

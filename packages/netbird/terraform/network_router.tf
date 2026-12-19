@@ -33,11 +33,11 @@ data "netbird_group" "router_peer_groups" {
 
 resource "netbird_network_router" "<< resource_name if resource_name != "" else 'network_router' >>" {
   network_id  = data.netbird_network.router_network.id
-  enabled     = << router.enabled | default(true) | lower >>
+  enabled     = << bool(router.enabled) | default(true) >>
   <## Masquerade routed traffic on the selected peer. ##>
-  masquerade  = << router.masquerade | default(true) | lower >>
+  masquerade  = << bool(router.masquerade) | default(true) >>
   <## Lower metrics give a router higher priority. ##>
-  metric      = << router.metric | default(9999) >>
+  metric      = << int(router.metric) | default(9999) >>
 <%- if router.target_mode == "peer" %>
   peer        = data.netbird_peer.router_peer.id
 <%- endif %>

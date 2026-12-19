@@ -8,7 +8,7 @@ services:
     user: "<< security.user | default("root") >>"
     command:
       - -c
-      - /app/kestra server standalone --worker-thread=<< resources.worker_threads: range(4, 256, 4) | default(128) >> -c config.yaml
+      - /app/kestra server standalone --worker-thread=<< int(resources.worker_threads) | min(4) | max(256) | step(4) | default(128) >> -c config.yaml
     <## Allow Kestra tasks to control the host Docker daemon through its socket. ##>
     volumes:
 <%- if security.docker_socket_enabled | default(true) %>

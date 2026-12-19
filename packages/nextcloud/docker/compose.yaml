@@ -61,7 +61,7 @@ services:
       <## Compose volume shared by the app and cron. Leave empty for nextcloud-data.
       @example nextcloud-data
       ##>
-      <% input storage.data_volume | default("") %>
+      <% input storage.data_volume | default("nextcloud-data") %>
       - << storage.data_volume if storage.data_volume != "" else 'nextcloud-data' >>:/var/www/html
     networks:
       - << service_name >>-backend
@@ -137,7 +137,7 @@ services:
       <## Compose volume for Redis persistence. Leave empty for nextcloud-redis.
       @example nextcloud-redis
       ##>
-      <% input storage.cache_volume | default("") %>
+      <% input storage.cache_volume | default("nextcloud-redis") %>
       - << storage.cache_volume if storage.cache_volume != "" else 'nextcloud-redis' >>:/data
     networks:
       - << service_name >>-backend
@@ -145,7 +145,7 @@ services:
   <## Compose database volume. Leave empty for nextcloud-db.
   @example nextcloud-db
   ##>
-  <% input storage.database_volume | default("") %>
+  <% input storage.database_volume | default("nextcloud-db") %>
   << service_name >>-db:
     <%- if database.type == 'mysql' %>
     # See compatibility matrix for Nextcloud 33

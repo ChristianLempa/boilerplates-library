@@ -50,7 +50,7 @@ services:
       <## Number of app tasks. Multiple nodes require shared Nextcloud storage.
       @unit replicas
       ##>
-      replicas: << swarm.replicas: range(1, 10, 1) | default(1) >>
+      replicas: << int(swarm.replicas) | min(1) | max(10) | step(1) | default(1) >>
       <%- if traefik.enabled %>
       labels:
         - traefik.enable=true

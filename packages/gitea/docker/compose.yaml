@@ -51,7 +51,7 @@ services:
       - "<< network.ssh_port >>:22"
     volumes:
       <## Leave blank to use the service name followed by _data. ##>
-      <% input storage.data_volume | default("") %>
+      <% input storage.data_volume | default(service_name ~ "_data") %>
       - << storage.data_volume if storage.data_volume != "" else service_name ~ "_data" >>:/data
       - /etc/timezone:/etc/timezone:ro
       - /etc/localtime:/etc/localtime:ro
@@ -106,7 +106,7 @@ services:
       retries: 5
     volumes:
       <## Leave blank to derive the database volume from the service name. ##>
-      <% input storage.database_volume | default("") %>
+      <% input storage.database_volume | default(service_name ~ "_db") %>
       - << storage.database_volume if storage.database_volume != "" else service_name ~ "_db" >>:/var/lib/postgresql/data
   <%- elif database.type == 'mysql' and not database.external %>
 

@@ -82,11 +82,11 @@ resource "netbird_reverse_proxy_service" "<< resource_name if resource_name != "
 <%- if service.domain_mode == "custom" %>
   domain = data.netbird_reverse_proxy_domain.custom.domain
 <%- endif %>
-  enabled           = << service.enabled | default(true) | lower >>
+  enabled           = << bool(service.enabled) | default(true) >>
   <## Forward the client's original Host header to the backend. ##>
-  pass_host_header  = << service.pass_host_header | default(false) | lower >>
+  pass_host_header  = << bool(service.pass_host_header) | default(false) >>
   <## Rewrite backend redirects to use the public service domain. ##>
-  rewrite_redirects = << service.rewrite_redirects | default(false) | lower >>
+  rewrite_redirects = << bool(service.rewrite_redirects) | default(false) >>
 
   targets = [{
 <%- if target.type == "peer" %>
@@ -97,9 +97,9 @@ resource "netbird_reverse_proxy_service" "<< resource_name if resource_name != "
     target_id   = data.netbird_network_resource.target_resource.id
     target_type = local.reverse_proxy_target_resource_type
 <%- endif %>
-    port        = << target.port | default(8080) >>
+    port        = << int(target.port) | default(8080) >>
     protocol    = "<< target.protocol: ["http", "https"] | default("http") >>"
-    enabled     = << target.enabled | default(true) | lower >>
+    enabled     = << bool(target.enabled) | default(true) >>
 <#-# Backend IP or domain override. For a subnet, specify a host IP inside the CIDR.
 @example 10.20.30.40
 ##>

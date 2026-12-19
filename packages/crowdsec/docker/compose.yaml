@@ -12,7 +12,7 @@ services:
       <#-# @docker_logs Read matching containers' logs through the host Docker socket. ##>
       <%- if docker_logs.enabled | default(false) %>
       <## Set the group ID that owns the Docker socket on this host. ##>
-      - GID=<< security.docker_socket_gid | default(998) >>
+      - GID=<< int(security.docker_socket_gid) | default(998) >>
       <%- endif %>
       <#-# @console Enroll the engine in CrowdSec Console using ENROLL_KEY at deployment. ##>
       <%- if console.enabled | default(false) %>
@@ -34,7 +34,7 @@ services:
       <## Leave blank to use crowdsec_data for the engine's persistent data.
       @example crowdsec_data
       ##>
-      <% input storage.data_volume | default("") %>
+      <% input storage.data_volume | default("crowdsec_data") %>
       - << storage.data_volume if storage.data_volume != '' else 'crowdsec_data' >>:/var/lib/crowdsec/data
       - /var/log:/var/log-host:ro
       <%- if docker_logs.enabled %>

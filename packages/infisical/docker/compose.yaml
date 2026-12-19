@@ -33,9 +33,9 @@ services:
       - SMTP_USERNAME=${SMTP_USERNAME:-<< email.username >>}
       - SMTP_PASSWORD=${SMTP_PASSWORD:?Set SMTP_PASSWORD}
       <## Use TLS from the start of the connection rather than STARTTLS. ##>
-      - SMTP_SECURE=${SMTP_SECURE:-<< email.secure | default(false) | lower >>}
-      - SMTP_REQUIRE_TLS=${SMTP_REQUIRE_TLS:-<< email.require_tls | default(true) | lower >>}
-      - SMTP_IGNORE_TLS=${SMTP_IGNORE_TLS:-<< email.ignore_tls | default(false) | lower >>}
+      - SMTP_SECURE=${SMTP_SECURE:-<< bool(email.secure) | default(false) >>}
+      - SMTP_REQUIRE_TLS=${SMTP_REQUIRE_TLS:-<< bool(email.require_tls) | default(true) >>}
+      - SMTP_IGNORE_TLS=${SMTP_IGNORE_TLS:-<< bool(email.ignore_tls) | default(false) >>}
       <%- endif %>
     healthcheck:
       test: ["CMD-SHELL", "curl -f http://localhost:8080/api/status || exit 1"]
@@ -113,7 +113,7 @@ services:
       - << storage.base_path >>/postgres:/var/lib/postgresql/data
       <%- elif storage.mode == 'volume' or storage.mode == 'nfs' %>
       <## Leave empty to append _postgres to the service name. ##>
-      <% input storage.database_volume | default("") %>
+      <% input storage.database_volume | default(service_name ~ "_postgres") %>
       - << storage.database_volume if storage.database_volume != "" else service_name ~ "_postgres" >>:/var/lib/postgresql/data
       <%- endif %>
   <%- endif %>
@@ -130,7 +130,7 @@ services:
       - << storage.base_path >>/redis:/data
       <%- elif storage.mode == 'volume' or storage.mode == 'nfs' %>
       <## Leave empty to append _redis to the service name. ##>
-      <% input storage.cache_volume | default("") %>
+      <% input storage.cache_volume | default(service_name ~ "_redis") %>
       - << storage.cache_volume if storage.cache_volume != "" else service_name ~ "_redis" >>:/data
       <%- endif %>
   <%- endif %>

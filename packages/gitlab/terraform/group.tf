@@ -33,12 +33,12 @@ resource "gitlab_group" "<< resource_name if resource_name != "" else "group" >>
   project_creation_level             = "<< groups.project_creation_level >>"
 <% input groups.subgroup_creation_level: ["owner", "maintainer"] | default("maintainer") %>
   subgroup_creation_level            = "<< groups.subgroup_creation_level >>"
-  request_access_enabled             = << groups.request_access_enabled | default(false) | lower >>
-  lfs_enabled                        = << groups.lfs_enabled | default(true) | lower >>
-  require_two_factor_authentication  = << groups.require_two_factor_authentication | default(false) | lower >>
+  request_access_enabled             = << bool(groups.request_access_enabled) | default(false) >>
+  lfs_enabled                        = << bool(groups.lfs_enabled) | default(true) >>
+  require_two_factor_authentication  = << bool(groups.require_two_factor_authentication) | default(false) >>
 <## Hours allowed to set up two-factor authentication.
 @unit hours
 ##>
-  two_factor_grace_period            = << groups.two_factor_grace_period | default(48) >>
-  permanently_remove_on_delete       = << groups.permanently_remove_on_delete | default(false) | lower >>
+  two_factor_grace_period            = << int(groups.two_factor_grace_period) | default(48) >>
+  permanently_remove_on_delete       = << bool(groups.permanently_remove_on_delete) | default(false) >>
 }

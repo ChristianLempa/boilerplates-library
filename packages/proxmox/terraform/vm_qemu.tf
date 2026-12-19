@@ -40,7 +40,7 @@ resource "proxmox_vm_qemu" "<< resource_name if resource_name != '' else 'vmqemu
   define_connection_info = false
 
   <## Create a full clone instead of a linked clone. ##>
-  full_clone = << vm.full_clone | default(true) | lower >>
+  full_clone = << bool(vm.full_clone) | default(true) >>
   <## Name of an existing Proxmox VM template to clone.
   @example pkr-ubuntu-24.04
   ##>
@@ -48,7 +48,7 @@ resource "proxmox_vm_qemu" "<< resource_name if resource_name != '' else 'vmqemu
   clone      = "<< vm.clone_template >>"
 
   <## Start the VM automatically with its node. ##>
-  onboot           = << vm.onboot | default(true) | lower >>
+  onboot           = << bool(vm.onboot) | default(true) >>
   <#-# Proxmox VM startup order and delay.
   @example order=1,up=10
   ##>
@@ -57,7 +57,7 @@ resource "proxmox_vm_qemu" "<< resource_name if resource_name != '' else 'vmqemu
   startup          = "<< vm.startup >>"
 <%- endif %>
   <## Allow the provider to reboot the VM after a configuration change. ##>
-  automatic_reboot = << vm.automatic_reboot | default(false) | lower >>
+  automatic_reboot = << bool(vm.automatic_reboot) | default(false) >>
 
   <## Guest OS type for QEMU. ##>
   qemu_os = "<< vm.os | default('other') >>"
@@ -67,11 +67,11 @@ resource "proxmox_vm_qemu" "<< resource_name if resource_name != '' else 'vmqemu
     <## Virtual CPU cores per socket.
     @unit cores
     ##>
-    cores   = << resources.vm_cpu_cores: range(1, 32, 1) | default(2) >>
+    cores   = << int(resources.vm_cpu_cores) | min(1) | max(32) | step(1) | default(2) >>
     <## Virtual CPU sockets exposed to the guest.
     @unit sockets
     ##>
-    sockets = << resources.vm_cpu_sockets: range(1, 8, 1) | default(1) >>
+    sockets = << int(resources.vm_cpu_sockets) | min(1) | max(8) | step(1) | default(1) >>
     type    = "<< resources.vm_cpu_type | default('host') >>"
   }
 
@@ -79,7 +79,7 @@ resource "proxmox_vm_qemu" "<< resource_name if resource_name != '' else 'vmqemu
   @label VM memory
   @unit MB
   ##>
-  memory  = << resources.vm_memory_mb: range(512, 262144, 512) | default(4096) >>
+  memory  = << int(resources.vm_memory_mb) | min(512) | max(262144) | step(512) | default(4096) >>
   balloon = << resources.vm_memory_mb >>
 
   network {
@@ -110,9 +110,9 @@ resource "proxmox_vm_qemu" "<< resource_name if resource_name != '' else 'vmqemu
           @label VM disk size
           @unit GB
           ##>
-          size      = "<< storage.vm_disk_size_gb: range(8, 4096, 1) | default(32) >>G"
-          iothread  = << storage.vm_disk_iothread | default(true) | lower >>
-          replicate = << storage.vm_disk_replicate | default(true) | lower >>
+          size      = "<< int(storage.vm_disk_size_gb) | min(8) | max(4096) | step(1) | default(32) >>G"
+          iothread  = << bool(storage.vm_disk_iothread) | default(true) >>
+          replicate = << bool(storage.vm_disk_replicate) | default(true) >>
         }
       }
     }

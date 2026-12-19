@@ -11,11 +11,10 @@ services:
     @label Data volume name
     @example uptimekuma-data
     ##>
-    <% input storage.data_volume | default("") %>
+    <% input storage.data_volume | default("uptimekuma-data") %>
     volumes:
-      <%- set data_volume = storage.data_volume if storage.data_volume != "" else "uptimekuma-data" %>
-      - << data_volume >>:/app/data
+      - << storage.data_volume if storage.data_volume != "" else "uptimekuma-data" >>:/app/data
 
 volumes:
-  << data_volume >>:
+  << storage.data_volume if storage.data_volume != "" else "uptimekuma-data" >>:
     driver: local

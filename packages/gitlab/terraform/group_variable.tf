@@ -18,14 +18,14 @@ resource "gitlab_group_variable" "<< resource_name if resource_name != "" else "
   environment_scope = "<< groups.variable_environment_scope | default("*") >>"
 <% input groups.variable_type: ["env_var", "file"] | default("env_var") %>
   variable_type     = "<< groups.variable_type >>"
-  protected         = << groups.variable_protected | default(false) | lower >>
-  masked            = << groups.variable_masked | default(false) | lower >>
+  protected         = << bool(groups.variable_protected) | default(false) >>
+  masked            = << bool(groups.variable_masked) | default(false) >>
 <%- if groups.variable_masked %>
-  hidden            = << groups.variable_hidden | default(false) | lower >>
+  hidden            = << bool(groups.variable_hidden) | default(false) >>
 <%- else %>
   hidden            = false
 <%- endif %>
-  raw               = << groups.variable_raw | default(true) | lower >>
+  raw               = << bool(groups.variable_raw) | default(true) >>
 }
 
 variable "gitlab_group_variable_value" {

@@ -113,19 +113,19 @@ spec:
               value: "<< network.vip_subnet | default("32") >>"
             - name: cp_enable
 <## @control_plane Advertise a floating virtual IP for the Kubernetes API. ##>
-              value: "<< control_plane.enabled | default(true) | lower >>"
+              value: "<< bool(control_plane.enabled) | default(true) >>"
             - name: cp_namespace
               value: "kube-system"
             - name: vip_ddns
               value: "false"
             - name: svc_enable
 <## Watch and advertise Kubernetes Services of type LoadBalancer. ##>
-              value: "<< service.enabled | default(false) | lower >>"
+              value: "<< bool(service.enabled) | default(false) >>"
             - name: svc_election
 <## Elect a separate leader for each Service when service mode is enabled. ##>
-              value: "<< service.election_enabled | default(false) | lower >>"
+              value: "<< bool(service.election_enabled) | default(false) >>"
             - name: vip_leaderelection
-              value: "<< election.enabled | default(true) | lower >>"
+              value: "<< bool(election.enabled) | default(true) >>"
             - name: vip_leaseduration
 <## Seconds before a leader's lease expires. Keep this above the renew deadline. ##>
               value: "<< int(election.lease_duration) | default(5) >>"

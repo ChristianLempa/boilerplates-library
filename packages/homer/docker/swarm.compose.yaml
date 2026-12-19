@@ -25,7 +25,7 @@ services:
       <## Number of Homer tasks to keep running. Direct host ports allow only one task per node.
       @unit replicas
       ##>
-      replicas: << swarm.replicas: range(1, 10, 1) | default(1) >>
+      replicas: << int(swarm.replicas) | min(1) | max(10) | step(1) | default(1) >>
       <%- if swarm.node_hostname != "" %>
       placement:
         constraints:

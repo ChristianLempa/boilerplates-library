@@ -28,7 +28,7 @@ schema_config:
 <#-# Set a positive number of days to enable automatic log expiry. Use 0 to keep logs indefinitely.
 @unit days
 ##>
-<% input logging.retention_days: range(0, 365) | default(0) %>
+<% input int(logging.retention_days) | min(0) | max(365) | default(0) %>
 <%- if logging.retention_days > 0 %>
 
 compactor:

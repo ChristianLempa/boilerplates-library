@@ -94,8 +94,8 @@ email:
   from: << email.helm_from_address | default("") | tojson >>
   <## Use STARTTLS to upgrade SMTP, tls for implicit TLS, or none for unencrypted mail. ##>
   <% input email.helm_encryption: ["none", "starttls", "tls"] | default("starttls") %>
-  useSSL: << (email.helm_encryption == 'tls') | lower >>
-  useTLS: << (email.helm_encryption == 'starttls') | lower >>
+  useSSL: << email.helm_encryption == 'tls' >>
+  useTLS: << email.helm_encryption == 'starttls' >>
 <%- endif %>
 <#-# @cors Limit cross-origin browser requests to selected origins. ##>
 <%- if cors.enabled | default(false) %>
@@ -108,8 +108,8 @@ cors:
 ##>
 <% input cors.origins | default("https://home.arpa") %>
 <%- if cors.origins != "" %>
-<%- for origin in cors.origins.split(',') %>
-<%- if origin | trim %>
+<%- for origin in cors.origins | split(',') %>
+<%- if origin | trim != "" %>
     << origin | trim | tojson >>,
 <%- endif %>
 <%- endfor %>

@@ -24,7 +24,7 @@ Browse [`packages/`](packages/) by service or workflow. Each directory is one Bo
 
 ## How To Use
 
-Use the [Boilerplates app or standalone CLI](https://github.com/christianlempa/boilerplates) with support for [nested README front matter](#authoring-a-package). In the app, set your Git Library source path to `packages` with recursive discovery off. Each service has one slug, exactly its directory name. For example, `packages/traefik/` uses `traefik` for Compose, Swarm and Helm.
+Use the [Boilerplates app or standalone CLI](https://github.com/christianlempa/boilerplates) with support for the `boilerplates/v4` template language and [nested README front matter](#authoring-a-package). In the app, set your Git Library source path to `packages` with recursive discovery off. Each service has one slug, exactly its directory name. For example, `packages/traefik/` uses `traefik` for Compose, Swarm and Helm.
 
 Open a service, review its guide and customize the inputs. Filtering the form to a file doesn't limit a whole-package download: other outputs can still need values. Generate the package, then use just the deployment option and companion files you need.
 
@@ -63,7 +63,7 @@ Use `boilerplates:` as the only top-level key. Don't add a version. Indent all m
 
 Keep the guide nonempty. The header identifies the package; only the body is rendered. Write prerequisites, companion paths and use steps in the guide. Keep maintainer notes and tests outside the service directory. Use regular UTF-8 files, no symlinks, separate manifest or enclosing payload directory.
 
-Define inputs in the files that use them. For example, in `docker/compose.yaml`:
+Declare each input once per package. Put its type, default and constraints together in a file that uses it. Refer to the same key without repeating the declaration in other places, including other files. For example, in `docker/compose.yaml`:
 
 ```yaml
 services:
@@ -77,6 +77,24 @@ services:
 ```
 
 The app and CLI infer a **Network** switch and a bounded integer port. Turning the switch off omits the port mapping. Keep shared inputs unqualified in General; group only related features with dotted keys. Use `<% input … %>` for context that shouldn't emit a value. Defaults apply only to missing inputs; use numbers and Booleans without quotes for those types. An active input without a default needs an answer. The README body is also source, so an unguarded reference there can make an otherwise conditional input required.
+
+Conditions must be Boolean. For an optional string, use a comparison such as `<%- if network.hostname | default("") != "" %>`. To iterate over comma-separated text, use `<%- for name in certificate.dns_names | split(',') %>`. For a bounded number with a fixed increment, use `<< int(dns.ttl) | min(60) | max(86400) | step(60) | default(3600) >>`.
+
+Use typed inputs for numeric comparisons and arithmetic, for example `<% input int(logging.retention_days) | min(0) | default(0) %>`. A comparison with a number doesn't declare the input type. Booleans render as `true` or `false` directly; reserve `lower` for text.
+
+For a volume name that follows the service name, show the suggested value in the form with a computed default. A saved empty string is an explicit answer, so keep the blank-name fallback at both the mount and the volume definition:
+
+```yaml
+services:
+  << service_name | default("web") >>:
+    image: nginx:alpine
+    <% input storage.data_volume | default(service_name ~ "_data") %>
+    volumes:
+      - << storage.data_volume if storage.data_volume != "" else service_name ~ "_data" >>:/usr/share/nginx/html
+
+volumes:
+  << storage.data_volume if storage.data_volume != "" else service_name ~ "_data" >>:
+```
 
 ### Input and section titles
 
@@ -149,6 +167,8 @@ When migrating saved inputs, move `ports_http` to `network.http_port`, `containe
 
 Share a key between Compose and Swarm only when the setting is shared. Keep separate overrides in the same section, for example `network.postgres_port` and `network.swarm_postgres_port`. Use `swarm.mode`, `swarm.replicas` and `swarm.node_hostname` for scheduling.
 
+When upgrading to v4, check the volume name before recreating a service. Where a blank volume key previously selected a fallback, the form now suggests that name. A saved blank still selects the same fallback, and a custom name still wins. For example, PostgreSQL suggests `<service_name>-data` for Compose, but Uptime Kuma keeps `uptimekuma-data` even when you rename the service.
+
 ## Other deployment inputs
 
 Use the same feature names across tools when they describe the same setting. In Helm, `service.type` selects the Kubernetes Service type, `ingress.hostname` names the public host and `storage.pvc_name` selects an existing claim. These are separate from Docker networking, router labels and volume names. Authentik and NetBox have independent `email.helm_*` overrides; Infisical shares its email settings with Compose.
@@ -175,7 +195,7 @@ If you want to contribute a new template or improve an existing one, keep the te
 
 ### Validate your checkout
 
-Run these offline checks from the library root with **Python 3.9+** (standard library only). The [collection check](tests/check_manifests.py) also needs the **standalone Go CLI** from [Boilerplates](https://github.com/christianlempa/boilerplates) with support for nested README front matter. Omit `--cli` to use `boilerplates` on `PATH`. The [Helm metadata check](tests/check_helm_metadata.py) needs only Python.
+Run these offline checks from the library root with **Python 3.9+** (standard library only). The [collection check](tests/check_manifests.py) also needs the **standalone Go CLI** from [Boilerplates](https://github.com/christianlempa/boilerplates) with support for `boilerplates/v4`. Omit `--cli` to use `boilerplates` on `PATH`. The [Helm metadata check](tests/check_helm_metadata.py) needs only Python.
 
 ```sh
 python3 tests/check_manifests.py --cli /path/to/boilerplates

@@ -89,8 +89,8 @@ services:
       <## Leave Compose volume names blank to derive them from the service name.
       @example komodo-data
       ##>
-      <% input storage.data_volume | default("") %>
-      <% input storage.repos_volume | default("") %>
+      <% input storage.data_volume | default(service_name ~ "-data") %>
+      <% input storage.repos_volume | default(service_name ~ "-repos") %>
       - << storage.data_volume if storage.data_volume != "" else service_name ~ "-data" >>:/app/data
       - << storage.repos_volume if storage.repos_volume != "" else service_name ~ "-repos" >>:/app/repos
       <%- endif %>
@@ -140,8 +140,8 @@ services:
       << network.name >>:
     <%- endif %>
     volumes:
-      <% input storage.mongo_data_volume | default("") %>
-      <% input storage.mongo_config_volume | default("") %>
+      <% input storage.mongo_data_volume | default(service_name ~ "-mongo-data") %>
+      <% input storage.mongo_config_volume | default(service_name ~ "-mongo-config") %>
       - << storage.mongo_data_volume if storage.mongo_data_volume != "" else service_name ~ "-mongo-data" >>:/data/db
       - << storage.mongo_config_volume if storage.mongo_config_volume != "" else service_name ~ "-mongo-config" >>:/data/configdb
   <%- elif not database.external and database.type == 'ferretdb' %>
@@ -162,7 +162,7 @@ services:
       << network.name >>:
     <%- endif %>
     volumes:
-      <% input storage.postgres_data_volume | default("") %>
+      <% input storage.postgres_data_volume | default(service_name ~ "-postgres-data") %>
       - << storage.postgres_data_volume if storage.postgres_data_volume != "" else service_name ~ "-postgres-data" >>:/var/lib/postgresql/data
 
   << service_name >>-ferretdb:
@@ -185,7 +185,7 @@ services:
       << network.name >>:
     <%- endif %>
     volumes:
-      <% input storage.ferretdb_state_volume | default("") %>
+      <% input storage.ferretdb_state_volume | default(service_name ~ "-ferretdb-state") %>
       - << storage.ferretdb_state_volume if storage.ferretdb_state_volume != "" else service_name ~ "-ferretdb-state" >>:/state
   <%- endif %>
 <%- if storage.mode == 'volume' or storage.mode == 'nfs' or not database.external %>

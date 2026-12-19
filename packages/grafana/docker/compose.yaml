@@ -66,7 +66,7 @@ services:
       - "<< int(network.http_port) | min(1) | max(65535) | default(3000) >>:3000"
     <%- endif %>
     <## Leave blank to use the service name followed by _data. ##>
-    <% input storage.data_volume | default("") %>
+    <% input storage.data_volume | default(service_name ~ "_data") %>
     volumes:
       - << storage.data_volume if storage.data_volume != "" else service_name ~ "_data" >>:/var/lib/grafana
     <%- if traefik.enabled %>
@@ -107,7 +107,7 @@ services:
       timeout: 10s
       retries: 5
     <## Leave blank to use the service name followed by _db. ##>
-    <% input storage.database_volume | default("") %>
+    <% input storage.database_volume | default(service_name ~ "_db") %>
     volumes:
       - << storage.database_volume if storage.database_volume != "" else service_name ~ "_db" >>:/var/lib/postgresql/data
   <%- endif %>

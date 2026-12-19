@@ -7,7 +7,7 @@ services:
     command: server
     environment:
       - AUTHENTIK_SECRET_KEY=${AUTHENTIK_SECRET_KEY:?Set AUTHENTIK_SECRET_KEY}
-      - AUTHENTIK_ERROR_REPORTING__ENABLED=<< telemetry.error_reporting | default(false) | lower >>
+      - AUTHENTIK_ERROR_REPORTING__ENABLED=<< bool(telemetry.error_reporting) | default(false) >>
       <#-# Use an existing PostgreSQL server instead of starting one with Compose or Helm. ##>
       <%- if database.external | default(false) %>
       <## Hostname reachable by the Compose server and worker.
@@ -66,8 +66,8 @@ services:
       - << storage.base_path | default("/data") >>/data:/data
       - << storage.base_path >>/templates:/templates
       <%- elif storage.mode == 'volume' or storage.mode == 'nfs' %>
-      - << storage.data_volume if storage.data_volume else service_name ~ "_data" >>:/data
-      - << storage.templates_volume if storage.templates_volume else service_name ~ "_templates" >>:/templates
+      - << storage.data_volume if storage.data_volume != "" else service_name ~ "_data" >>:/data
+      - << storage.templates_volume if storage.templates_volume != "" else service_name ~ "_templates" >>:/templates
       <%- endif %>
     <%- if traefik.enabled %>
     labels:
@@ -115,7 +115,7 @@ services:
     command: worker
     environment:
       - AUTHENTIK_SECRET_KEY=${AUTHENTIK_SECRET_KEY:?Set AUTHENTIK_SECRET_KEY}
-      - AUTHENTIK_ERROR_REPORTING__ENABLED=<< telemetry.error_reporting | lower >>
+      - AUTHENTIK_ERROR_REPORTING__ENABLED=<< telemetry.error_reporting >>
       <%- if database.external %>
       - AUTHENTIK_POSTGRESQL__HOST=<< database.host >>
       - AUTHENTIK_POSTGRESQL__PORT=<< database.port >>
@@ -152,9 +152,9 @@ services:
       - << storage.base_path >>/certs:/certs
       - << storage.base_path >>/templates:/templates
       <%- elif storage.mode == 'volume' or storage.mode == 'nfs' %>
-      - << storage.data_volume if storage.data_volume else service_name ~ "_data" >>:/data
-      - << storage.certs_volume if storage.certs_volume else service_name ~ "_certs" >>:/certs
-      - << storage.templates_volume if storage.templates_volume else service_name ~ "_templates" >>:/templates
+      - << storage.data_volume if storage.data_volume != "" else service_name ~ "_data" >>:/data
+      - << storage.certs_volume if storage.certs_volume != "" else service_name ~ "_certs" >>:/certs
+      - << storage.templates_volume if storage.templates_volume != "" else service_name ~ "_templates" >>:/templates
       <%- endif %>
     <%- if not database.external %>
     depends_on:
@@ -181,7 +181,7 @@ services:
       <%- if storage.mode == 'bind' %>
       - << storage.base_path >>/postgres:/var/lib/postgresql/data
       <%- elif storage.mode == 'volume' or storage.mode == 'nfs' %>
-      - << storage.database_volume if storage.database_volume else service_name ~ "_postgres" >>:/var/lib/postgresql/data
+      - << storage.database_volume if storage.database_volume != "" else service_name ~ "_postgres" >>:/var/lib/postgresql/data
       <%- endif %>
   <%- endif %>
 
@@ -193,22 +193,22 @@ networks:
     external: true
   <%- endif %>
 <#-# Optional volume names. Leave empty to derive each name from the service name. ##>
-<% input storage.data_volume | default("") %>
-<% input storage.certs_volume | default("") %>
-<% input storage.templates_volume | default("") %>
-<% input storage.database_volume | default("") %>
+<% input storage.data_volume | default(service_name ~ "_data") %>
+<% input storage.certs_volume | default(service_name ~ "_certs") %>
+<% input storage.templates_volume | default(service_name ~ "_templates") %>
+<% input storage.database_volume | default(service_name ~ "_postgres") %>
 <%- if storage.mode == 'volume' %>
 
 volumes:
   <%- if not database.external %>
-  << storage.database_volume if storage.database_volume else service_name ~ "_postgres" >>:
+  << storage.database_volume if storage.database_volume != "" else service_name ~ "_postgres" >>:
     driver: local
   <%- endif %>
-  << storage.data_volume if storage.data_volume else service_name ~ "_data" >>:
+  << storage.data_volume if storage.data_volume != "" else service_name ~ "_data" >>:
     driver: local
-  << storage.certs_volume if storage.certs_volume else service_name ~ "_certs" >>:
+  << storage.certs_volume if storage.certs_volume != "" else service_name ~ "_certs" >>:
     driver: local
-  << storage.templates_volume if storage.templates_volume else service_name ~ "_templates" >>:
+  << storage.templates_volume if storage.templates_volume != "" else service_name ~ "_templates" >>:
     driver: local
 <%- elif storage.mode == 'nfs' %>
 
@@ -218,26 +218,26 @@ volumes:
 <% input storage.nfs_options | default("rw,nolock,soft") %>
 volumes:
   <%- if not database.external %>
-  << storage.database_volume if storage.database_volume else service_name ~ "_postgres" >>:
+  << storage.database_volume if storage.database_volume != "" else service_name ~ "_postgres" >>:
     driver: local
     driver_opts:
       type: nfs
       o: addr=<< storage.nfs_server >>,nfsvers=4,<< storage.nfs_options >>
       device: ":<< storage.nfs_path >>/postgres"
   <%- endif %>
-  << storage.data_volume if storage.data_volume else service_name ~ "_data" >>:
+  << storage.data_volume if storage.data_volume != "" else service_name ~ "_data" >>:
     driver: local
     driver_opts:
       type: nfs
       o: addr=<< storage.nfs_server >>,nfsvers=4,<< storage.nfs_options >>
       device: ":<< storage.nfs_path >>/data"
-  << storage.certs_volume if storage.certs_volume else service_name ~ "_certs" >>:
+  << storage.certs_volume if storage.certs_volume != "" else service_name ~ "_certs" >>:
     driver: local
     driver_opts:
       type: nfs
       o: addr=<< storage.nfs_server >>,nfsvers=4,<< storage.nfs_options >>
       device: ":<< storage.nfs_path >>/certs"
-  << storage.templates_volume if storage.templates_volume else service_name ~ "_templates" >>:
+  << storage.templates_volume if storage.templates_volume != "" else service_name ~ "_templates" >>:
     driver: local
     driver_opts:
       type: nfs

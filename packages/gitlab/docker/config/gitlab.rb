@@ -87,8 +87,8 @@ gitlab_rails['smtp_password']         = ENV.fetch('GITLAB_SMTP_PASSWORD')
 gitlab_rails['smtp_authentication']   = "login"
 <## Use STARTTLS, implicit TLS (tls), or an unencrypted connection (none). ##>
 <% input email.encryption: ["none", "starttls", "tls"] | default("starttls") %>
-gitlab_rails['smtp_ssl']              = << (email.encryption == 'tls') | lower >>
-gitlab_rails['smtp_enable_starttls_auto'] = << (email.encryption == 'starttls') | lower >>
+gitlab_rails['smtp_ssl']              = << email.encryption == 'tls' >>
+gitlab_rails['smtp_enable_starttls_auto'] = << email.encryption == 'starttls' >>
 <## Sender and reply-to address for notifications.
 @example noreply@example.com
 ##>
@@ -109,15 +109,15 @@ puma['worker_processes'] = 1
 <%- endif %>
 
 # Prometheus monitoring
-prometheus_monitoring['enable'] = << metrics.enabled | default(false) | lower >>
+prometheus_monitoring['enable'] = << bool(metrics.enabled) | default(false) >>
 
 # Default UI settings
 <## Default GitLab UI theme ID (2 for dark mode). ##>
-gitlab_rails['gitlab_default_theme'] = << ui.default_theme | default(2) >>
+gitlab_rails['gitlab_default_theme'] = << int(ui.default_theme) | default(2) >>
 <## Default GitLab color mode ID (2 for dark mode). ##>
-gitlab_rails['gitlab_default_color_mode'] = << ui.default_color_mode | default(2) >>
+gitlab_rails['gitlab_default_color_mode'] = << int(ui.default_color_mode) | default(2) >>
 
 # Product usage data
 <## Disable product usage metrics uploads to GitLab. ##>
-<% input telemetry.disable_usage_data | default(true) %>
-gitlab_rails['initial_gitlab_product_usage_data'] = << (not telemetry.disable_usage_data) | lower >>
+<% input bool(telemetry.disable_usage_data) | default(true) %>
+gitlab_rails['initial_gitlab_product_usage_data'] = << not telemetry.disable_usage_data >>

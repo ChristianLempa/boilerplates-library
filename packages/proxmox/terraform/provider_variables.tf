@@ -15,5 +15,5 @@ variable "proxmox_skip_tls_verify" {
   <## Disable Terraform's certificate verification only for self-signed lab endpoints without a CA bundle.
   @label Skip TLS verification
   ##>
-  default     = << terraform.proxmox_skip_tls_verify | default(false) | lower >>
+  default     = << bool(terraform.proxmox_skip_tls_verify) | default(false) >>
 }

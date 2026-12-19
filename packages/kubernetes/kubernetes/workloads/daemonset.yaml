@@ -78,7 +78,7 @@ spec:
             - name: host-path
               mountPath: << storage.daemonset_mount_path | default("/var/log/host") >>
               <## @storage.daemonset_host_path_read_only Mount the hostPath read-only inside the container. ##>
-              readOnly: << storage.daemonset_host_path_read_only | default(true) | lower >>
+              readOnly: << bool(storage.daemonset_host_path_read_only) | default(true) >>
 <%- endif %>
 <%- if resources.daemonset_enabled | default(false) %>
           resources:

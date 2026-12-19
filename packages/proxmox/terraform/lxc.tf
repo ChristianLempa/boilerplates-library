@@ -25,7 +25,7 @@ resource "proxmox_lxc" "<< resource_name if resource_name != '' else 'lxc' >>" {
   ##>
   <% input lxc.target_node %>
   target_node  = "<< lxc.target_node >>"
-  unprivileged = << security.lxc_unprivileged | default(false) | lower >>
+  unprivileged = << bool(security.lxc_unprivileged) | default(false) >>
   <## Proxmox storage reference for an existing container template.
   @label LXC OS template
   @example local:vztmpl/example.tar.zst
@@ -34,20 +34,20 @@ resource "proxmox_lxc" "<< resource_name if resource_name != '' else 'lxc' >>" {
   ostemplate   = "<< lxc.os_template >>"
 
   <## CPU cores available to the container. ##>
-  cores  = << resources.lxc_cpu_cores: range(1, 32, 1) | default(4) >>
+  cores  = << int(resources.lxc_cpu_cores) | min(1) | max(32) | step(1) | default(4) >>
   <## Set to zero to disable swap for the container.
   @label LXC swap
   @unit MB
   ##>
-  swap   = << resources.lxc_swap_mb: range(0, 65536, 128) | default(512) >>
+  swap   = << int(resources.lxc_swap_mb) | min(0) | max(65536) | step(128) | default(512) >>
   <## RAM allocated to the container.
   @label LXC memory
   @unit MB
   ##>
-  memory = << resources.lxc_memory_mb: range(256, 262144, 256) | default(8192) >>
+  memory = << int(resources.lxc_memory_mb) | min(256) | max(262144) | step(256) | default(8192) >>
 
   <## Start the container after creation. ##>
-  start = << lxc.start | default(true) | lower >>
+  start = << bool(lxc.start) | default(true) >>
 
   rootfs {
     <## Storage pool for the container's root filesystem. ##>
@@ -56,7 +56,7 @@ resource "proxmox_lxc" "<< resource_name if resource_name != '' else 'lxc' >>" {
     @label LXC root disk size
     @unit GB
     ##>
-    size    = "<< storage.lxc_rootfs_size_gb: range(4, 4096, 1) | default(256) >>G"
+    size    = "<< int(storage.lxc_rootfs_size_gb) | min(4) | max(4096) | step(1) | default(256) >>G"
   }
 
   <## DNS server used by the container.

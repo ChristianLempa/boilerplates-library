@@ -308,7 +308,15 @@
     },
     "disposable": { "persistence.mode": "none", "memory.max_mb": 0 }
   },
+  "uptimekuma": {
+    "renamed": { "service_name": "status" },
+    "blank-volume": { "service_name": "status", "storage.data_volume": "" },
+    "custom-volume": { "service_name": "status", "storage.data_volume": "monitor-history" }
+  },
   "postgres": {
+    "renamed": { "service_name": "accounts" },
+    "blank-volume": { "service_name": "accounts", "storage.data_volume": "" },
+    "compose-volume": { "service_name": "accounts", "storage.data_volume": "existing-pgdata" },
     "host": {
       "network.hostname": "postgres",
       "database.initdb_args": "--data-checksums",

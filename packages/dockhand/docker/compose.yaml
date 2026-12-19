@@ -20,7 +20,7 @@ services:
     @label Authentication
     ##>
     <## Disable password login only after verifying single sign-on. ##>
-    <% input auth.disable_local_login | default(false) %>
+    <% input bool(auth.disable_local_login) | default(false) %>
     <%- if database.type == 'postgres' or auth.disable_local_login or security.encryption_enabled or security.uid != 0 or security.gid != 0 %>
     environment:
       <%- if database.type == 'postgres' %>
@@ -42,13 +42,13 @@ services:
       - PGID=<< security.gid >>
       <%- endif %>
       <%- if auth.disable_local_login %>
-      - DISABLE_LOCAL_LOGIN=<< auth.disable_local_login | lower >>
+      - DISABLE_LOCAL_LOGIN=<< auth.disable_local_login >>
       <%- endif %>
     <%- endif %>
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
       <## Leave blank to use dockhand_data. ##>
-      <% input storage.data_volume | default("") %>
+      <% input storage.data_volume | default("dockhand_data") %>
       - << storage.data_volume if storage.data_volume != '' else 'dockhand_data' >>:/app/data
     <#-# @traefik Route HTTP through Traefik instead of publishing a host port. ##>
     <% input traefik.enabled | default(false) %>

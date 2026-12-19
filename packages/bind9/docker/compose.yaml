@@ -51,19 +51,19 @@ services:
       <## Leave empty to derive the config volume name from the service name.
       @example bind9_config
       ##>
-      <% input storage.config_volume | default("") %>
+      <% input storage.config_volume | default(service_name ~ "_config") %>
       <## Leave empty to derive the zone volume name from the service name.
       @example bind9_zones
       ##>
-      <% input storage.zones_volume | default("") %>
-      - << storage.config_volume if storage.config_volume else service_name ~ "_config" >>:/etc/bind
-      - << storage.zones_volume if storage.zones_volume else service_name ~ "_zones" >>:/var/lib/bind
+      <% input storage.zones_volume | default(service_name ~ "_zones") %>
+      - << storage.config_volume if storage.config_volume != "" else service_name ~ "_config" >>:/etc/bind
+      - << storage.zones_volume if storage.zones_volume != "" else service_name ~ "_zones" >>:/var/lib/bind
       <%- endif %>
       <## Leave empty to derive the cache volume name from the service name.
       @example bind9_cache
       ##>
-      <% input storage.cache_volume | default("") %>
-      - << storage.cache_volume if storage.cache_volume else service_name ~ "_cache" >>:/var/cache/bind
+      <% input storage.cache_volume | default(service_name ~ "_cache") %>
+      - << storage.cache_volume if storage.cache_volume != "" else service_name ~ "_cache" >>:/var/cache/bind
       <%- endif %>
 <%- if network.mode == 'bridge' or network.mode == 'macvlan' %>
 
@@ -100,12 +100,12 @@ networks:
 
 volumes:
   <%- if storage.mode == 'volume' %>
-  << storage.config_volume if storage.config_volume else service_name ~ "_config" >>:
+  << storage.config_volume if storage.config_volume != "" else service_name ~ "_config" >>:
     driver: local
-  << storage.zones_volume if storage.zones_volume else service_name ~ "_zones" >>:
+  << storage.zones_volume if storage.zones_volume != "" else service_name ~ "_zones" >>:
     driver: local
   <%- endif %>
-  << storage.cache_volume if storage.cache_volume else service_name ~ "_cache" >>:
+  << storage.cache_volume if storage.cache_volume != "" else service_name ~ "_cache" >>:
     driver: local
 <%- elif storage.mode == 'nfs' %>
 
@@ -114,19 +114,19 @@ volumes:
 <% input storage.nfs_path | default("/export") %>
 <% input storage.nfs_options | default("rw,nolock,soft") %>
 volumes:
-  << storage.config_volume if storage.config_volume else service_name ~ "_config" >>:
+  << storage.config_volume if storage.config_volume != "" else service_name ~ "_config" >>:
     driver: local
     driver_opts:
       type: nfs
       o: addr=<< storage.nfs_server >>,<< storage.nfs_options >>
       device: ":<< storage.nfs_path >>/config"
-  << storage.zones_volume if storage.zones_volume else service_name ~ "_zones" >>:
+  << storage.zones_volume if storage.zones_volume != "" else service_name ~ "_zones" >>:
     driver: local
     driver_opts:
       type: nfs
       o: addr=<< storage.nfs_server >>,<< storage.nfs_options >>
       device: ":<< storage.nfs_path >>/zones"
-  << storage.cache_volume if storage.cache_volume else service_name ~ "_cache" >>:
+  << storage.cache_volume if storage.cache_volume != "" else service_name ~ "_cache" >>:
     driver: local
     driver_opts:
       type: nfs

@@ -52,11 +52,11 @@ services:
       - << storage.base_path >>/conf:/opt/adguardhome/conf:rw
       <%- else %>
       <## Leave blank to use the service name followed by _work. ##>
-      <% input storage.work_volume | default("") %>
+      <% input storage.work_volume | default(service_name ~ "_work") %>
       <## Leave blank to use the service name followed by _conf. ##>
-      <% input storage.config_volume | default("") %>
-      - << storage.work_volume if storage.work_volume else service_name ~ "_work" >>:/opt/adguardhome/work
-      - << storage.config_volume if storage.config_volume else service_name ~ "_conf" >>:/opt/adguardhome/conf
+      <% input storage.config_volume | default(service_name ~ "_conf") %>
+      - << storage.work_volume if storage.work_volume != "" else service_name ~ "_work" >>:/opt/adguardhome/work
+      - << storage.config_volume if storage.config_volume != "" else service_name ~ "_conf" >>:/opt/adguardhome/conf
       <%- endif %>
     cap_add:
       - NET_ADMIN
@@ -117,14 +117,14 @@ networks:
 <%- if storage.mode == 'volume' %>
 
 volumes:
-  << storage.work_volume if storage.work_volume else service_name ~ "_work" >>:
+  << storage.work_volume if storage.work_volume != "" else service_name ~ "_work" >>:
     driver: local
-  << storage.config_volume if storage.config_volume else service_name ~ "_conf" >>:
+  << storage.config_volume if storage.config_volume != "" else service_name ~ "_conf" >>:
     driver: local
 <%- elif storage.mode == 'nfs' %>
 
 volumes:
-  << storage.work_volume if storage.work_volume else service_name ~ "_work" >>:
+  << storage.work_volume if storage.work_volume != "" else service_name ~ "_work" >>:
     driver: local
     driver_opts:
       type: nfs
@@ -132,7 +132,7 @@ volumes:
       <## @storage.nfs_path Parent export containing the work and conf directories. ##>
       o: addr=<< storage.nfs_server | default("NFS_SERVER") >>,nfsvers=4,<< storage.nfs_options | default("rw,nolock,soft") >>
       device: ":<< storage.nfs_path | default("/export") >>/work"
-  << storage.config_volume if storage.config_volume else service_name ~ "_conf" >>:
+  << storage.config_volume if storage.config_volume != "" else service_name ~ "_conf" >>:
     driver: local
     driver_opts:
       type: nfs

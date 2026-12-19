@@ -8,7 +8,7 @@
     <## Lifetime of the CA, server and client certificates.
     @unit days
     ##>
-    cert_validity_days: << tls.validity_days: range(30, 3650, 30) | default(3630) >>
+    cert_validity_days: << int(tls.validity_days) | min(30) | max(3650) | step(30) | default(3630) >>
     <## Common name for the certificate authority.
     @label CA common name
     @example home.arpa.tld

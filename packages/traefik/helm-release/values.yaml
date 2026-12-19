@@ -17,7 +17,7 @@ ports:
         entryPoint:
           to: websecure
           scheme: https
-          permanent: << bool(traefik.helm_redirect_permanent) | default(true) | lower >>
+          permanent: << bool(traefik.helm_redirect_permanent) | default(true) >>
 <%- endif %>
 <%- input bool(dashboard.helm_enabled) | default(false) %>
 <% input bool(metrics.helm_enabled) | default(false) %>

@@ -31,7 +31,7 @@ services:
       <## @storage.data_volume Leave blank to derive the volume name from the service name. Applies only to Compose.
       @example portainer_data
       ##>
-      <% input storage.data_volume | default("") %>
+      <% input storage.data_volume | default(service_name ~ "_data") %>
       - << storage.data_volume if storage.data_volume != '' else service_name ~ "_data" >>:/data
       <%- endif %>
     <%- if traefik.enabled %>

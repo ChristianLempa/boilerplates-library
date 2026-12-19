@@ -167,7 +167,7 @@ services:
       <## @swarm.replicas Keep one replica for ACME. Multiple replicas require externally managed certificates.
       @unit replicas
       ##>
-      replicas: << swarm.replicas: range(1, 10, 1) | default(1) >>
+      replicas: << int(swarm.replicas) | min(1) | max(10) | step(1) | default(1) >>
       <%- endif %>
       placement:
         constraints:

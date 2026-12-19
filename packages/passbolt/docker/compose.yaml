@@ -43,7 +43,7 @@ services:
       <## Use TLS when connecting to the SMTP relay.
       @label SMTP TLS
       ##>
-      - EMAIL_TRANSPORT_DEFAULT_TLS=<< email.use_tls | default(true) | lower >>
+      - EMAIL_TRANSPORT_DEFAULT_TLS=<< bool(email.use_tls) | default(true) >>
       <## Sender address authorized by the SMTP relay.
       @label From email address
       @example no-reply@home.arpa
@@ -54,13 +54,13 @@ services:
       @label GPG volume name
       @example passbolt-gpg
       ##>
-      <% input storage.gpg_volume | default("") %>
+      <% input storage.gpg_volume | default(service_name ~ "-gpg") %>
       - << storage.gpg_volume if storage.gpg_volume != "" else service_name ~ "-gpg" >>:/etc/passbolt/gpg
       <## Leave empty to use the service name followed by -jwt.
       @label JWT volume name
       @example passbolt-jwt
       ##>
-      <% input storage.jwt_volume | default("") %>
+      <% input storage.jwt_volume | default(service_name ~ "-jwt") %>
       - << storage.jwt_volume if storage.jwt_volume != "" else service_name ~ "-jwt" >>:/etc/passbolt/jwt
     command: ["/usr/bin/wait-for.sh", "-t", "0", "<< service_name >>-db:3306", "--", "/docker-entrypoint.sh"]
     depends_on:
@@ -79,7 +79,7 @@ services:
       @label Database volume name
       @example passbolt-db
       ##>
-      <% input storage.database_volume | default("") %>
+      <% input storage.database_volume | default(service_name ~ "-db") %>
       - << storage.database_volume if storage.database_volume != "" else service_name ~ "-db" >>:/var/lib/mysql
 
 volumes:

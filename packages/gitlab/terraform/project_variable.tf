@@ -15,14 +15,14 @@ resource "gitlab_project_variable" "<< resource_name if resource_name != "" else
   environment_scope = "<< projects.variable_environment_scope | default("*") >>"
 <% input projects.variable_type: ["env_var", "file"] | default("env_var") %>
   variable_type     = "<< projects.variable_type >>"
-  protected         = << projects.variable_protected | default(false) | lower >>
-  masked            = << projects.variable_masked | default(false) | lower >>
+  protected         = << bool(projects.variable_protected) | default(false) >>
+  masked            = << bool(projects.variable_masked) | default(false) >>
 <%- if projects.variable_masked %>
-  hidden            = << projects.variable_hidden | default(false) | lower >>
+  hidden            = << bool(projects.variable_hidden) | default(false) >>
 <%- else %>
   hidden            = false
 <%- endif %>
-  raw               = << projects.variable_raw | default(true) | lower >>
+  raw               = << bool(projects.variable_raw) | default(true) >>
 }
 
 variable "gitlab_project_variable_value" {

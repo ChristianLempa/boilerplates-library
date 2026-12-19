@@ -50,7 +50,7 @@ longhornUI:
   <## Number of Longhorn UI replicas, independent of volume replication.
   @unit replicas
   ##>
-  replicas: << resources.ui_replicas: range(1, 10) | default(1) >>
+  replicas: << int(resources.ui_replicas) | min(1) | max(10) | default(1) >>
 <#-# Endpoint for the default backup target. Leave blank to omit it from the generated values.
 @example s3://bucket@us-west-1/
 ##>

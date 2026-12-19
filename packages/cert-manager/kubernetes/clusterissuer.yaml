@@ -32,7 +32,7 @@ spec:
         <%- if acme.dns_zones != "" %>
         selector:
           dnsZones:
-          <%- for zone in acme.dns_zones.split(',') %>
+          <%- for zone in acme.dns_zones | split(',') %>
             - << zone | trim >>
           <%- endfor %>
         <%- endif %>
@@ -47,7 +47,7 @@ spec:
         <%- if acme.dns_zones != "" %>
         selector:
           dnsZones:
-          <%- for zone in acme.dns_zones.split(',') %>
+          <%- for zone in acme.dns_zones | split(',') %>
             - << zone | trim >>
           <%- endfor %>
         <%- endif %>

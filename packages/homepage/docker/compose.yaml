@@ -51,15 +51,15 @@ services:
       <## Compose volume name. Leave blank to use the service name with _config.
       @example homepage_config
       ##>
-      <% input storage.config_volume | default("") %>
+      <% input storage.config_volume | default(service_name ~ "_config") %>
       <## Compose volume name. Leave blank to use the service name with _images.
       @example homepage_images
       ##>
-      <% input storage.images_volume | default("") %>
+      <% input storage.images_volume | default(service_name ~ "_images") %>
       <## Compose volume name. Leave blank to use the service name with _icons.
       @example homepage_icons
       ##>
-      <% input storage.icons_volume | default("") %>
+      <% input storage.icons_volume | default(service_name ~ "_icons") %>
       - << storage.config_volume if storage.config_volume != "" else service_name ~ "_config" >>:/app/config
       - << storage.images_volume if storage.images_volume != "" else service_name ~ "_images" >>:/app/images
       - << storage.icons_volume if storage.icons_volume != "" else service_name ~ "_icons" >>:/app/icons

@@ -9,12 +9,12 @@ configs:
     kustomize.buildOptions: --enable-helm
   params:
     <## Serve HTTP behind a TLS-terminating ingress controller. ##>
-    server.insecure: << security.server_insecure | default(true) | lower >>
+    server.insecure: << bool(security.server_insecure) | default(true) >>
 
 controller:
-  replicas: << resources.controller_replicas | default(1) >>
+  replicas: << int(resources.controller_replicas) | default(1) >>
   metrics:
-    enabled: << metrics.controller_enabled | default(true) | lower >>
+    enabled: << bool(metrics.controller_enabled) | default(true) >>
     <#-# Create ServiceMonitors for components with metrics enabled. Requires the Prometheus Operator CRD.
     @label ServiceMonitors
     ##>
@@ -25,18 +25,18 @@ controller:
     <%- endif %>
 
 repoServer:
-  replicas: << resources.repo_server_replicas | default(1) >>
+  replicas: << int(resources.repo_server_replicas) | default(1) >>
   metrics:
-    enabled: << metrics.repo_server_enabled | default(true) | lower >>
+    enabled: << bool(metrics.repo_server_enabled) | default(true) >>
     <%- if metrics.service_monitor_enabled and metrics.repo_server_enabled %>
     serviceMonitor:
       enabled: true
     <%- endif %>
 
 server:
-  replicas: << resources.server_replicas | default(1) >>
+  replicas: << int(resources.server_replicas) | default(1) >>
   metrics:
-    enabled: << metrics.server_enabled | default(true) | lower >>
+    enabled: << bool(metrics.server_enabled) | default(true) >>
     <%- if metrics.service_monitor_enabled and metrics.server_enabled %>
     serviceMonitor:
       enabled: true
@@ -59,14 +59,14 @@ server:
       <%- if ingress.middleware != "" %>
       traefik.ingress.kubernetes.io/router.middlewares: << ingress.middleware >>
       <%- endif %>
-      <%- if ingress.tls_enabled | default(true) %>
+      <%- if bool(ingress.tls_enabled) | default(true) %>
       traefik.ingress.kubernetes.io/router.tls: "true"
       <#-# Annotate the ingress for certificate issuance by cert-manager. ##>
       <%- if ingress.cert_manager_enabled | default(false) %>
       cert-manager.io/cluster-issuer: << ingress.cluster_issuer | default("letsencrypt-production") >>
       <%- endif %>
       <%- endif %>
-    tls: << ingress.tls_enabled | lower >>
+    tls: << ingress.tls_enabled >>
     <%- if ingress.tls_enabled and not ingress.cert_manager_enabled %>
     extraTls:
       - hosts:
@@ -81,10 +81,10 @@ dex:
   @label Authentication
   ##>
   <## Deploy bundled Dex for single sign-on. ##>
-  enabled: << auth.dex_enabled | default(true) | lower >>
+  enabled: << bool(auth.dex_enabled) | default(true) >>
   metrics:
 <%- if auth.dex_enabled %>
-    enabled: << metrics.dex_enabled | default(false) | lower >>
+    enabled: << bool(metrics.dex_enabled) | default(false) >>
     <%- if metrics.service_monitor_enabled and metrics.dex_enabled %>
     serviceMonitor:
       enabled: true
@@ -95,10 +95,10 @@ dex:
 
 redis:
   <## Deploy bundled Redis. Disable only when providing Redis separately. ##>
-  enabled: << cache.enabled | default(true) | lower >>
+  enabled: << bool(cache.enabled) | default(true) >>
   <%- if cache.enabled %>
   metrics:
-    enabled: << metrics.redis_enabled | default(false) | lower >>
+    enabled: << bool(metrics.redis_enabled) | default(false) >>
     <%- if metrics.service_monitor_enabled and metrics.redis_enabled %>
     serviceMonitor:
       enabled: true

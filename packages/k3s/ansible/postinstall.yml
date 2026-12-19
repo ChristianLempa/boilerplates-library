@@ -21,7 +21,7 @@
     <% input kubeconfig.server_endpoint | default("{{ hostvars['k3s-server-01'].ansible_host | default('k3s-server-01') }}") %>
     kubeconfig_server_target: << kubeconfig.server_endpoint | tojson >>
     <## Fetch the admin kubeconfig before applying resources. Disable to reuse the local file. ##>
-    k3s_fetch_kubeconfig: "{{ fetch_kubeconfig | default(<< kubeconfig.fetch | default(true) | tojson >>) | bool }}"
+    k3s_fetch_kubeconfig: "{{ fetch_kubeconfig | default(<< bool(kubeconfig.fetch) | default(true) | tojson >>) | bool }}"
 
   tasks:
     - name: Validate that the kubeconfig source host exists in inventory
@@ -71,7 +71,7 @@
     <## @longhorn Prepare storage nodes and install the Helm chart independently. ##>
     <## Install host packages and load dm_crypt on the selected nodes. ##>
     k3s_longhorn_prerequisites_enabled: >-
-      {{ longhorn_prerequisites_enabled | default(<< longhorn.prerequisites_enabled | default(false) | tojson >>) | bool }}
+      {{ longhorn_prerequisites_enabled | default(<< bool(longhorn.prerequisites_enabled) | default(false) | tojson >>) | bool }}
     <## Inventory pattern for hosts that need the Longhorn prerequisites. ##>
     longhorn_target_hosts: "{{ query('inventory_hostnames', '<< longhorn.node_hosts | default("k3s_cluster") >>') }}"
 
@@ -157,18 +157,18 @@
     kubeconfig_path: << kubeconfig.local_path | tojson >>
     <## @cert_manager Install cert-manager and configure a Cloudflare DNS-01 ClusterIssuer independently. ##>
     k3s_cert_manager_install_enabled: >-
-      {{ cert_manager_install_enabled | default(<< cert_manager.install_enabled | default(false) | tojson >>) | bool }}
+      {{ cert_manager_install_enabled | default(<< bool(cert_manager.install_enabled) | default(false) | tojson >>) | bool }}
     <## Create the ClusterIssuer using the ACME server and existing Cloudflare token Secret. ##>
     k3s_cert_manager_clusterissuer_enabled: >-
-      {{ cert_manager_clusterissuer_enabled | default(<< cert_manager.clusterissuer_enabled | default(false) | tojson >>) | bool }}
+      {{ cert_manager_clusterissuer_enabled | default(<< bool(cert_manager.clusterissuer_enabled) | default(false) | tojson >>) | bool }}
     <## Install Metrics Server with Helm only if the cluster does not already provide it. ##>
     k3s_metrics_server_install_enabled: >-
-      {{ metrics_server_install_enabled | default(<< metrics_server.install_enabled | default(false) | tojson >>) | bool }}
+      {{ metrics_server_install_enabled | default(<< bool(metrics_server.install_enabled) | default(false) | tojson >>) | bool }}
     k3s_longhorn_install_enabled: >-
-      {{ longhorn_install_enabled | default(<< longhorn.install_enabled | default(false) | tojson >>) | bool }}
+      {{ longhorn_install_enabled | default(<< bool(longhorn.install_enabled) | default(false) | tojson >>) | bool }}
     <## Create an IngressRoute to the internal Traefik dashboard. Configure authentication before exposing it. ##>
     k3s_traefik_dashboard_exposure_enabled: >-
-      {{ traefik_dashboard_exposure_enabled | default(<< traefik_dashboard.exposure_enabled | default(false) | tojson >>) | bool }}
+      {{ traefik_dashboard_exposure_enabled | default(<< bool(traefik_dashboard.exposure_enabled) | default(false) | tojson >>) | bool }}
 
     k3s_postinstall_defaults:
       <## ACME registration email. If left blank, provide it in Ansible before creating the issuer.

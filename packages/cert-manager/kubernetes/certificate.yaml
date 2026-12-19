@@ -31,7 +31,7 @@ spec:
   ##>
   <% input certificate.dns_names | default("app.example.com") %>
   dnsNames:
-    <%- for name in certificate.dns_names.split(',') %>
+    <%- for name in certificate.dns_names | split(',') %>
     - << name | trim | tojson >>
     <%- endfor %>
   privateKey:

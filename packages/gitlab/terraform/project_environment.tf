@@ -24,5 +24,5 @@ resource "gitlab_project_environment" "<< resource_name if resource_name != "" e
 <%- if projects.kubernetes_namespace != "" %>
   kubernetes_namespace = "<< projects.kubernetes_namespace >>"
 <%- endif %>
-  stop_before_destroy = << projects.stop_before_destroy | default(true) | lower >>
+  stop_before_destroy = << bool(projects.stop_before_destroy) | default(true) >>
 }

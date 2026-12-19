@@ -19,13 +19,13 @@ MYSQL_DATABASE_DEFAULT='<< backup.database | pattern("^[^']+$") | default("all")
 ##>
 PASSWORD_ENV_DEFAULT="<< backup.password_env | pattern("^([A-Za-z_][A-Za-z0-9_]*)?$") | default("MYSQL_PWD") >>"
 <## Compress SQL dumps with gzip. ##>
-COMPRESS_BACKUP_DEFAULT="<< backup.compress | default(true) >>"
+COMPRESS_BACKUP_DEFAULT="<< bool(backup.compress) | default(true) >>"
 <## Remove matching dumps older than this many days. Zero disables cleanup. ##>
 RETENTION_DAYS_DEFAULT="<< int(backup.retention_days) | min(0) | default(14) >>"
 <## Point a latest symlink at the most recent successful dump. ##>
-CREATE_LATEST_SYMLINK_DEFAULT="<< backup.create_latest_symlink | default(true) >>"
+CREATE_LATEST_SYMLINK_DEFAULT="<< bool(backup.create_latest_symlink) | default(true) >>"
 <## Check the container and print the plan without writing dumps or deleting old backups. ##>
-DRY_RUN_DEFAULT="<< backup.dry_run | default(false) >>"
+DRY_RUN_DEFAULT="<< bool(backup.dry_run) | default(false) >>"
 
 CONTAINER_NAME="$CONTAINER_NAME_DEFAULT"
 BACKUP_DIR="$BACKUP_DIR_DEFAULT"

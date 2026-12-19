@@ -36,7 +36,7 @@ proxy_service:
 
 app_service:
   <## @app_service.enabled Enable application access and configure the apps in teleport.yaml. ##>
-  enabled: << bool(app_service.enabled) | default(false) | lower >>
+  enabled: << bool(app_service.enabled) | default(false) >>
 <%- if app_service.enabled %>
   # apps:
   #   - name: "yourapp"

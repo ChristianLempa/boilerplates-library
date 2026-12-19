@@ -14,15 +14,15 @@ BACKUP_CONTAINER_PATH_DEFAULT="<< backup.container_path | default("/config") >>"
 <## Temporary image with sh and tar used to read the mounted volume. ##>
 HELPER_IMAGE_DEFAULT="<< backup.helper_image | default("busybox:1.36.1") >>"
 <## Stop the target before archiving to avoid concurrent writes. ##>
-STOP_CONTAINER_DEFAULT="<< backup.stop_container | default(false) >>"
+STOP_CONTAINER_DEFAULT="<< bool(backup.stop_container) | default(false) >>"
 <## Restart the container only if this script stopped it. ##>
-START_CONTAINER_DEFAULT="<< backup.start_container | default(true) >>"
+START_CONTAINER_DEFAULT="<< bool(backup.start_container) | default(true) >>"
 <## Delete matching archives older than this many days. Set 0 to disable cleanup. ##>
 RETENTION_DAYS_DEFAULT="<< int(backup.retention_days) | min(0) | default(14) >>"
 <## Update a latest symlink next to the archive after a successful backup. ##>
-CREATE_LATEST_SYMLINK_DEFAULT="<< backup.create_latest_symlink | default(true) >>"
+CREATE_LATEST_SYMLINK_DEFAULT="<< bool(backup.create_latest_symlink) | default(true) >>"
 <## Print the plan without writing archives, stopping containers or deleting files. ##>
-DRY_RUN_DEFAULT="<< backup.dry_run | default(false) >>"
+DRY_RUN_DEFAULT="<< bool(backup.dry_run) | default(false) >>"
 
 CONTAINER_NAME="$CONTAINER_NAME_DEFAULT"
 BACKUP_DIR="$BACKUP_DIR_DEFAULT"

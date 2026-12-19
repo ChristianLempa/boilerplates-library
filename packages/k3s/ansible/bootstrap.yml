@@ -11,11 +11,11 @@
 
   vars:
     <## Download k3sup on the control machine instead of using an existing binary. ##>
-    install_k3sup_binary: << k3sup.install_binary | default(false) | lower >>
+    install_k3sup_binary: << bool(k3sup.install_binary) | default(false) >>
     <## Run k3sup install on the first server if K3s is not present. ##>
-    bootstrap_control_plane: << control_plane.bootstrap | default(true) | lower >>
+    bootstrap_control_plane: << bool(control_plane.bootstrap) | default(true) >>
     <## Join the selected inventory hosts to the control plane as agents. ##>
-    join_agent_nodes: << agent.join | default(true) | lower >>
+    join_agent_nodes: << bool(agent.join) | default(true) >>
     k3sup_binary_path: << k3sup.install_path | default("/usr/local/bin/k3sup") | tojson >>
     <## Keep the kubeconfig on the control machine or copy it to a managed host. ##>
     <% input kubeconfig.destination_mode: ["local", "remote"] | default("local") %>
@@ -130,7 +130,7 @@
           - --user
           - << control_plane.user | default('ubuntu') | tojson >>
           - --ssh-port
-          - "<< control_plane.ssh_port: range(1, 65535, 1) | default(22) >>"
+          - "<< int(control_plane.ssh_port) | min(1) | max(65535) | step(1) | default(22) >>"
           - --local-path
           - "{{ k3s_generated_kubeconfig_path }}"
           - --merge=false
@@ -201,7 +201,7 @@
           - --server-user
           - << control_plane.user | tojson >>
           - --ssh-port
-          - "<< agent.ssh_port: range(1, 65535, 1) | default(22) >>"
+          - "<< int(agent.ssh_port) | min(1) | max(65535) | step(1) | default(22) >>"
           - --server-ssh-port
           - "<< control_plane.ssh_port >>"
 <%- if k3sup.use_sudo %>
@@ -241,7 +241,7 @@
       ##>
       delegate_to: "<< remote_kubeconfig.host | default('localhost') >>"
       <## Escalate privileges to create the directory and copy the kubeconfig. ##>
-      become: << remote_kubeconfig.become | default(false) | lower >>
+      become: << bool(remote_kubeconfig.become) | default(false) >>
       when: kubeconfig_destination_mode == 'remote'
       run_once: true
 
@@ -253,7 +253,7 @@
         group: "<< remote_kubeconfig.group | default('ubuntu') >>"
         mode: "<< remote_kubeconfig.mode | default('0600') >>"
       delegate_to: "<< remote_kubeconfig.host >>"
-      become: << remote_kubeconfig.become | lower >>
+      become: << remote_kubeconfig.become >>
       when: kubeconfig_destination_mode == 'remote'
       run_once: true
 <%- endif %>

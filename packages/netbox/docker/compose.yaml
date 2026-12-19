@@ -214,12 +214,12 @@ networks:
   <%- endif %>
 
 <## Override the local database volume key. Blank volume names use the service name and a suffix. ##>
-<% input storage.database_volume | default("") %>
-<% input storage.redis_volume | default("") %>
-<% input storage.redis_cache_volume | default("") %>
-<% input storage.media_volume | default("") %>
-<% input storage.reports_volume | default("") %>
-<% input storage.scripts_volume | default("") %>
+<% input storage.database_volume | default(service_name ~ "_postgres") %>
+<% input storage.redis_volume | default(service_name ~ "_redis") %>
+<% input storage.redis_cache_volume | default(service_name ~ "_redis-cache") %>
+<% input storage.media_volume | default(service_name ~ "_media") %>
+<% input storage.reports_volume | default(service_name ~ "_reports") %>
+<% input storage.scripts_volume | default(service_name ~ "_scripts") %>
 volumes:
   <%- if not database.external %>
   << storage.database_volume if storage.database_volume != "" else service_name ~ "_postgres" >>:

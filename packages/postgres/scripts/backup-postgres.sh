@@ -17,13 +17,13 @@ POSTGRES_DATABASE_DEFAULT="<< backup.database | default("all") >>"
 <## @backup.password_env Name of the host environment variable containing the password, not its value. ##>
 PASSWORD_ENV_DEFAULT="<< backup.password_env | default("PGPASSWORD") >>"
 <## @backup.compress Write gzip-compressed .sql.gz backups instead of plain .sql files. ##>
-COMPRESS_BACKUP_DEFAULT="<< backup.compress | default(true) >>"
+COMPRESS_BACKUP_DEFAULT="<< bool(backup.compress) | default(true) >>"
 <## @backup.retention_days Delete matching backup files older than this many days. Use 0 to disable cleanup. ##>
 RETENTION_DAYS_DEFAULT="<< int(backup.retention_days) | min(0) | default(14) >>"
 <## @backup.create_latest_symlink Update a latest symlink next to the timestamped backup file. ##>
-CREATE_LATEST_SYMLINK_DEFAULT="<< backup.create_latest_symlink | default(true) >>"
+CREATE_LATEST_SYMLINK_DEFAULT="<< bool(backup.create_latest_symlink) | default(true) >>"
 <## @backup.dry_run Print planned actions without writing backup files or deleting old backups. ##>
-DRY_RUN_DEFAULT="<< backup.dry_run | default(false) >>"
+DRY_RUN_DEFAULT="<< bool(backup.dry_run) | default(false) >>"
 
 CONTAINER_NAME="$CONTAINER_NAME_DEFAULT"
 BACKUP_DIR="$BACKUP_DIR_DEFAULT"

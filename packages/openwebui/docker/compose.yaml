@@ -30,7 +30,7 @@ services:
       <## Merge OAuth accounts by email only if the provider verifies addresses.
       @label Merge accounts by email
       ##>
-      - OAUTH_MERGE_ACCOUNTS_BY_EMAIL=<< auth.oidc_merge_accounts | default(false) | lower >>
+      - OAUTH_MERGE_ACCOUNTS_BY_EMAIL=<< bool(auth.oidc_merge_accounts) | default(false) >>
       - OAUTH_PROVIDER_NAME=authentik
       <## Discovery document for the Authentik application.
       @label OpenID configuration URL
@@ -62,7 +62,7 @@ services:
       <## Compose volume for accounts, settings and chat history. Leave empty for data.
       @example data
       ##>
-      <% input storage.data_volume | default("") %>
+      <% input storage.data_volume | default("data") %>
       - << storage.data_volume if storage.data_volume != "" else 'data' >>:/app/backend/data:rw
     <%- if traefik.enabled %>
     networks:

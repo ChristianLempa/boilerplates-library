@@ -45,17 +45,17 @@ resource "netbox_virtual_machine" "<< resource_name >>" {
   <## Virtual CPU count.
   @unit vCPU
   ##>
-  vcpus      = << resources.vcpus: range(1, 24, 1) | default(2) >>
+  vcpus      = << int(resources.vcpus) | min(1) | max(24) | step(1) | default(2) >>
   <## Memory assigned to the VM.
   @label Memory
   @unit MB
   ##>
-  memory     = << resources.memory_mb: range(512, 24576, 512) | default(4096) >>
+  memory     = << int(resources.memory_mb) | min(512) | max(24576) | step(512) | default(4096) >>
   <## Virtual disk capacity.
   @label Disk size
   @unit GB
   ##>
-  disk       = << resources.disk_gb: range(10, 1000, 10) | default(50) >>
+  disk       = << int(resources.disk_gb) | min(10) | max(1000) | step(10) | default(50) >>
 <%- endif %>
 <%- if vm.description_enabled | default(false) %>
   <## Notes to store with the VM record.

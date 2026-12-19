@@ -17,7 +17,7 @@ spec:
     <## @middleware.remove_header Strip the Authorization header before forwarding the request upstream.
     @label Remove Authorization header
     ##>
-    removeHeader: << bool(middleware.remove_header) | default(true) | lower >>
+    removeHeader: << bool(middleware.remove_header) | default(true) >>
 <#-# @middleware.header_field_enabled Write the authenticated username into a custom request header. ##>
 <%- if bool(middleware.header_field_enabled) | default(false) %>
     <## @middleware.header_field Request header name used for the authenticated username.

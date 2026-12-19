@@ -16,7 +16,7 @@ resource "gitlab_project_hook" "<< resource_name if resource_name != "" else "ho
   description             = "<< projects.hook_description >>"
 <%- endif %>
   token                   = var.webhook_token
-  enable_ssl_verification = << projects.enable_ssl_verification | default(true) | lower >>
+  enable_ssl_verification = << bool(projects.enable_ssl_verification) | default(true) >>
 <#-# Limit push notifications to matching branches.
 @example main
 ##>
@@ -25,16 +25,16 @@ resource "gitlab_project_hook" "<< resource_name if resource_name != "" else "ho
   push_events_branch_filter = "<< projects.push_events_branch_filter >>"
 <%- endif %>
 
-  push_events           = << projects.push_events | default(true) | lower >>
-  merge_requests_events = << projects.merge_requests_events | default(true) | lower >>
-  pipeline_events       = << projects.pipeline_events | default(true) | lower >>
-  job_events            = << projects.job_events | default(false) | lower >>
-  tag_push_events       = << projects.tag_push_events | default(false) | lower >>
-  releases_events       = << projects.releases_events | default(false) | lower >>
-  deployment_events     = << projects.deployment_events | default(false) | lower >>
-  issues_events         = << projects.issues_events | default(false) | lower >>
-  note_events           = << projects.note_events | default(false) | lower >>
-  wiki_page_events      = << projects.wiki_page_events | default(false) | lower >>
+  push_events           = << bool(projects.push_events) | default(true) >>
+  merge_requests_events = << bool(projects.merge_requests_events) | default(true) >>
+  pipeline_events       = << bool(projects.pipeline_events) | default(true) >>
+  job_events            = << bool(projects.job_events) | default(false) >>
+  tag_push_events       = << bool(projects.tag_push_events) | default(false) >>
+  releases_events       = << bool(projects.releases_events) | default(false) >>
+  deployment_events     = << bool(projects.deployment_events) | default(false) >>
+  issues_events         = << bool(projects.issues_events) | default(false) >>
+  note_events           = << bool(projects.note_events) | default(false) >>
+  wiki_page_events      = << bool(projects.wiki_page_events) | default(false) >>
 }
 
 variable "webhook_token" {

@@ -9,8 +9,8 @@ data "netbird_network" "parent_network" {
 @multiline
 ##>
 <% input network_resource.group_names | default("Administrators") %>
-<%- for group_name in network_resource.group_names.split(',') %>
-<%- if group_name|trim %>
+<%- for group_name in network_resource.group_names | split(',') %>
+<%- if group_name | trim != "" %>
 
 data "netbird_group" "group_<< group_name|trim|replace(' ', '_')|replace('-', '_') >>" {
   name = "<< group_name|trim >>"
@@ -33,11 +33,11 @@ resource "netbird_network_resource" "<< resource_name if resource_name != "" els
   ##>
   address    = "<< network_resource.address >>"
   groups     = [
-<%- for group_name in network_resource.group_names.split(',') %>
-<%- if group_name|trim %>
+<%- for group_name in network_resource.group_names | split(',') %>
+<%- if group_name | trim != "" %>
     data.netbird_group.group_<< group_name|trim|replace(' ', '_')|replace('-', '_') >>.id,
 <%- endif %>
 <%- endfor %>
   ]
-  enabled    = << network_resource.enabled | default(true) | lower >>
+  enabled    = << bool(network_resource.enabled) | default(true) >>
 }

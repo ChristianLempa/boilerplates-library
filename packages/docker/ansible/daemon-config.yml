@@ -13,11 +13,11 @@
       "log-opts":
         <## Maximum log file size before rotation, including the unit suffix. ##>
         "max-size": "<< logging.max_size | default("10m") >>"
-        "max-file": "<< logging.max_files | default(3) >>"
+        "max-file": "<< int(logging.max_files) | default(3) >>"
       <%- endif %>
-      "live-restore": << daemon.live_restore | default(true) >>
-      "userland-proxy": << network.userland_proxy | default(false) >>
-      "experimental": << daemon.experimental_enabled | default(false) >>
+      "live-restore": << bool(daemon.live_restore) | default(true) >>
+      "userland-proxy": << bool(network.userland_proxy) | default(false) >>
+      "experimental": << bool(daemon.experimental_enabled) | default(false) >>
       <#-# Leave blank to use Docker's default data directory.
       @example /var/lib/docker
       ##>
@@ -30,17 +30,17 @@
       "exec-opts":
         - "native.cgroupdriver=<< daemon.cgroup_driver >>"
       <%- endif %>
-      "iptables": << network.iptables_enabled | default(true) >>
-      "ip-forward": << network.ip_forward_enabled | default(true) >>
+      "iptables": << bool(network.iptables_enabled) | default(true) >>
+      "ip-forward": << bool(network.ip_forward_enabled) | default(true) >>
       <#-# @address_pool Set the default address pool for automatically allocated Docker networks. ##>
       <%- if address_pool.enabled | default(false) %>
       "default-address-pools":
         <## Base CIDR from which Docker allocates subnets. ##>
         - "base": "<< address_pool.base | default("172.30.0.0/16") >>"
           <## Prefix length for each allocated subnet. ##>
-          "size": << address_pool.size | default(24) >>
+          "size": << int(address_pool.size) | default(24) >>
       <%- endif %>
-      "ipv6": << network.daemon_ipv6_enabled | default(false) >>
+      "ipv6": << bool(network.daemon_ipv6_enabled) | default(false) >>
       <#-# IPv6 subnet for the default bridge. Leave blank to omit the setting.
       @example fd00:dead:beef::/48
       ##>
@@ -86,7 +86,7 @@
         owner: root
         group: root
         mode: "0644"
-        backup: << daemon.backup | default(true) >>
+        backup: << bool(daemon.backup) | default(true) >>
         validate: "python3 -m json.tool %s"
       notify: Restart Docker
 
@@ -96,4 +96,4 @@
         name: docker
         state: restarted
         daemon_reload: true
-      when: << daemon.restart_on_change | default(true) >>
+      when: << bool(daemon.restart_on_change) | default(true) >>

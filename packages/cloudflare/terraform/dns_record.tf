@@ -41,14 +41,14 @@ resource "cloudflare_dns_record" "<< resource_name if resource_name != '' else '
   ##>
   content  = "<< dns.mail_server >>"
   <## Lower numbers give an MX record higher priority. ##>
-  priority = << dns.priority | default(10) >>
+  priority = << int(dns.priority) | default(10) >>
 <%- endif %>
 <%- if dns.record_type in ["A", "AAAA", "CNAME"] %>
   <## Route requests through Cloudflare instead of publishing a DNS-only record. ##>
-  proxied = << dns.proxied | default(true) | lower >>
+  proxied = << bool(dns.proxied) | default(true) >>
 <%- endif %>
   <## Set 1 for automatic TTL or enter 60–86400 seconds. Proxied records use automatic TTL.
   @unit seconds
   ##>
-  ttl     = << dns.ttl | default(1) >>
+  ttl     = << int(dns.ttl) | default(1) >>
 }

@@ -11,4 +11,4 @@ spec:
   <## Name to show for the operator-managed connector in Twingate. ##>
   name: << connector_name >>
   <## Notify administrators when the Kubernetes connector changes status. ##>
-  hasStatusNotificationsEnabled: << bool(notifications.status_enabled) | default(true) | lower >>
+  hasStatusNotificationsEnabled: << bool(notifications.status_enabled) | default(true) >>

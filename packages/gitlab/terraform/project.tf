@@ -52,10 +52,10 @@ resource "gitlab_project" "<< resource_name if resource_name != "" else "project
 <% input projects.visibility_level: ["private", "internal", "public"] | default("private") %>
   visibility_level       = "<< projects.visibility_level >>"
   default_branch         = "<< projects.default_branch | default("main") >>"
-  initialize_with_readme = << projects.initialize_with_readme | default(true) | lower >>
-  lfs_enabled            = << projects.lfs_enabled | default(true) | lower >>
-  request_access_enabled = << projects.request_access_enabled | default(false) | lower >>
-  shared_runners_enabled = << projects.shared_runners_enabled | default(true) | lower >>
+  initialize_with_readme = << bool(projects.initialize_with_readme) | default(true) >>
+  lfs_enabled            = << bool(projects.lfs_enabled) | default(true) >>
+  request_access_enabled = << bool(projects.request_access_enabled) | default(false) >>
+  shared_runners_enabled = << bool(projects.shared_runners_enabled) | default(true) >>
 <#-# Comma-separated project topics.
 @example terraform,homelab,app
 ##>

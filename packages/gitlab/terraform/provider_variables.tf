@@ -26,5 +26,5 @@ variable "gitlab_skip_tls_verify" {
   description = "Skip GitLab TLS certificate verification. Use only for self-signed lab endpoints when a CA bundle is not available."
   type        = bool
 <## Disable TLS certificate verification. Use only for self-signed lab endpoints when a CA bundle is not available. ##>
-  default     = << terraform.gitlab_skip_tls_verify | default(false) | lower >>
+  default     = << bool(terraform.gitlab_skip_tls_verify) | default(false) >>
 }

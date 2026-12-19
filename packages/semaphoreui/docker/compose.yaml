@@ -32,13 +32,13 @@ services:
       - SEMAPHORE_PLAYBOOK_PATH=/tmp/semaphore/
       - SEMAPHORE_ACCESS_KEY_ENCRYPTION=${SEMAPHORE_ACCESS_KEY_ENCRYPTION:?Set SEMAPHORE_ACCESS_KEY_ENCRYPTION}
       <## Check SSH host keys against known hosts when running Ansible playbooks. ##>
-      - ANSIBLE_HOST_KEY_CHECKING=<< security.ansible_host_key_checking | default(false) >>
+      - ANSIBLE_HOST_KEY_CHECKING=<< bool(security.ansible_host_key_checking) | default(false) >>
     <%- if database.type == "sqlite" %>
     volumes:
       <## Leave blank to append _config to the service name.
       @example semaphoreui_config
       ##>
-      <% input storage.config_volume | default("") %>
+      <% input storage.config_volume | default(service_name ~ "_config") %>
       - << storage.config_volume if storage.config_volume != "" else service_name ~ "_config" >>:/etc/semaphore
     <%- endif %>
     <#-# @traefik Route the UI through a proxy instead of publishing a host port. ##>
@@ -86,7 +86,7 @@ services:
   <#-# Leave blank to append _db to the service name.
   @example semaphoreui_db
   ##>
-  <% input storage.database_volume | default("") %>
+  <% input storage.database_volume | default(service_name ~ "_db") %>
   <%- if database.type == "postgres" %>
 
   << service_name >>_db:

@@ -20,7 +20,7 @@ services:
       <## @logging.use_local_time
       @label Use local time for logs
       ##>
-      - DNS_SERVER_LOG_USING_LOCAL_TIME=<< bool(logging.use_local_time) | default(true) | lower >>
+      - DNS_SERVER_LOG_USING_LOCAL_TIME=<< bool(logging.use_local_time) | default(true) >>
       <## @dns.recursion Restrict recursive queries to trusted networks. ##>
       <% input dns.recursion: ["Allow", "Deny", "AllowOnlyForPrivateNetworks", "UseSpecifiedNetworkACL"] | default("AllowOnlyForPrivateNetworks") %>
       - DNS_SERVER_RECURSION=<< dns.recursion >>
@@ -93,12 +93,12 @@ services:
       <## @storage.config_volume Leave empty to append _config to the service name.
       @example technitium_config
       ##>
-      <% input storage.config_volume | default("") %>
+      <% input storage.config_volume | default(service_name ~ "_config") %>
       - << storage.config_volume if storage.config_volume != '' else service_name ~ "_config" >>:/etc/dns
       <## @storage.logs_volume Leave empty to append _logs to the service name.
       @example technitium_logs
       ##>
-      <% input storage.logs_volume | default("") %>
+      <% input storage.logs_volume | default(service_name ~ "_logs") %>
       - << storage.logs_volume if storage.logs_volume != '' else service_name ~ "_logs" >>:/var/log/technitium/dns
       <%- endif %>
     <%- if network.mode != 'host' %>

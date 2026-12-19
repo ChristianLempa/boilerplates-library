@@ -30,4 +30,4 @@ kestra:
 ##>
   url: << url(public_url) >>
   tutorial-flows:
-    enabled: << flows.tutorial_enabled | default(false) | lower >>
+    enabled: << bool(flows.tutorial_enabled) | default(false) >>

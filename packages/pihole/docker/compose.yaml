@@ -20,8 +20,8 @@ services:
       @example Europe/Berlin
       ##>
       - TZ=<< timezone | default("") >>
-      - PIHOLE_UID=<< security.uid | default(1000) >>
-      - PIHOLE_GID=<< security.gid | default(1000) >>
+      - PIHOLE_UID=<< int(security.uid) | default(1000) >>
+      - PIHOLE_GID=<< int(security.gid) | default(1000) >>
       - FTLCONF_webserver_api_password=${WEBPASSWORD:?Set WEBPASSWORD}
       <#-# Use default for the Compose network, bridge for a named network, macvlan for a LAN address or host to share the host network. ##>
       <% input network.mode: ["default", "bridge", "macvlan", "host"] | default("default") %>
@@ -70,12 +70,12 @@ services:
       <## @storage.dnsmasq_volume Leave blank to derive the volume name from the service name. Applies only to Compose.
       @example pihole-dnsmasq
       ##>
-      <% input storage.dnsmasq_volume | default("") %>
+      <% input storage.dnsmasq_volume | default(service_name ~ "-dnsmasq") %>
       - << storage.dnsmasq_volume if storage.dnsmasq_volume != '' else service_name ~ "-dnsmasq" >>:/etc/dnsmasq.d
       <## @storage.data_volume Leave blank to derive the volume name from the service name. Applies only to Compose.
       @example pihole-pihole
       ##>
-      <% input storage.data_volume | default("") %>
+      <% input storage.data_volume | default(service_name ~ "-pihole") %>
       - << storage.data_volume if storage.data_volume != '' else service_name ~ "-pihole" >>:/etc/pihole
       <%- endif %>
 

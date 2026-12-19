@@ -16,5 +16,5 @@ resource "dns_a_record_set" "dns_record" {
   <## Time to live for the DNS record.
   @unit seconds
   ##>
-  ttl = << dns.ttl: range(60, 86400, 60) | default(3600) >>
+  ttl = << int(dns.ttl) | min(60) | max(86400) | step(60) | default(3600) >>
 }

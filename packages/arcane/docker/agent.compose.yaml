@@ -6,7 +6,7 @@ services:
     restart: "<< restart_policy >>"
     <#-# Leave blank for Compose to generate a container name. ##>
     <% input agent.container_name | default("") %>
-    <%- if agent.container_name and (agent.container_name | lower) not in ['true', 'false'] %>
+    <%- if agent.container_name != '' and (agent.container_name | lower) not in ['true', 'false'] %>
     container_name: << agent.container_name >>
     <%- endif %>
     <## Direct accepts connections from the manager. Edge connects outbound. ##>
@@ -33,29 +33,29 @@ services:
       ##>
       <% input storage.agent_data_path | default("") %>
       <## Leave blank to use the agent service name followed by -data. ##>
-      <% input storage.agent_data_volume | default("") %>
-      <%- if storage.agent_mode == 'bind' and storage.agent_data_path %>
+      <% input storage.agent_data_volume | default(agent.service_name ~ "-data") %>
+      <%- if storage.agent_mode == 'bind' and storage.agent_data_path != '' %>
       - << storage.agent_data_path >>:/app/data
       <%- else %>
-      - << storage.agent_data_volume if storage.agent_data_volume else agent.service_name ~ "-data" >>:/app/data
+      - << storage.agent_data_volume if storage.agent_data_volume != "" else agent.service_name ~ "-data" >>:/app/data
       <%- endif %>
       <#-# Optional host directory for projects this agent manages under /app/data/projects. ##>
-      <%- if storage.agent_project_path | default("") %>
+      <%- if storage.agent_project_path | default("") != "" %>
       - << storage.agent_project_path >>:/app/data/projects
       <%- endif %>
     <%- if agent.connection_mode == 'direct' %>
     ports:
       - "<< int(network.agent_port) | min(1) | max(65535) | default(3553) >>:3553"
     <%- endif %>
-<%- if storage.agent_mode == 'volume' or (storage.agent_mode == 'bind' and not storage.agent_data_path) %>
+<%- if storage.agent_mode == 'volume' or (storage.agent_mode == 'bind' and storage.agent_data_path == '') %>
 
 volumes:
-  << storage.agent_data_volume if storage.agent_data_volume else agent.service_name ~ "-data" >>:
+  << storage.agent_data_volume if storage.agent_data_volume != "" else agent.service_name ~ "-data" >>:
     driver: local
 <%- elif storage.agent_mode == 'nfs' %>
 
 volumes:
-  << storage.agent_data_volume if storage.agent_data_volume else agent.service_name ~ "-data" >>:
+  << storage.agent_data_volume if storage.agent_data_volume != "" else agent.service_name ~ "-data" >>:
     driver: local
     driver_opts:
       type: nfs

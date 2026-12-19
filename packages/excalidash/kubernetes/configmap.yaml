@@ -30,7 +30,7 @@ data:
   TRUST_PROXY: "false"
   <%- endif %>
   ENABLE_REFRESH_TOKEN_ROTATION: "true"
-  ENABLE_AUDIT_LOGGING: "<< auth.audit_logging | lower >>"
+  ENABLE_AUDIT_LOGGING: "<< auth.audit_logging >>"
   <%- if not auth.oidc_enabled or not auth.oidc_enforced %>
   PASSWORD_MIN_LENGTH: "<< auth.password_min_length >>"
   <%- endif %>
@@ -46,13 +46,13 @@ data:
   OIDC_PROVIDER_NAME: << auth.oidc_provider_name | tojson >>
   OIDC_SCOPES: << auth.oidc_scopes | tojson >>
   OIDC_REQUIRE_EMAIL_VERIFIED: "true"
-  OIDC_JIT_PROVISIONING: "<< auth.oidc_jit_provisioning | lower >>"
+  OIDC_JIT_PROVISIONING: "<< auth.oidc_jit_provisioning >>"
   <%- if auth.oidc_admin_groups != "" %>
   OIDC_ADMIN_GROUPS: << auth.oidc_admin_groups | tojson >>
   OIDC_GROUPS_CLAIM: << auth.oidc_groups_claim | tojson >>
   <%- endif %>
   <%- if auth.oidc_admin_groups == "" and auth.oidc_jit_provisioning %>
-  OIDC_FIRST_USER_ADMIN: "<< auth.oidc_first_user_admin | lower >>"
+  OIDC_FIRST_USER_ADMIN: "<< auth.oidc_first_user_admin >>"
   <%- else %>
   OIDC_FIRST_USER_ADMIN: "false"
   <%- endif %>

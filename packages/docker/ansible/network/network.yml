@@ -29,11 +29,11 @@
         state: << network.state >>
         <%- if network.state == 'present' %>
         driver: << network.driver >>
-        internal: << network.internal | default(false) >>
-        enable_ipv6: << network.ipv6_enabled | default(false) >>
+        internal: << bool(network.internal) | default(false) >>
+        enable_ipv6: << bool(network.ipv6_enabled) | default(false) >>
         <%- if network.driver == 'overlay' %>
         <## Allow standalone containers to attach to the overlay network. ##>
-        attachable: << network.attachable | default(false) >>
+        attachable: << bool(network.attachable) | default(false) >>
         <%- endif %>
         <%- if network.driver == 'macvlan' %>
         driver_options:
