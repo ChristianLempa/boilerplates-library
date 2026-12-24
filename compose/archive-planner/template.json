@@ -1,0 +1,40 @@
+{
+  "slug": "archive-planner",
+  "kind": "compose",
+  "metadata": {
+    "name": "Two-drive backup planner",
+    "description": "Find out whether intact backup archives fit across two disks. A local TypeScript worker saves the plan so you can disconnect while it runs.",
+    "tags": ["backup", "storage", "nodejs"],
+    "icon": { "provider": "mdi", "id": "harddisk" },
+    "draft": false,
+    "version": {
+      "name": "0.12.0",
+      "source_dep_name": "@primitivesystemsdev/first-worker",
+      "source_dep_version": "0.12.0"
+    }
+  },
+  "variables": [
+    {
+      "name": "general",
+      "title": "Planner",
+      "items": [
+        {
+          "name": "queue_name",
+          "type": "hostname",
+          "title": "Dedicated local Docker volume",
+          "description": "Use a unique lowercase name with letters, digits and hyphens. Keep this name when resuming.",
+          "required": true,
+          "default": "backup-planner-state"
+        },
+        {
+          "name": "cpu_limit",
+          "type": "enum",
+          "title": "CPU limit in cores",
+          "required": true,
+          "default": "1.0",
+          "config": { "options": ["0.25", "0.5", "1.0"] }
+        }
+      ]
+    }
+  ]
+}

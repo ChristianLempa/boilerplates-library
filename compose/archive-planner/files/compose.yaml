@@ -1,0 +1,18 @@
+services:
+  planner:
+    build: ./job
+    command: ["summary"]
+    restart: "no"
+    cpus: << cpu_limit >>
+    mem_limit: 384m
+    network_mode: none
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    volumes:
+      - queue:/planner/first-job/state
+
+volumes:
+  queue:
+    external: true
+    name: "<< queue_name >>"
