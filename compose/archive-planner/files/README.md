@@ -12,8 +12,9 @@ Save the request first so the calculation can run after you disconnect.
 ## One-time setup
 
 Use Docker Compose on a single host with private local storage. Review
-`job/` before building. The build fetches Node and the pinned first-worker
-package from npm. The runtime has no network.
+`job/` before building. Docker pulls the Node base image from Docker Hub
+by digest. The build downloads first-worker from npm and verifies the
+tarball’s SHA-256 before unpacking it. The runtime has no network.
 
 Only proceed if `<< queue_name >>` is a new, unused volume name.
 Docker reuses existing names. Keep the same project, volume and code when
