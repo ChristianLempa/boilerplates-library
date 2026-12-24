@@ -1,0 +1,11 @@
+{
+  "aKiB": 15000,
+  "bKiB": 15000,
+  "archives": [
+    { "id": "photos", "KiB": 8000 },
+    { "id": "media", "KiB": 7000 },
+    { "id": "wiki", "KiB": 6000 },
+    { "id": "db", "KiB": 5000 },
+    { "id": "config", "KiB": 4000 }
+  ]
+}
